@@ -6,6 +6,9 @@ El navegador no ejecuta Python: muestra una simulación escrita en TypeScript qu
 
 En uso no necesita cuenta, servidor propio ni servicios externos.
 
+Aplicación publicada: <https://carlos-paezf.github.io/Data_Science_Programming_Lab/>. Cada push a `main` la vuelve a probar, compilar y publicar
+(`.github/workflows/pages.yml`).
+
 ## Requisitos
 
 | Para | Necesitas |
