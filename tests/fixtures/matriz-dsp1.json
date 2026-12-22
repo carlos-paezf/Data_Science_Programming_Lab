@@ -1,0 +1,260 @@
+[
+  {
+    "capitulo": "tipos",
+    "variante": "texto",
+    "predeterminada": true,
+    "codigo": [
+      "unidades = \"7\"",
+      "resultado = unidades * 3",
+      "print(resultado)"
+    ],
+    "pasos": 3,
+    "pausa": 1,
+    "salida": ["777"],
+    "excepcion": null,
+    "final": {
+      "unidades": "7",
+      "resultado": "777"
+    },
+    "contenedores": {}
+  },
+  {
+    "capitulo": "tipos",
+    "variante": "entero",
+    "predeterminada": false,
+    "codigo": [
+      "unidades = \"7\"",
+      "resultado = int(unidades) * 3",
+      "print(resultado)"
+    ],
+    "pasos": 3,
+    "pausa": 1,
+    "salida": ["21"],
+    "excepcion": null,
+    "final": {
+      "unidades": "7",
+      "resultado": 21
+    },
+    "contenedores": {}
+  },
+  {
+    "capitulo": "tipos",
+    "variante": "invalido",
+    "predeterminada": false,
+    "codigo": [
+      "unidades = \"7x\"",
+      "resultado = int(unidades) * 3",
+      "print(resultado)"
+    ],
+    "pasos": 2,
+    "pausa": 1,
+    "salida": [],
+    "excepcion": {
+      "clase": "ValueError",
+      "linea": 2,
+      "mensaje": "invalid literal for int() with base 10: '7x'"
+    },
+    "final": {
+      "unidades": "7x"
+    },
+    "contenedores": {}
+  },
+  {
+    "capitulo": "indices",
+    "variante": "ultimo",
+    "predeterminada": true,
+    "codigo": [
+      "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+      "i = -1",
+      "destino = paradas[i]",
+      "print(destino)"
+    ],
+    "pasos": 4,
+    "pausa": 2,
+    "salida": ["Duitama"],
+    "excepcion": null,
+    "final": {
+      "paradas": ["Tunja", "Paipa", "Duitama"],
+      "i": -1,
+      "destino": "Duitama"
+    },
+    "contenedores": {
+      "paradas": "A"
+    }
+  },
+  {
+    "capitulo": "indices",
+    "variante": "primero",
+    "predeterminada": false,
+    "codigo": [
+      "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+      "i = 0",
+      "destino = paradas[i]",
+      "print(destino)"
+    ],
+    "pasos": 4,
+    "pausa": 2,
+    "salida": ["Tunja"],
+    "excepcion": null,
+    "final": {
+      "paradas": ["Tunja", "Paipa", "Duitama"],
+      "i": 0,
+      "destino": "Tunja"
+    },
+    "contenedores": {
+      "paradas": "A"
+    }
+  },
+  {
+    "capitulo": "indices",
+    "variante": "fuera",
+    "predeterminada": false,
+    "codigo": [
+      "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+      "i = 3",
+      "destino = paradas[i]",
+      "print(destino)"
+    ],
+    "pasos": 3,
+    "pausa": 2,
+    "salida": [],
+    "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list index out of range"
+    },
+    "final": {
+      "paradas": ["Tunja", "Paipa", "Duitama"],
+      "i": 3
+    },
+    "contenedores": {
+      "paradas": "A"
+    }
+  },
+  {
+    "capitulo": "indices",
+    "variante": "vacia",
+    "predeterminada": false,
+    "codigo": [
+      "paradas = []",
+      "i = -1",
+      "destino = paradas[i]",
+      "print(destino)"
+    ],
+    "pasos": 3,
+    "pausa": 2,
+    "salida": [],
+    "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list index out of range"
+    },
+    "final": {
+      "paradas": [],
+      "i": -1
+    },
+    "contenedores": {
+      "paradas": "A"
+    }
+  },
+  {
+    "capitulo": "referencias",
+    "variante": "alias",
+    "predeterminada": true,
+    "codigo": [
+      "cupos = [2, 1, 3]",
+      "prueba = cupos",
+      "prueba[1] = 0",
+      "print(cupos)"
+    ],
+    "pasos": 4,
+    "pausa": 2,
+    "salida": ["[2, 0, 3]"],
+    "excepcion": null,
+    "final": {
+      "cupos": [2, 0, 3],
+      "prueba": [2, 0, 3]
+    },
+    "contenedores": {
+      "cupos": "A",
+      "prueba": "A"
+    }
+  },
+  {
+    "capitulo": "referencias",
+    "variante": "copia",
+    "predeterminada": false,
+    "codigo": [
+      "cupos = [2, 1, 3]",
+      "prueba = cupos.copy()",
+      "prueba[1] = 0",
+      "print(cupos)"
+    ],
+    "pasos": 4,
+    "pausa": 2,
+    "salida": ["[2, 1, 3]"],
+    "excepcion": null,
+    "final": {
+      "cupos": [2, 1, 3],
+      "prueba": [2, 0, 3]
+    },
+    "contenedores": {
+      "cupos": "A",
+      "prueba": "B"
+    }
+  },
+  {
+    "capitulo": "referencias",
+    "variante": "alias-fuera",
+    "predeterminada": false,
+    "codigo": [
+      "cupos = [2, 1, 3]",
+      "prueba = cupos",
+      "prueba[3] = 0",
+      "print(cupos)"
+    ],
+    "pasos": 3,
+    "pausa": 2,
+    "salida": [],
+    "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list assignment index out of range"
+    },
+    "final": {
+      "cupos": [2, 1, 3],
+      "prueba": [2, 1, 3]
+    },
+    "contenedores": {
+      "cupos": "A",
+      "prueba": "A"
+    }
+  },
+  {
+    "capitulo": "referencias",
+    "variante": "copia-fuera",
+    "predeterminada": false,
+    "codigo": [
+      "cupos = [2, 1, 3]",
+      "prueba = cupos.copy()",
+      "prueba[3] = 0",
+      "print(cupos)"
+    ],
+    "pasos": 3,
+    "pausa": 2,
+    "salida": [],
+    "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list assignment index out of range"
+    },
+    "final": {
+      "cupos": [2, 1, 3],
+      "prueba": [2, 1, 3]
+    },
+    "contenedores": {
+      "cupos": "A",
+      "prueba": "B"
+    }
+  }
+]

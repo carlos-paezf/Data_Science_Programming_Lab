@@ -1,0 +1,1884 @@
+{
+ "python": {
+  "version": "3.13.3",
+  "implementacion": "CPython"
+ },
+ "variantes": [
+  {
+   "capitulo": "tipos",
+   "variante": "texto",
+   "codigo": [
+    "unidades = \"7\"",
+    "resultado = unidades * 3",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "str",
+       "valor": "777"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "str",
+       "valor": "777"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [
+      "777"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "777"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "tipos",
+   "variante": "entero",
+   "codigo": [
+    "unidades = \"7\"",
+    "resultado = int(unidades) * 3",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "int",
+       "valor": 21
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "int",
+       "valor": 21
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [
+      "21"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "21"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "tipos",
+   "variante": "invalido",
+   "codigo": [
+    "unidades = \"7x\"",
+    "resultado = int(unidades) * 3",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7x"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "unidades",
+       "tipo": "str",
+       "valor": "7x"
+      }
+     ],
+     "grupos": {},
+     "listas": {},
+     "salida": [],
+     "excepcion": {
+      "clase": "ValueError",
+      "linea": 2,
+      "mensaje": "invalid literal for int() with base 10: '7x'"
+     },
+     "estadoIntacto": true
+    }
+   ],
+   "salida": [],
+   "excepcion": {
+    "clase": "ValueError",
+    "linea": 2,
+    "mensaje": "invalid literal for int() with base 10: '7x'"
+   }
+  },
+  {
+   "capitulo": "indices",
+   "variante": "ultimo",
+   "codigo": [
+    "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+    "i = -1",
+    "destino = paradas[i]",
+    "print(destino)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": -1
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": -1
+      },
+      {
+       "nombre": "destino",
+       "tipo": "str",
+       "valor": "Duitama"
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": -1
+      },
+      {
+       "nombre": "destino",
+       "tipo": "str",
+       "valor": "Duitama"
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [
+      "Duitama"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "Duitama"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "indices",
+   "variante": "primero",
+   "codigo": [
+    "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+    "i = 0",
+    "destino = paradas[i]",
+    "print(destino)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": 0
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": 0
+      },
+      {
+       "nombre": "destino",
+       "tipo": "str",
+       "valor": "Tunja"
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": 0
+      },
+      {
+       "nombre": "destino",
+       "tipo": "str",
+       "valor": "Tunja"
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [
+      "Tunja"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "Tunja"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "indices",
+   "variante": "fuera",
+   "codigo": [
+    "paradas = [\"Tunja\", \"Paipa\", \"Duitama\"]",
+    "i = 3",
+    "destino = paradas[i]",
+    "print(destino)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": 3
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        "Tunja",
+        "Paipa",
+        "Duitama"
+       ]
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": 3
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "str",
+         "valor": "Tunja"
+        },
+        {
+         "tipo": "str",
+         "valor": "Paipa"
+        },
+        {
+         "tipo": "str",
+         "valor": "Duitama"
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list index out of range"
+     },
+     "estadoIntacto": true
+    }
+   ],
+   "salida": [],
+   "excepcion": {
+    "clase": "IndexError",
+    "linea": 3,
+    "mensaje": "list index out of range"
+   }
+  },
+  {
+   "capitulo": "indices",
+   "variante": "vacia",
+   "codigo": [
+    "paradas = []",
+    "i = -1",
+    "destino = paradas[i]",
+    "print(destino)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": []
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": []
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": []
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": -1
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": []
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "paradas",
+       "tipo": "list",
+       "lista": "A",
+       "valor": []
+      },
+      {
+       "nombre": "i",
+       "tipo": "int",
+       "valor": -1
+      }
+     ],
+     "grupos": {
+      "A": [
+       "paradas"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": []
+      }
+     },
+     "salida": [],
+     "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list index out of range"
+     },
+     "estadoIntacto": true
+    }
+   ],
+   "salida": [],
+   "excepcion": {
+    "clase": "IndexError",
+    "linea": 3,
+    "mensaje": "list index out of range"
+   }
+  },
+  {
+   "capitulo": "referencias",
+   "variante": "alias",
+   "codigo": [
+    "cupos = [2, 1, 3]",
+    "prueba = cupos",
+    "prueba[1] = 0",
+    "print(cupos)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos",
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos",
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 0
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos",
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 0
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [
+      "[2, 0, 3]"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "[2, 0, 3]"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "referencias",
+   "variante": "copia",
+   "codigo": [
+    "cupos = [2, 1, 3]",
+    "prueba = cupos.copy()",
+    "prueba[1] = 0",
+    "print(cupos)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "B",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ],
+      "B": [
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      },
+      "B": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "B",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ],
+      "B": [
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      },
+      "B": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 0
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "B",
+       "valor": [
+        2,
+        0,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ],
+      "B": [
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      },
+      "B": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 0
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [
+      "[2, 1, 3]"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null
+    }
+   ],
+   "salida": [
+    "[2, 1, 3]"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "referencias",
+   "variante": "alias-fuera",
+   "codigo": [
+    "cupos = [2, 1, 3]",
+    "prueba = cupos",
+    "prueba[3] = 0",
+    "print(cupos)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos",
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos",
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list assignment index out of range"
+     },
+     "estadoIntacto": true
+    }
+   ],
+   "salida": [],
+   "excepcion": {
+    "clase": "IndexError",
+    "linea": 3,
+    "mensaje": "list assignment index out of range"
+   }
+  },
+  {
+   "capitulo": "referencias",
+   "variante": "copia-fuera",
+   "codigo": [
+    "cupos = [2, 1, 3]",
+    "prueba = cupos.copy()",
+    "prueba[3] = 0",
+    "print(cupos)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "B",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ],
+      "B": [
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      },
+      "B": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "cupos",
+       "tipo": "list",
+       "lista": "A",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      },
+      {
+       "nombre": "prueba",
+       "tipo": "list",
+       "lista": "B",
+       "valor": [
+        2,
+        1,
+        3
+       ]
+      }
+     ],
+     "grupos": {
+      "A": [
+       "cupos"
+      ],
+      "B": [
+       "prueba"
+      ]
+     },
+     "listas": {
+      "A": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      },
+      "B": {
+       "elementos": [
+        {
+         "tipo": "int",
+         "valor": 2
+        },
+        {
+         "tipo": "int",
+         "valor": 1
+        },
+        {
+         "tipo": "int",
+         "valor": 3
+        }
+       ]
+      }
+     },
+     "salida": [],
+     "excepcion": {
+      "clase": "IndexError",
+      "linea": 3,
+      "mensaje": "list assignment index out of range"
+     },
+     "estadoIntacto": true
+    }
+   ],
+   "salida": [],
+   "excepcion": {
+    "clase": "IndexError",
+    "linea": 3,
+    "mensaje": "list assignment index out of range"
+   }
+  }
+ ],
+ "limites": [
+  {
+   "longitud": 3,
+   "indice": -4,
+   "posicion": null,
+   "lectura": {
+    "valido": false,
+    "valor": null,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list index out of range"
+    }
+   },
+   "escritura": {
+    "valido": false,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list assignment index out of range"
+    },
+    "posicion": null,
+    "intacta": true
+   }
+  },
+  {
+   "longitud": 3,
+   "indice": -3,
+   "posicion": 0,
+   "lectura": {
+    "valido": true,
+    "valor": "Tunja",
+    "excepcion": null
+   },
+   "escritura": {
+    "valido": true,
+    "excepcion": null,
+    "posicion": 0,
+    "intacta": null
+   }
+  },
+  {
+   "longitud": 3,
+   "indice": -1,
+   "posicion": 2,
+   "lectura": {
+    "valido": true,
+    "valor": "Duitama",
+    "excepcion": null
+   },
+   "escritura": {
+    "valido": true,
+    "excepcion": null,
+    "posicion": 2,
+    "intacta": null
+   }
+  },
+  {
+   "longitud": 3,
+   "indice": 0,
+   "posicion": 0,
+   "lectura": {
+    "valido": true,
+    "valor": "Tunja",
+    "excepcion": null
+   },
+   "escritura": {
+    "valido": true,
+    "excepcion": null,
+    "posicion": 0,
+    "intacta": null
+   }
+  },
+  {
+   "longitud": 3,
+   "indice": 2,
+   "posicion": 2,
+   "lectura": {
+    "valido": true,
+    "valor": "Duitama",
+    "excepcion": null
+   },
+   "escritura": {
+    "valido": true,
+    "excepcion": null,
+    "posicion": 2,
+    "intacta": null
+   }
+  },
+  {
+   "longitud": 3,
+   "indice": 3,
+   "posicion": null,
+   "lectura": {
+    "valido": false,
+    "valor": null,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list index out of range"
+    }
+   },
+   "escritura": {
+    "valido": false,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list assignment index out of range"
+    },
+    "posicion": null,
+    "intacta": true
+   }
+  },
+  {
+   "longitud": 0,
+   "indice": -1,
+   "posicion": null,
+   "lectura": {
+    "valido": false,
+    "valor": null,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list index out of range"
+    }
+   },
+   "escritura": {
+    "valido": false,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list assignment index out of range"
+    },
+    "posicion": null,
+    "intacta": true
+   }
+  },
+  {
+   "longitud": 0,
+   "indice": 0,
+   "posicion": null,
+   "lectura": {
+    "valido": false,
+    "valor": null,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list index out of range"
+    }
+   },
+   "escritura": {
+    "valido": false,
+    "excepcion": {
+     "clase": "IndexError",
+     "mensaje": "list assignment index out of range"
+    },
+    "posicion": null,
+    "intacta": true
+   }
+  }
+ ]
+}

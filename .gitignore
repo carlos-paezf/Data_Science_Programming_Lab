@@ -1,0 +1,23 @@
+# Dependencias y compilaciones
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Reportes
+coverage/
+reports/
+reportes/
+playwright-report/
+test-results/
+blob-report/
+
+# Archivos locales
+.claude/
+INICIO_DSP.md
+Prompt_DSP_Claude_Code.md
+.env
+.env.*
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db

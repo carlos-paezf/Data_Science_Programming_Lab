@@ -1,0 +1,254 @@
+// Proyección, tamaños de texto, contraste, solapes, recortes, movimiento reducido y capturas.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { abrir, boton, casos, combo, expect, paso, ruta, test, vigilarContexto } from './apoyo';
+import { auditar, terminarAnimaciones } from './auditoria';
+
+const RESOLUCIONES = [
+  [1280, 720], [1366, 768], [1920, 1080], [2560, 1440], [3840, 2160], [390, 844],
+] as const;
+
+// Las capturas van a test-results; docs/evidencia solo se escribe con DSP_EVIDENCIA=1.
+const CAPTURAS = process.env.DSP_EVIDENCIA === '1' ? 'docs/evidencia' : 'test-results/capturas';
+
+const sinDesplazamiento = (page: Page) =>
+  page.evaluate(() => ({ alto: document.documentElement.scrollHeight - window.innerHeight, ancho: document.documentElement.scrollWidth - window.innerWidth }));
+
+for (const caso of casos) {
+  test(`Presentación 1280×720 sin desplazamiento y legible: ${caso.nombre}`, async ({ page }) => {
+    await abrir(page, ruta(caso.capitulo, caso.variante));
+    for (let p = 0; p <= caso.pasos; p += 1) {
+      await paso(page).fill(String(p));
+      const d = await sinDesplazamiento(page);
+      expect.soft(Math.max(0, d.alto), `paso ${p}: píxeles de desplazamiento vertical`).toBe(0);
+      expect.soft(await auditar(page), `paso ${p}`).toEqual([]);
+    }
+  });
+}
+
+/** Estados representativos: inicial, escritura, error de lectura y evaluación bloqueada. */
+const ESTADOS = [
+  { nombre: 'inicial', url: ruta('referencias', 'alias'), p: 0 },
+  { nombre: 'escritura', url: ruta('referencias', 'copia'), p: 3 },
+  { nombre: 'error', url: ruta('indices', 'fuera'), p: 3 },
+  { nombre: 'evaluacion-bloqueada', url: ruta('referencias', 'alias', 'evaluacion'), p: null },
+] as const;
+
+for (const [ancho, alto] of RESOLUCIONES) {
+  test(`${ancho}×${alto}: legibilidad, contraste y capturas`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    mkdirSync(CAPTURAS, { recursive: true });
+    const cdp = await page.context().newCDPSession(page);
+    for (const estado of ESTADOS) {
+      await page.goto('about:blank');
+      await abrir(page, estado.url);
+      if (estado.p !== null) await paso(page).fill(String(estado.p));
+      await terminarAnimaciones(page);
+      expect.soft(await auditar(page), estado.nombre).toEqual([]);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      // Captura reducida a 1280 px de ancho como máximo, en JPEG.
+      const { data } = await cdp.send('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: 70,
+        clip: { x: 0, y: 0, width: ancho, height: alto, scale: Math.min(1, 1280 / ancho) },
+      });
+      writeFileSync(`${CAPTURAS}/${ancho}x${alto}-${estado.nombre}.jpg`, Buffer.from(data, 'base64'));
+    }
+  });
+}
+
+for (const tamano of ['85', '100', '115', '140']) {
+  for (const [ancho, alto] of [[1280, 720], [1920, 1080], [390, 844]] as const) {
+    test(`texto ${tamano} % en ${ancho}×${alto}: sin recortes ni solapes`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      for (const [nombre, url, p] of [
+        ['escritura en exploración', ruta('referencias', 'copia', 'exploracion'), 3],
+        ['error', ruta('indices', 'vacia'), 3],
+        ['conversión', ruta('tipos', 'invalido'), 2],
+        ['evaluación', ruta('referencias', 'copia-fuera', 'evaluacion'), null],
+      ] as const) {
+        await page.goto('about:blank');
+        await abrir(page, url);
+        await combo(page, 'Tamaño de texto').selectOption(tamano);
+        if (p !== null) await paso(page).fill(String(p));
+        expect.soft(await auditar(page), nombre).toEqual([]);
+      }
+    });
+  }
+}
+
+test('390 px: orden diagrama, código, explicación; los controles fijos no tapan el final', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page, ruta('referencias', 'alias', 'exploracion'));
+  await paso(page).fill('3');
+  const arriba = async (n: string) => (await page.getByRole('region', { name: n, exact: true }).boundingBox())!.y;
+  expect(await arriba('Diagrama')).toBeLessThan(await arriba('Código'));
+  expect(await arriba('Código')).toBeLessThan(await arriba('Explicación'));
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const [final, barra] = await page.evaluate(() => [
+    Math.max(...[...document.querySelectorAll('.exploracion > *')].map((e) => e.getBoundingClientRect().bottom)),
+    document.querySelector('.controles')!.getBoundingClientRect().top,
+  ]);
+  expect(final).toBeLessThanOrEqual(barra! + 1);
+  expect(barra, 'la barra deja al menos la mitad de la pantalla').toBeGreaterThan(844 / 2);
+});
+
+test('foco visible con contraste 3:1', async ({ page }) => {
+  await abrir(page, ruta('tipos', 'texto'));
+  await page.keyboard.press('Tab');
+  const [contorno, fondo] = await page.evaluate(() => [getComputedStyle(document.activeElement!).outlineColor, getComputedStyle(document.body).backgroundColor]);
+  const luz = (css: string) => {
+    const [r, g, b] = css.match(/\d+/g)!.slice(0, 3).map((v) => (+v / 255 <= 0.03928 ? +v / 255 / 12.92 : ((+v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  expect((luz(contorno!) + 0.05) / (luz(fondo!) + 0.05)).toBeGreaterThanOrEqual(3);
+});
+
+test('movimiento reducido: sin animaciones y con la misma información', async ({ browser, baseURL }) => {
+  const leer = async (reducedMotion: 'reduce' | 'no-preference') => {
+    const contexto = await browser.newContext({ baseURL, reducedMotion, viewport: { width: 1280, height: 720 } });
+    const problemas = await vigilarContexto(contexto, baseURL!);
+    const page = await contexto.newPage();
+    // Se cuentan los inicios de animación: no depende de cuánto tarde el equipo en mirar.
+    await page.addInitScript(() => {
+      (window as unknown as { inicios: number }).inicios = 0;
+      document.addEventListener('animationstart', () => (window as unknown as { inicios: number }).inicios++, true);
+    });
+    await abrir(page, ruta('referencias', 'alias'));
+    await paso(page).fill('1');
+    await boton(page, 'Avanzar').click();
+    await boton(page, 'Avanzar').click();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const animaciones = await page.evaluate(() => (window as unknown as { inicios: number }).inicios);
+    await terminarAnimaciones(page);
+    const texto = await page.locator('main').innerText();
+    await contexto.close();
+    expect(problemas, `${reducedMotion}: errores, solicitudes externas o infracciones CSP`).toEqual([]);
+    return { animaciones, texto };
+  };
+  const reducido = await leer('reduce');
+  const normal = await leer('no-preference');
+  expect(reducido.animaciones).toBe(0);
+  expect(normal.animaciones, 'la comprobación distingue: sin la preferencia sí hay animación').toBeGreaterThan(0);
+  expect(reducido.texto).toBe(normal.texto);
+});
+
+test('rendimiento en navegador: respuesta a un salto', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  const muestras = await page.evaluate(async () => {
+    const control = document.querySelector<HTMLInputElement>('input[aria-label="Paso"]')!;
+    const fijar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const ms: number[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      const destino = i % 2 ? '1' : '4';
+      const inicio = performance.now();
+      fijar.call(control, destino);
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      ms.push(performance.now() - inicio);
+      if (document.querySelector('[data-linea][aria-current="step"]')?.getAttribute('data-linea') !== `L${destino}`) throw new Error('el salto no se aplicó');
+    }
+    return ms.sort((a, b) => a - b);
+  });
+  const mediana = muestras[30]!;
+  const p95 = muestras[57]!;
+  process.stdout.write(`[rendimiento navegador] salto hasta el siguiente fotograma: mediana ${mediana.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms\n`);
+  expect(p95).toBeLessThan(200);
+});
+
+/** Evaluación revelada y panel abierto, a dos anchos y dos tamaños de texto. */
+for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
+  for (const tamano of ['100', '140']) {
+    test(`revelada y panel abierto ${ancho}×${alto} al ${tamano} %`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await abrir(page, ruta('referencias', 'copia', 'evaluacion'));
+      await combo(page, 'Tamaño de texto').selectOption(tamano);
+      await boton(page, 'Revelar respuesta').click();
+      await boton(page, 'Confirmar revelación').click();
+      await terminarAnimaciones(page);
+      expect.soft(await auditar(page), 'revelada').toEqual([]);
+      await page.goto('about:blank');
+      await abrir(page, ruta('referencias', 'copia'));
+      await combo(page, 'Tamaño de texto').selectOption(tamano);
+      await paso(page).fill('3');
+      for (const nombre of ['Ampliar', 'Ayuda docente', 'Glosario']) {
+        await boton(page, nombre).click();
+        await terminarAnimaciones(page);
+        const fallos = await page.evaluate(() => {
+          const cerrar = [...document.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Cerrar panel' && b.checkVisibility())!;
+          const panel = cerrar.closest('aside, dialog, [role="dialog"]')!;
+          const r = panel.getBoundingClientRect();
+          return [
+            r.left < -1 || r.right > innerWidth + 1 ? 'panel fuera de la ventana' : '',
+            panel.scrollWidth > panel.clientWidth + 1 ? 'panel con desplazamiento horizontal' : '',
+            ...[...panel.querySelectorAll('*')]
+              .filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
+              .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12)
+              .map((e) => `fuente menor de 12px: ${e.textContent}`),
+          ].filter(Boolean);
+        });
+        expect.soft(fallos, nombre).toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+      }
+    });
+  }
+}
+
+/** Capturas de escenas concretas para revisión visual (PNG, tamaño real). */
+const ESCENAS = [
+  ['alias-p2', ruta('referencias', 'alias'), 2],
+  ['alias-p3', ruta('referencias', 'alias'), 3],
+  ['copia-p2', ruta('referencias', 'copia'), 2],
+  ['copia-p3', ruta('referencias', 'copia'), 3],
+  ['copia-fuera-p3', ruta('referencias', 'copia-fuera'), 3],
+  ['tipos-texto-p2', ruta('tipos', 'texto'), 2],
+  ['tipos-entero-p2', ruta('tipos', 'entero'), 2],
+  ['indices-vacia-p3', ruta('indices', 'vacia'), 3],
+] as const;
+
+test('capturas de escenas', async ({ page }) => {
+  mkdirSync(CAPTURAS, { recursive: true });
+  const capturar = async (nombre: string) => {
+    await terminarAnimaciones(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
+  };
+  const ir = async (url: string) => {
+    await page.goto('about:blank');
+    await abrir(page, url);
+  };
+  for (const [nombre, url, p] of ESCENAS) {
+    await ir(url);
+    await paso(page).fill(String(p));
+    await capturar(`${nombre}-1280`);
+  }
+  await ir(ruta('indices', 'ultimo', 'evaluacion'));
+  await boton(page, 'Revelar respuesta').click();
+  await boton(page, 'Confirmar revelación').click();
+  await expect(boton(page, 'Nueva predicción')).toBeVisible();
+  await capturar('indices-ultimo-revelada-1280');
+  await ir(ruta('indices', 'vacia'));
+  await boton(page, 'Glosario').click();
+  await expect(boton(page, 'Cerrar panel')).toBeVisible();
+  await capturar('glosario-1280');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ir(ruta('referencias', 'copia'));
+  await paso(page).fill('3');
+  await capturar('copia-p3-390');
+  // Predicción bloqueada con la flecha de `paradas` (R1c-1): a 1280 px con texto al 115 % y a 390 px.
+  for (const [nombre, ancho, alto, tamano] of [
+    ['indices-ultimo-bloqueada-1280-115', 1280, 720, '115'],
+    ['indices-ultimo-bloqueada-390', 390, 844, '100'],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await ir(ruta('indices', 'ultimo', 'evaluacion'));
+    await combo(page, 'Tamaño de texto').selectOption(tamano);
+    await paso(page).fill('2');
+    await terminarAnimaciones(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    // En el teléfono el diagrama queda bajo la cabecera: se desplaza hasta él.
+    if (ancho < 700) await page.locator('[aria-label="Diagrama"]').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
+  }
+});
