@@ -1,4 +1,5 @@
-import { formatear, type Estado, type Paso } from '../domain';
+import type { ReactNode } from 'react';
+import { formatear, type Estado, type Narracion, type Paso } from '../domain';
 import { glosario, type Capitulo } from '../content';
 import Icono from './iconos';
 
@@ -89,7 +90,7 @@ export function AntesDespues({ antes, despues }: { antes: Estado | null; despues
   );
 }
 
-export function Historial({ pasos }: { pasos: readonly Paso[] }) {
+export function Historial({ pasos, conCambio = true }: { pasos: readonly Paso[]; conCambio?: boolean }) {
   return (
     <section className="panel" aria-label="Historial">
       <h2>Historial</h2>
@@ -105,7 +106,7 @@ export function Historial({ pasos }: { pasos: readonly Paso[] }) {
                   <Icono nombre="error" /> No se completó
                 </span>
               ) : (
-                o.cambio && <span className="secundario"> {o.cambio}</span>
+                conCambio && o.cambio && <span className="secundario"> {o.cambio}</span>
               )}
             </li>
           ))}
@@ -115,23 +116,91 @@ export function Historial({ pasos }: { pasos: readonly Paso[] }) {
   );
 }
 
-export function Ampliacion({ capitulo }: { capitulo: Capitulo }) {
+/** Lo que antes estaba repartido entre la franja, «Ampliar» y «Glosario». */
+export function GuiaRepaso({ capitulo, narracion, conRegla, children }: {
+  capitulo: Capitulo;
+  narracion: Narracion | null;
+  conRegla: boolean;
+  children?: ReactNode;
+}) {
   const a = capitulo.ampliacion;
   return (
-    <div className="panel ampliacion">
-      <h2>Ampliación</h2>
-      <p>{capitulo.objetivo}</p>
-      <dl>
-        <dt>Regla</dt>
-        <dd>{a.regla}</dd>
-        <dt>Error frecuente</dt>
-        <dd>{a.errorFrecuente}</dd>
-        <dt>Ejemplo</dt>
-        <dd><pre>{a.ejemplo}</pre></dd>
-      </dl>
+    <>
+      <div className="panel">
+        <h2>Guía de repaso</h2>
+        <p>{capitulo.objetivo}</p>
+        {narracion && (
+          <dl className="narracion">
+            <div><dt>Qué ocurrió</dt><dd>{narracion.ocurrio}</dd></div>
+            <div><dt>Por qué</dt><dd>{narracion.porque}</dd></div>
+            <div><dt>Qué cambió</dt><dd>{narracion.cambio}</dd></div>
+            <div><dt>Qué sigue</dt><dd>{narracion.siguiente}</dd></div>
+          </dl>
+        )}
+        {conRegla ? (
+          <dl>
+            <dt>Regla</dt>
+            <dd>{a.regla}</dd>
+            <dt>Error frecuente</dt>
+            <dd>{a.errorFrecuente}</dd>
+            <dt>Ejemplo</dt>
+            <dd><pre>{a.ejemplo}</pre></dd>
+          </dl>
+        ) : (
+          <p className="secundario">La regla, el ejemplo y el glosario aparecen después de la predicción.</p>
+        )}
+      </div>
+      {conRegla && <Glosario />}
+      {children}
+    </>
+  );
+}
+
+export function Opciones({ velocidad, onVelocidad, pausar, onPausar, onPantalla, fallo }: {
+  velocidad: 0.5 | 1 | 2;
+  onVelocidad(v: 0.5 | 1 | 2): void;
+  /** null en evaluación, donde no hay pausa que configurar. */
+  pausar: boolean | null;
+  onPausar(v: boolean): void;
+  onPantalla(): void;
+  fallo: string | null;
+}) {
+  return (
+    <div className="panel opciones-panel">
+      <h2>Opciones</h2>
+      <label>
+        <span>Velocidad</span>
+        <select value={velocidad} onChange={(e) => onVelocidad(Number(e.target.value) as 0.5 | 1 | 2)}>
+          <option value={0.5}>0,5×</option>
+          <option value={1}>1×</option>
+          <option value={2}>2×</option>
+        </select>
+      </label>
+      {pausar !== null && (
+        <label>
+          <input type="checkbox" checked={pausar} onChange={(e) => onPausar(e.target.checked)} />
+          <span>Pausar en la predicción</span>
+        </label>
+      )}
+      <button type="button" onClick={onPantalla}>Pantalla completa</button>
+      <p role="status">{fallo}</p>
+      <h3>Atajos de teclado</h3>
+      <ul>
+        <li>Espacio: reproducir o pausar</li>
+        <li>Flecha derecha: ejecutar la línea siguiente</li>
+        <li>Flecha izquierda: retroceder</li>
+        <li>R: reiniciar</li>
+        <li>F: pantalla completa</li>
+        <li>Esc: cerrar</li>
+      </ul>
+      <h3>Acerca del simulador</h3>
+      <p>{ACERCA}</p>
     </div>
   );
 }
+
+export const ACERCA =
+  'Reproduce paso a paso programas preparados para la clase. No ejecuta Python. Las pruebas del proyecto contrastan los programas con CPython.';
 
 export function AyudaDocente({ capitulo, proposito }: { capitulo: Capitulo; proposito: string }) {
   return (
@@ -143,12 +212,11 @@ export function AyudaDocente({ capitulo, proposito }: { capitulo: Capitulo; prop
           <li key={t}>{t}</li>
         ))}
       </ul>
-      <p className="secundario">Teclado: Espacio reproduce o pausa, flechas izquierda y derecha recorren, R reinicia, F pantalla completa, Esc cierra.</p>
     </div>
   );
 }
 
-export function Glosario() {
+function Glosario() {
   return (
     <div className="panel">
       <h2>Glosario</h2>

@@ -65,7 +65,9 @@ export function auditar(page: Page) {
     }
 
     // Un diálogo y una barra fija están en otra capa: lo que tapan no es un solape.
-    const capa = (e: Element) => (e.closest('dialog') ? 2 : e.closest('.controles, .cajon') ? 1 : 0);
+    // La capa fija se mira por la posición real: con texto grande a 320 px solo parte de la barra queda fija.
+    const fijo = (e: Element | null): boolean => Boolean(e) && (/^(fixed|sticky)$/.test(getComputedStyle(e!).position) || fijo(e!.parentElement));
+    const capa = (e: Element) => (e.closest('dialog') ? 2 : fijo(e) || e.closest('.cajon') ? 1 : 0);
     // Solapes entre textos de elementos distintos. La barra fija se comprueba aparte.
     for (let i = 0; i < textos.length; i += 1) {
       for (let j = i + 1; j < textos.length; j += 1) {

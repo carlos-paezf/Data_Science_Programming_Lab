@@ -30,9 +30,8 @@ describe('contenido', () => {
     expect(() => listado('tipos', 'x')).toThrow(ConfiguracionInvalida);
   });
 
-  it('usa etiquetas neutras y posiciones variadas para la respuesta', () => {
+  it('usa posiciones variadas para la respuesta', () => {
     for (const c of capitulos) {
-      expect(c.variantes.map((v) => v.etiquetaNeutra)).toEqual(c.variantes.map((_, n) => `Versión ${n + 1}`));
       const posiciones = c.variantes.map((v) => v.prediccion.opciones.findIndex((o) => o.correcta));
       expect(new Set(posiciones).size).toBeGreaterThan(1);
     }
@@ -55,29 +54,37 @@ describe('contenido', () => {
     expect(correctas).toHaveLength(1);
     expect(p.respuesta).toBe(correctas[0]!.texto);
 
-    // La respuesta correcta nombra el resultado que calcula el motor.
-    if (c.id === 'tipos') {
-      const r = fin.nombres.find((n) => n.nombre === 'resultado')?.valor;
-      expect(p.respuesta).toContain(
-        r ? `${r.tipo} ${r.tipo === 'str' ? JSON.stringify(r.valor) : String((r as { valor: number }).valor)}` : fin.excepcion!.clase,
-      );
-    } else if (c.id === 'indices') {
-      expect(p.respuesta).toContain(fin.excepcion ? fin.excepcion.clase : `"${fin.salida[0]}"`);
-    } else {
-      expect(p.respuesta).toContain(fin.excepcion ? 'L3 falla' : `Imprime ${fin.salida[0]}`);
-      expect(p.respuesta).toContain(fin.listas.length === 1 ? 'una lista' : 'dos listas');
-    }
+    // La respuesta correcta nombra el resultado que calcula el motor, y ningún distractor lo comparte.
+    const cumple = (texto: string): boolean => {
+      if (c.id === 'tipos') {
+        const r = fin.nombres.find((n) => n.nombre === 'resultado')?.valor;
+        if (!r || r.tipo === 'ref') return texto === `resultado no se crea: hay ${fin.excepcion!.clase}`;
+        return texto === `resultado recibe ${r.tipo === 'str' ? JSON.stringify(r.valor) : r.valor}, de tipo ${r.tipo}`;
+      }
+      if (c.id === 'indices')
+        return fin.excepcion
+          ? texto === `Ninguna: L3 lanza ${fin.excepcion.clase} y termina`
+          : texto.startsWith(`La celda de "${fin.salida[0]}",`);
+      if (fin.excepcion) return texto.startsWith(`No, L3 se detiene con ${fin.excepcion.clase}`);
+      return fin.salida[0] === '[2, 1, 3]'
+        ? texto === 'No, cupos seguirá en [2, 1, 3]: la escritura llega a un objeto distinto'
+        : texto.startsWith(`Sí, cupos quedará en ${fin.salida[0]}`);
+    };
+    expect(p.opciones.filter((o) => cumple(o.texto))).toEqual(correctas);
   });
 
-  it.each(todas)('$nombre: pregunta, pistas y evidencia no anticipan la respuesta', ({ c, v }) => {
+  it.each(todas)('$nombre: ningún texto previo a la respuesta nombra excepción ni resultado', ({ c, v }) => {
     const p = v.prediccion;
-    const visible = [p.pregunta, p.evidenciaVisible, ...p.pistas].join(' ');
+    const visible = [
+      c.invitacion, v.consigna, p.pregunta, p.evidenciaVisible, ...p.pistas,
+      v.etiqueta, v.etiquetaNeutra, v.proposito, ...c.ayudaDocente,
+    ].join(' ');
     expect(visible).not.toContain(p.respuesta);
-    expect(visible).not.toMatch(/777|\b21\b|Error|Tunja|Paipa|Duitama|\[2,|dos listas|una lista\b|repite/);
-    if (p.esperado.salida) expect(visible).not.toContain(p.esperado.salida);
+    expect(visible).not.toMatch(
+      /777|7x7x|\b21\b|Error|excepci|falla|se detiene|Tunja|Paipa|Duitama|\[2, 0, 3\]|dos listas|hay una lista|una sola lista|repite|no convertible/i,
+    );
     const notas = Object.values(v.anotaciones).join(' ');
     expect(notas).not.toMatch(/777|\b21\b|Error|falla|Duitama|\[2,/);
-    expect(c.pregunta).toBeTruthy();
   });
 
   it.each(todas)('$nombre: datos previstos son solo literales y la pausa es la del diseño', ({ c, v }) => {
@@ -98,13 +105,138 @@ describe('regresiones de la revisión', () => {
       expect(t).toMatch(/vacía no tiene índices válidos/);
     }
   });
+});
 
-  it.each(capitulos.find((c) => c.id === 'referencias')!.variantes)(
-    'R2-3: $id: las opciones discrepan sobre el número de listas',
-    (v) => {
-      const textos = v.prediccion.opciones.map((o) => o.texto);
-      expect(textos.some((t) => t.includes('hay una lista'))).toBe(true);
-      expect(textos.some((t) => t.includes('hay dos listas'))).toBe(true);
+const variante = (c: string, v: string) => todas.find((x) => x.nombre === `${c}/${v}`)!.v;
+
+describe('contrato 1.1', () => {
+  // Literales congelados: cambiar el orden de las variantes no puede cambiar su versión.
+  it.each([
+    ['tipos', 'texto', '01', 'Texto "7"'],
+    ['tipos', 'invalido', '02', 'int() con "7x"'],
+    ['tipos', 'entero', '03', 'int() con "7"'],
+    ['indices', 'ultimo', '01', 'Índice -1'],
+    ['indices', 'vacia', '02', 'Lista vacía, índice -1'],
+    ['indices', 'fuera', '03', 'Índice 3'],
+    ['indices', 'primero', '04', 'Índice 0'],
+    ['referencias', 'alias-fuera', '01', 'Asignación directa, índice 3'],
+    ['referencias', 'copia', '02', 'Copia con copy(), índice 1'],
+    ['referencias', 'alias', '03', 'Asignación directa, índice 1'],
+    ['referencias', 'copia-fuera', '04', 'Copia con copy(), índice 3'],
+  ])('%s/%s es la versión %s', (c, v, version, etiqueta) => {
+    expect(variante(c, v)).toMatchObject({ version, etiqueta, etiquetaNeutra: `Versión ${Number(version)}` });
+  });
+
+  it('las versiones son únicas en su capítulo', () => {
+    for (const c of capitulos) expect(new Set(c.variantes.map((v) => v.version)).size).toBe(c.variantes.length);
+  });
+
+  it('genera las consignas y preguntas desde los datos del programa', () => {
+    expect(todas.map(({ v }) => v.consigna)).toEqual([
+      '¿Qué hace el asterisco cuando unidades vale "7"?',
+      '¿Qué sucede al aplicar int() a "7" antes de multiplicar?',
+      '¿Qué sucede al aplicar int() a "7x" antes de multiplicar?',
+      '¿Qué ocurre al consultar paradas[-1] en esta lista?',
+      '¿Qué ocurre al consultar paradas[0] en esta lista?',
+      '¿Qué ocurre al consultar paradas[3] en esta lista?',
+      '¿Qué ocurre al consultar paradas[-1] en una lista sin elementos?',
+      'prueba recibe cupos. ¿Qué pasará con cupos al ejecutar prueba[1] = 0?',
+      'prueba recibe cupos.copy(). ¿Qué pasará con cupos al ejecutar prueba[1] = 0?',
+      'prueba recibe cupos. ¿Qué pasará con cupos al ejecutar prueba[3] = 0?',
+      'prueba recibe cupos.copy(). ¿Qué pasará con cupos al ejecutar prueba[3] = 0?',
+    ]);
+    const celda = (i: number) => `Con i = ${i}, ¿qué celda leerá L3, si lee alguna? Explica cómo lo sabes.`;
+    const cupos = 'Si ejecutamos la línea 3, ¿cambiará cupos? Explica qué objeto';
+    expect(todas.map(({ v }) => v.prediccion.pregunta)).toEqual([
+      '¿Qué sucede al aplicar * 3 a "7"? Indica el tipo y el valor, si los hay.',
+      '¿Qué sucede al aplicar int() antes de multiplicar?',
+      '¿Qué sucede al aplicar int() antes de multiplicar?',
+      celda(-1), celda(0), celda(3), celda(-1),
+      `${cupos} alcanza la escritura.`,
+      `${cupos} alcanza la escritura.`,
+      `${cupos} y qué posición busca la escritura.`,
+      `${cupos} y qué posición busca la escritura.`,
+    ]);
+    for (const { c, v } of todas.filter((x) => x.c.id === 'indices')) {
+      expect(c.id).toBe('indices');
+      expect(v.prediccion.pistas).toContain(
+        'La primera posición tiene índice 0. Los índices negativos cuentan desde el final.',
+      );
+    }
+  });
+
+  it.each([
+    ['indices', ['ultimo', 'primero', 'fuera']],
+    ['referencias', ['alias', 'copia']],
+    ['referencias', ['alias-fuera', 'copia-fuera']],
+  ] as const)('%s %j comparten las cuatro opciones', (c, ids) => {
+    const textos = ids.map((id) => variante(c, id).prediccion.opciones.map((o) => o.texto).sort());
+    for (const t of textos) expect(t).toEqual(textos[0]);
+  });
+
+  it('las hermanas de referencias cambian el orden y cada opción explica su propia causa', () => {
+    for (const [a, b] of [['alias', 'copia'], ['alias-fuera', 'copia-fuera']] as const) {
+      const [x, y] = [a, b].map((id) => variante('referencias', id).prediccion.opciones);
+      expect(x!.map((o) => o.texto)).not.toEqual(y!.map((o) => o.texto));
+      for (const o of x!) expect(y!.find((p) => p.texto === o.texto)!.explicacion).not.toBe(o.explicacion);
+    }
+  });
+
+  it('las opciones de la lista vacía empiezan igual y las de tipos tienen las mismas formas', () => {
+    for (const o of variante('indices', 'vacia').prediccion.opciones) expect(o.texto).toMatch(/^Ninguna: /);
+    for (const v of capitulos[0]!.variantes) {
+      const formas = v.prediccion.opciones.map((o) => o.texto.replace(/"(777|7x7x7x)"/, 'repetido'));
+      expect(formas.sort()).toEqual([
+        'resultado no se crea: hay ValueError',
+        'resultado recibe "21", de tipo str',
+        'resultado recibe 21, de tipo int',
+        'resultado recibe repetido, de tipo str',
+      ]);
+    }
+  });
+
+  it('solo fuera y vacia ofrecen ensayo, y solo alias y copia comparación', () => {
+    expect(todas.filter((x) => x.v.ensayo).map((x) => x.nombre)).toEqual(['indices/fuera', 'indices/vacia']);
+    for (const { c, v } of todas.filter((x) => x.v.ensayo))
+      expect(c.variantes.map((o) => o.id)).toContain(v.ensayo!.varianteId);
+    expect(todas.filter((x) => x.v.comparacion).map((x) => [x.v.id, x.v.comparacion!.con])).toEqual([
+      ['alias', 'copia'],
+      ['copia', 'alias'],
+    ]);
+  });
+
+  it.each(todas)('$nombre: tiene comprobación, sin el resultado', ({ v }) => {
+    expect(v.prediccion.comprobacion).toMatch(/^Ejecuta la línea [23][ ,]/);
+    expect(v.prediccion.comprobacion).not.toMatch(/777|\b21\b|Error|Duitama|\[2,/);
+  });
+});
+
+describe('correcciones de la primera revisión', () => {
+  it('R1-03: la comprobación de "7x" mira la excepción y que resultado no aparece', () => {
+    expect(variante('tipos', 'invalido').prediccion.comprobacion).toBe(
+      'Ejecuta la línea 2, mira la excepción y comprueba que resultado no aparece en memoria.',
+    );
+  });
+
+  it('las opciones de tipos contestan por toda la L2', () => {
+    for (const v of capitulos[0]!.variantes)
+      for (const o of v.prediccion.opciones)
+        expect(o.texto).toMatch(/^resultado (recibe \S+, de tipo (int|str)|no se crea: hay ValueError)$/);
+  });
+
+  it.each(todas)('R2-3: $nombre: las opciones tienen longitudes comparables', ({ v }) => {
+    const largos = v.prediccion.opciones.map((o) => o.texto.length);
+    expect(Math.max(...largos) / Math.min(...largos)).toBeLessThanOrEqual(1.25);
+  });
+
+  it.each(['indices/fuera', 'referencias/alias-fuera', 'referencias/copia-fuera'])(
+    'R2-3: %s: la correcta no es la más larga ni la más corta',
+    (nombre) => {
+      const { opciones } = todas.find((x) => x.nombre === nombre)!.v.prediccion;
+      const correcta = opciones.find((o) => o.correcta)!.texto.length;
+      const otras = opciones.filter((o) => !o.correcta).map((o) => o.texto.length);
+      expect(correcta).toBeLessThanOrEqual(Math.max(...otras));
+      expect(correcta).toBeGreaterThanOrEqual(Math.min(...otras));
     },
   );
 });

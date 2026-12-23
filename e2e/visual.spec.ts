@@ -1,7 +1,7 @@
 // Proyección, tamaños de texto, contraste, solapes, recortes, movimiento reducido y capturas.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { abrir, boton, casos, combo, expect, paso, ruta, test, vigilarContexto } from './apoyo';
+import { abrir, boton, casos, expect, paso, ruta, test, vigilarContexto, tamano, desplegar, ejecutar, PANELES, panel } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
 const RESOLUCIONES = [
@@ -57,9 +57,9 @@ for (const [ancho, alto] of RESOLUCIONES) {
   });
 }
 
-for (const tamano of ['85', '100', '115', '140']) {
+for (const valor of ['85', '100', '115', '140']) {
   for (const [ancho, alto] of [[1280, 720], [1920, 1080], [390, 844]] as const) {
-    test(`texto ${tamano} % en ${ancho}×${alto}: sin recortes ni solapes`, async ({ page }) => {
+    test(`texto ${valor} % en ${ancho}×${alto}: sin recortes ni solapes`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       for (const [nombre, url, p] of [
         ['escritura en exploración', ruta('referencias', 'copia', 'exploracion'), 3],
@@ -69,7 +69,7 @@ for (const tamano of ['85', '100', '115', '140']) {
       ] as const) {
         await page.goto('about:blank');
         await abrir(page, url);
-        await combo(page, 'Tamaño de texto').selectOption(tamano);
+        await tamano(page, valor);
         if (p !== null) await paso(page).fill(String(p));
         expect.soft(await auditar(page), nombre).toEqual([]);
       }
@@ -77,13 +77,16 @@ for (const tamano of ['85', '100', '115', '140']) {
   }
 }
 
-test('390 px: orden diagrama, código, explicación; los controles fijos no tapan el final', async ({ page }) => {
+// S8: consigna, código, diagrama, explicación.
+test('390 px: orden consigna, código, diagrama, explicación; los controles fijos no tapan el final', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, ruta('referencias', 'alias', 'exploracion'));
+  const consigna = (await page.getByText(/prueba recibe cupos\./).boundingBox())!.y;
   await paso(page).fill('3');
   const arriba = async (n: string) => (await page.getByRole('region', { name: n, exact: true }).boundingBox())!.y;
-  expect(await arriba('Diagrama')).toBeLessThan(await arriba('Código'));
-  expect(await arriba('Código')).toBeLessThan(await arriba('Explicación'));
+  expect(consigna).toBeLessThan(await arriba('Código'));
+  expect(await arriba('Código')).toBeLessThan(await arriba('Diagrama'));
+  expect(await arriba('Diagrama')).toBeLessThan(await arriba('Explicación'));
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const [final, barra] = await page.evaluate(() => [
     Math.max(...[...document.querySelectorAll('.exploracion > *')].map((e) => e.getBoundingClientRect().bottom)),
@@ -116,8 +119,8 @@ test('movimiento reducido: sin animaciones y con la misma información', async (
     });
     await abrir(page, ruta('referencias', 'alias'));
     await paso(page).fill('1');
-    await boton(page, 'Avanzar').click();
-    await boton(page, 'Avanzar').click();
+    await ejecutar(page).click();
+    await ejecutar(page).click();
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const animaciones = await page.evaluate(() => (window as unknown as { inicios: number }).inicios);
     await terminarAnimaciones(page);
@@ -158,20 +161,21 @@ test('rendimiento en navegador: respuesta a un salto', async ({ page }) => {
 
 /** Evaluación revelada y panel abierto, a dos anchos y dos tamaños de texto. */
 for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
-  for (const tamano of ['100', '140']) {
-    test(`revelada y panel abierto ${ancho}×${alto} al ${tamano} %`, async ({ page }) => {
+  for (const valor of ['100', '140']) {
+    test(`revelada y panel abierto ${ancho}×${alto} al ${valor} %`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('referencias', 'copia', 'evaluacion'));
-      await combo(page, 'Tamaño de texto').selectOption(tamano);
+      await tamano(page, valor);
       await boton(page, 'Revelar respuesta').click();
       await boton(page, 'Confirmar revelación').click();
       await terminarAnimaciones(page);
       expect.soft(await auditar(page), 'revelada').toEqual([]);
       await page.goto('about:blank');
       await abrir(page, ruta('referencias', 'copia'));
-      await combo(page, 'Tamaño de texto').selectOption(tamano);
+      await tamano(page, valor);
       await paso(page).fill('3');
-      for (const nombre of ['Ampliar', 'Ayuda docente', 'Glosario']) {
+      for (const nombre of PANELES) {
+        await desplegar(page);
         await boton(page, nombre).click();
         await terminarAnimaciones(page);
         const fallos = await page.evaluate(() => {
@@ -189,7 +193,8 @@ for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
         });
         expect.soft(fallos, nombre).toEqual([]);
         await page.keyboard.press('Escape');
-        await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+        await expect(panel(page)).toHaveCount(0);
+        await desplegar(page, false);
       }
     });
   }
@@ -229,21 +234,21 @@ test('capturas de escenas', async ({ page }) => {
   await expect(boton(page, 'Nueva predicción')).toBeVisible();
   await capturar('indices-ultimo-revelada-1280');
   await ir(ruta('indices', 'vacia'));
-  await boton(page, 'Glosario').click();
+  await boton(page, 'Guía de repaso').click();
   await expect(boton(page, 'Cerrar panel')).toBeVisible();
-  await capturar('glosario-1280');
+  await capturar('guia-1280');
   await page.setViewportSize({ width: 390, height: 844 });
   await ir(ruta('referencias', 'copia'));
   await paso(page).fill('3');
   await capturar('copia-p3-390');
   // Predicción bloqueada con la flecha de `paradas` (R1c-1): a 1280 px con texto al 115 % y a 390 px.
-  for (const [nombre, ancho, alto, tamano] of [
+  for (const [nombre, ancho, alto, valor] of [
     ['indices-ultimo-bloqueada-1280-115', 1280, 720, '115'],
     ['indices-ultimo-bloqueada-390', 390, 844, '100'],
   ] as const) {
     await page.setViewportSize({ width: ancho, height: alto });
     await ir(ruta('indices', 'ultimo', 'evaluacion'));
-    await combo(page, 'Tamaño de texto').selectOption(tamano);
+    await tamano(page, valor);
     await paso(page).fill('2');
     await terminarAnimaciones(page);
     await page.evaluate(() => window.scrollTo(0, 0));

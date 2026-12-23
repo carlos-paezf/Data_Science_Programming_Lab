@@ -29,6 +29,7 @@ export interface Narracion {
   readonly porque: string;
   readonly cambio: string;
   readonly siguiente: string;
+  readonly frase: string; // una sola frase causal de la línea ejecutada
 }
 // Detalle para dibujar la transformación; unión discriminada por `clase`
 export type Detalle =
@@ -41,6 +42,8 @@ export type Detalle =
       readonly entero: number | null;
       readonly factor: number;
       readonly resultado: number | null;
+      /** Tramo [desde, hasta) del texto que impide convertirlo; null si se convierte. */
+      readonly invalido: { readonly desde: number; readonly hasta: number } | null;
     }
   | {
       readonly clase: 'leer-indice';

@@ -41,7 +41,7 @@ describe('bloqueo guardado', () => {
 });
 
 describe('evaluación revelada', () => {
-  it.each(['#/caso/referencias?modo=evaluacion', '#/caso/referencias?variante=copia&modo=evaluacion'])(
+  it.each(['#/caso/referencias?modo=evaluacion&v=02', '#/caso/referencias?variante=copia&modo=evaluacion'])(
     'se restaura con %s', (hash) => {
       expect(caso(resolverVista(hash, con(revelado))).sesion).toMatchObject({
         varianteId: 'copia', evaluacion: 'revelada', opcionElegida: 'o2',

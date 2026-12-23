@@ -2,6 +2,7 @@ import { buscar } from '../content/buscar';
 import { congelar } from './congelar';
 import { ConfiguracionInvalida } from './errores';
 import { formatear, resolverIndice } from './formato';
+import { esEntero, tramoInvalido } from './entero';
 import { narrar } from './narracion';
 import type {
   Detalle,
@@ -97,7 +98,7 @@ function ejecutar(e: Estado, i: Instruccion): Resultado {
     case 'convertir-multiplicar': {
       const texto = leerTipo(e, i.origen, 'str').valor;
       const base = { accion: `Convertir ${i.origen} a entero y multiplicar`, lecturas: [i.origen] };
-      if (!/^\s*[+-]?\d+(_\d+)*\s*$/.test(texto)) {
+      if (!esEntero(texto)) {
         return {
           ...base,
           accion: `Intentar convertir ${i.origen} a entero y multiplicar`,
@@ -106,7 +107,14 @@ function ejecutar(e: Estado, i: Instruccion): Resultado {
             mensaje: `invalid literal for int() with base 10: ${formatear({ tipo: 'str', valor: texto }, 'repr')}`,
             sentencia: i.id,
           }),
-          detalle: { clase: 'convertir-multiplicar', texto, entero: null, factor: i.factor, resultado: null },
+          detalle: {
+            clase: 'convertir-multiplicar',
+            texto,
+            entero: null,
+            factor: i.factor,
+            resultado: null,
+            invalido: tramoInvalido(texto),
+          },
           destino: null,
           cambio: null,
         };
@@ -116,7 +124,7 @@ function ejecutar(e: Estado, i: Instruccion): Resultado {
       return {
         ...base,
         estado: vincular(e, i.destino, { tipo: 'int', valor: resultado }),
-        detalle: { clase: 'convertir-multiplicar', texto, entero, factor: i.factor, resultado },
+        detalle: { clase: 'convertir-multiplicar', texto, entero, factor: i.factor, resultado, invalido: null },
         destino: i.destino,
         cambio: `${i.destino} = ${resultado}`,
       };
@@ -253,6 +261,14 @@ export function estadoEn(traza: Traza, p: number): Estado {
 export function operacionEn(traza: Traza, p: number): Operacion | null {
   estadoEn(traza, p);
   return p === 0 ? null : traza.pasos[p - 1]!.operacion;
+}
+
+/** Los rótulos negativos se muestran solo desde que se ejecuta una lectura o escritura por índice. */
+export function indicesNegativosVisibles(traza: Traza, p: number): boolean {
+  estadoEn(traza, p);
+  return traza.pasos
+    .slice(0, p)
+    .some(({ operacion: { detalle: d } }) => d.clase === 'leer-indice' || d.clase === 'escribir-indice');
 }
 
 export function metricas(estado: Estado): { nombres: number; listas: number; impresiones: number } {

@@ -5,7 +5,7 @@ import VistaIndice from '../ui/VistaIndice';
 import { crearAlmacen } from './almacen';
 import { FocoDeVista } from './foco';
 import LimiteError from './LimiteError';
-import { claveDeVista, persistir, reducirVista, resolverVista } from './navegacion';
+import { claveDeVista, estadoHistorial, persistir, reducirVista, resolverVista } from './navegacion';
 import { construirEnlace } from './ruta';
 import { cargadorVistaCaso } from './vistaCaso';
 
@@ -28,7 +28,9 @@ const irACapitulo = (id: string) => {
 
 function Navegador() {
   // El estado inicial ya aplica el bloqueo guardado: no hay un primer pintado en otro modo.
-  const [vista, enviar] = useReducer(reducirVista, null, () => resolverVista(window.location.hash, almacen));
+  const [vista, enviar] = useReducer(reducirVista, null, () =>
+    resolverVista(window.location.hash, almacen, window.history.state),
+  );
 
   const despachar = useCallback((accion: AccionSesion) => enviar({ tipo: 'sesion', accion }), []);
 
@@ -48,7 +50,7 @@ function Navegador() {
     const alCambiar = () => {
       // Un fallo de carga ocurrido fuera del caso no debe reaparecer al volver a entrar.
       cargadorVistaCaso.renovar();
-      enviar({ tipo: 'ir', vista: resolverVista(window.location.hash, almacen) });
+      enviar({ tipo: 'ir', vista: resolverVista(window.location.hash, almacen, window.history.state) });
     };
     window.addEventListener('hashchange', alCambiar);
     return () => window.removeEventListener('hashchange', alCambiar);
@@ -62,8 +64,11 @@ function Navegador() {
     persistir(vista.sesion, almacen);
     document.title = `${titulo(vista.sesion.capituloId)} · ${PRODUCTO}`;
     const fragmento = construirEnlace(vista.sesion);
+    const estado = estadoHistorial(window.history.state, vista);
     // replaceState no acumula historial ni dispara hashchange.
-    if (window.location.hash !== fragmento) window.history.replaceState(window.history.state, '', fragmento);
+    if (window.location.hash !== fragmento || JSON.stringify(estado) !== JSON.stringify(window.history.state)) {
+      window.history.replaceState(estado, '', fragmento);
+    }
   }, [vista]);
 
   if (vista.tipo === 'indice') {
@@ -96,7 +101,9 @@ function Navegador() {
   }
 
   const VistaCaso = cargadorVistaCaso.vista();
-  const enlace = `${window.location.href.split('#')[0]}${construirEnlace(vista.sesion)}`;
+  const base = window.location.href.split('#')[0];
+  const enlace = `${base}${construirEnlace(vista.sesion)}`;
+  const conflicto = vista.conflicto && { ...vista.conflicto, enlace: `${base}${vista.conflicto.enlace}` };
   return (
     <Suspense fallback={<p role="status">Cargando el caso…</p>}>
       <VistaCaso
@@ -104,6 +111,7 @@ function Navegador() {
         despachar={despachar}
         enlace={enlace}
         aviso={vista.aviso}
+        conflicto={conflicto}
         irACapitulo={irACapitulo}
       />
       {foco}

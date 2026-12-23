@@ -11,6 +11,7 @@ export interface Prediccion {
   readonly pregunta: string;
   readonly pistas: readonly string[];
   readonly evidenciaVisible: string;
+  readonly comprobacion: string; // cómo comprobar la respuesta en el simulador
   readonly opciones: readonly Opcion[];
   readonly respuesta: string;
   readonly justificacion: string;
@@ -22,9 +23,13 @@ export interface Prediccion {
 }
 export interface Variante {
   readonly id: string;
+  readonly version: string; // '01'…; estable, escrito a mano, único en su capítulo
   readonly etiqueta: string;
   readonly etiquetaNeutra: string;
   readonly proposito: string;
+  readonly consigna: string; // pregunta inicial, generada desde `instrucciones`
+  readonly ensayo?: { readonly varianteId: string; readonly texto: string };
+  readonly comparacion?: { readonly con: string; readonly texto: string };
   readonly instrucciones: readonly Instruccion[];
   readonly anotaciones: Readonly<Partial<Record<SentenciaId, string>>>;
   readonly datosPrevistos: readonly { readonly nombre: string; readonly texto: string }[];
@@ -38,7 +43,7 @@ export interface Ampliacion {
 export interface Capitulo {
   readonly id: string;
   readonly titulo: string;
-  readonly pregunta: string;
+  readonly invitacion: string; // solo se usa en el índice
   readonly conceptos: readonly string[];
   readonly objetivo: string;
   readonly variantePredeterminada: string;

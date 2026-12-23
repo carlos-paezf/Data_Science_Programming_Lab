@@ -2,7 +2,7 @@ import { codigo, literal } from '../content/codigo';
 import { formatear } from './formato';
 import type { Detalle, Estado, Instruccion, ListaId, Narracion } from './tipos';
 
-type Actual = Omit<Narracion, 'siguiente'>;
+type Actual = Omit<Narracion, 'siguiente' | 'frase'>;
 
 const nombresDe = (e: Estado, lista: ListaId): string[] =>
   e.nombres.filter((v) => v.valor.tipo === 'ref' && v.valor.lista === lista).map((v) => v.nombre);
@@ -11,10 +11,12 @@ const contenido = (e: Estado, lista: ListaId): string => formatear(e.listas.find
 
 const valorDe = (e: Estado, nombre: string): string => formatear(e.nombres.find((v) => v.nombre === nombre)!.valor, 'repr');
 
-function rango(n: number): string {
+/** `simbolo` es la variable del programa que guarda el índice; sin ella se dice «índice». */
+function rango(n: number, simbolo?: string): string {
   return n === 0
     ? 'La lista está vacía: ningún índice es válido.'
-    : `La longitud es ${n}. Se exige -${n} <= i < ${n}. El último índice es ${n - 1}, no ${n}.`;
+    : `La longitud es ${n}. ${simbolo ? 'Se exige' : 'El índice debe cumplir'} -${n} <= ${simbolo ?? 'índice'} < ${n}. ` +
+        `El último índice es ${n - 1}, no ${n}.`;
 }
 
 function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Actual {
@@ -33,7 +35,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
     case 'crear-lista':
       return {
         ocurrio: `Se creó la lista ${d.lista} y se nombró ${d.nombre}.`,
-        porque: 'Los corchetes crean una lista nueva.',
+        porque: 'Aquí los corchetes crean una lista nueva. Detrás del nombre de una lista, consultan una posición.',
         cambio: `${d.nombre} apunta a la lista ${d.lista}: ${contenido(despues, d.lista)}.`,
       };
     case 'repetir-texto':
@@ -61,15 +63,14 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       if (d.posicion === null)
         return {
           ocurrio: `${fallo!.clase} en ${i.id}: no existe el índice ${d.indice}.`,
-          porque: rango(d.longitud),
+          porque: rango(d.longitud, lectura.indice),
           cambio: `${sinCambio} No se creó ${lectura.destino}.`,
         };
       return {
         ocurrio: `Se leyó la posición ${d.posicion} de la lista ${d.lista} con el índice ${d.indice}.`,
         porque:
-          d.indice < 0
-            ? `${rango(d.longitud)} Al ser negativo: ${d.longitud} + (${d.indice}) = ${d.posicion}.`
-            : rango(d.longitud),
+          `Aquí los corchetes consultan una posición: no crean una lista. ${rango(d.longitud, lectura.indice)}` +
+          (d.indice < 0 ? ` Al ser negativo: ${d.longitud} + (${d.indice}) = ${d.posicion}.` : ''),
         cambio: `${lectura.destino} recibe ${valorDe(despues, lectura.destino)}.`,
       };
     }
@@ -107,12 +108,75 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
         cambio: `Lista ${d.lista}: ${contenido(antes, d.lista)} → ${contenido(despues, d.lista)}.`,
       };
     }
-    case 'imprimir':
+    case 'imprimir': {
+      const tipo = despues.nombres.find((v) => v.nombre === d.nombre)!.valor.tipo;
       return {
         ocurrio: `print() mostró el valor de ${d.nombre}.`,
-        porque: 'Solo print() escribe en la salida, sin las comillas de un texto.',
+        porque: {
+          str: 'print() muestra un texto sin las comillas que lo delimitan.',
+          int: 'print() muestra un entero con sus dígitos.',
+          ref: 'print() muestra una lista tal como se escribe: entre corchetes y con comas.',
+        }[tipo],
         cambio: `La salida recibe ${d.texto}.`,
       };
+    }
+  }
+}
+
+/** Una sola oración: la causa y el efecto de la línea ejecutada, con los valores del estado. */
+function frase(i: Instruccion, d: Detalle, despues: Estado): string {
+  switch (d.clase) {
+    case 'asignar-escalar':
+      return d.valor.tipo === 'str'
+        ? `Las comillas indican texto, así que ${d.nombre} guarda ${formatear(d.valor, 'repr')} como str.`
+        : `Sin comillas, ${d.valor.valor} es un número entero y ${d.nombre} lo guarda como int.`;
+    case 'crear-lista': {
+      const vacia = despues.listas.find((l) => l.id === d.lista)!.elementos.length === 0;
+      return `Los corchetes crean la lista ${d.lista}${vacia ? ', sin elementos,' : ''} y ${d.nombre} queda apuntando a ella.`;
+    }
+    case 'repetir-texto': {
+      const { origen, destino } = i as Extract<Instruccion, { op: 'repetir' }>;
+      return `Como ${origen} es texto, * ${d.veces} lo repite y ${destino} recibe ${valorDe(despues, destino)}.`;
+    }
+    case 'convertir-multiplicar': {
+      const { destino } = i as Extract<Instruccion, { op: 'convertir-multiplicar' }>;
+      const texto = formatear({ tipo: 'str', valor: d.texto }, 'repr');
+      if (!d.invalido)
+        return `int() convierte ${texto} en ${d.entero} antes de multiplicar, así que ${destino} recibe ${d.resultado}.`;
+      const tramo = d.texto.slice(d.invalido.desde, d.invalido.hasta);
+      const causa = tramo.trim() ? `no admite «${tramo}» en ${texto}` : `no halla un número en ${texto}`;
+      return `int() ${causa}, así que ${i.id} se detiene y no se crea ${destino}.`;
+    }
+    case 'leer-indice': {
+      const { destino } = i as Extract<Instruccion, { op: 'leer-indice' }>;
+      if (d.posicion === null)
+        return d.longitud === 0
+          ? `La lista está vacía: el índice ${d.indice} no existe y no se crea ${destino}.`
+          : `El índice ${d.indice} no existe en ${d.longitud} elementos, así que no se crea ${destino}.`;
+      const efecto = `${destino} recibe ${valorDe(despues, destino)}`;
+      return d.indice < 0
+        ? `El índice ${d.indice} cuenta desde el final: ${efecto}, de la posición ${d.posicion}.`
+        : `El índice ${d.indice} señala la posición ${d.posicion}, así que ${efecto}.`;
+    }
+    case 'compartir':
+      return `Asignar no copia la lista: ${d.destino} y ${d.origen} apuntan a la misma lista ${d.lista}.`;
+    case 'copiar':
+      return `copy() crea la lista ${d.a}, así que ${d.destino} y ${d.origen} apuntan a listas distintas.`;
+    case 'escribir-indice': {
+      if (d.posicion === null)
+        return `El índice ${d.indice} no existe en la lista ${d.lista}, así que ${i.id} se detiene sin cambiarla.`;
+      const cambio = `pasa de ${formatear(d.antes!, 'repr')} a ${formatear(d.despues, 'repr')}`;
+      const nombres = nombresDe(despues, d.lista);
+      if (nombres.length > 1)
+        return `Como ${nombres.join(' y ')} comparten la lista ${d.lista}, la posición ${d.posicion} ${cambio} para ambos.`;
+      const otras = despues.listas.filter((l) => l.id !== d.lista).map((l) => ` y la lista ${l.id} no cambia`);
+      return `Solo ${nombres[0]} apunta a la lista ${d.lista}: allí la posición ${d.posicion} ${cambio}${otras.join('')}.`;
+    }
+    case 'imprimir': {
+      const v = despues.nombres.find((n) => n.nombre === d.nombre)!.valor;
+      const lee = v.tipo === 'ref' ? `lee la lista ${v.lista}` : `lee ${d.nombre}`;
+      return `print(${d.nombre}) ${lee}, así que la salida muestra ${d.texto}.`;
+    }
   }
 }
 
@@ -123,7 +187,7 @@ function proxima(s: Instruccion, i: Instruccion, estado: Estado): string {
       return `Ahora se asignará ${literal(s.valor)} a ${s.nombre}.`;
     case 'imprimir': {
       const v = estado.nombres.find((n) => n.nombre === s.nombre)?.valor;
-      if (i.op === 'escribir-indice' && v?.tipo === 'ref' && v.lista === 'A') return 'Ahora se imprimirá la lista original.';
+      if (i.op === 'escribir-indice' && v?.tipo === 'ref' && v.lista === 'A' && estado.listas.length > 1) return 'Ahora se imprimirá la lista original.';
       return `Ahora se imprimirá ${s.nombre}.`;
     }
     default:
@@ -143,6 +207,7 @@ export function narrar(
     : 'El programa terminó.';
   return {
     ...actual(i, d, antes, despues),
+    frase: frase(i, d, despues),
     siguiente: despues.excepcion || !siguiente ? fin : proxima(siguiente, i, despues),
   };
 }

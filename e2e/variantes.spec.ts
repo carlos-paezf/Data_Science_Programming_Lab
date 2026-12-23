@@ -1,11 +1,11 @@
 // Las 11 variantes de punta a punta. Los valores esperados salen de la referencia CPython.
 import type { Page } from '@playwright/test';
-import { BASES, boton, casos, expect, modo as radioModo, paso, pasosReferencia, ruta, test, type PasoReferencia } from './apoyo';
+import { BASES, boton, casos, expect, modo as radioModo, paso, pasosReferencia, ruta, test, type PasoReferencia, ejecutar } from './apoyo';
 
 const repr = (v: unknown): string =>
   typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(repr).join(', ')}]` : String(v);
 
-function esperado(r: PasoReferencia | undefined) {
+function esperado(r: PasoReferencia | undefined, indexado: boolean) {
   const nombres = r?.nombres ?? [];
   return {
     linea: r ? [`L${r.linea}`] : [],
@@ -13,7 +13,7 @@ function esperado(r: PasoReferencia | undefined) {
     referencias: nombres.filter((n) => n.tipo === 'list').map((n) => n.nombre),
     listas: Object.entries(r?.listas ?? {}).map(([id, l]) => [
       id,
-      l.elementos.map((e, i) => [String(i), repr(e.valor), String(i - l.elementos.length)]),
+      l.elementos.map((e, i) => [String(i), repr(e.valor), indexado ? String(i - l.elementos.length) : '']),
     ]),
     flechas: nombres.filter((n) => n.tipo === 'list').map((n) => [n.nombre, n.lista]),
     salida: r?.salida.join('\n') ?? '',
@@ -46,7 +46,10 @@ const leer = (page: Page) =>
         todos('[data-celda]:not([data-celda="fantasma"])', l).map((c) => [
           c.dataset.celda,
           texto(c.querySelector('.valor')),
-          texto(c.querySelectorAll(':scope > span:not(.valor):not(.rotulo)')[1] ?? null),
+          // El rótulo negativo puede conservar su sitio oculto: solo cuenta si se ve.
+          [...c.querySelectorAll(':scope > span:not(.valor):not(.rotulo)')].slice(1)
+            .filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+            .map((e) => e.textContent).join(''),
         ]),
       ]),
       flechas,
@@ -64,12 +67,12 @@ for (const base of BASES) {
         // En la subruta se recorre en Exploración para contrastar además el inspector.
         const modo = base ? 'exploracion' : 'presentacion';
         await page.goto(ruta(caso.capitulo, caso.variante, modo, base));
-        await expect(paso(page)).toHaveAttribute('max', String(caso.pasos));
+        await expect(paso(page)).toHaveAttribute('max', String(caso.codigo.length));
         await expect(page.locator('[data-linea] code')).toHaveText(caso.codigo);
 
         const comprobar = async (p: number) => {
           await expect(paso(page)).toHaveValue(String(p));
-          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(referencia[p - 1]));
+          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(referencia[p - 1], caso.capitulo !== 'tipos' && p >= 3));
           const r = referencia[p - 1];
           if (base && r) {
             const inspector = page.getByRole('region', { name: 'Inspector', exact: true });
@@ -83,17 +86,18 @@ for (const base of BASES) {
 
         await comprobar(0);
         for (let p = 1; p <= caso.pasos; p += 1) {
-          await boton(page, 'Avanzar').click();
+          await ejecutar(page).click();
           await comprobar(p);
         }
-        await expect(boton(page, 'Avanzar')).toBeDisabled();
+        await expect(ejecutar(page)).toBeDisabled();
+        await expect(ejecutar(page)).toHaveText(caso.excepcion ? 'Programa detenido' : 'Programa terminado');
         await expect(boton(page, 'Repetir')).toBeEnabled();
         if (caso.excepcion) await expect(page.getByText('Excepción del programa de ejemplo')).toBeVisible();
         for (let p = caso.pasos - 1; p >= 0; p -= 1) {
           await boton(page, 'Retroceder').click();
           await comprobar(p);
         }
-        await paso(page).fill(String(caso.pasos));
+        await paso(page).fill(String(caso.codigo.length));
         await comprobar(caso.pasos);
         await boton(page, 'Reiniciar').click();
         await comprobar(0);
@@ -129,7 +133,7 @@ test('alias y copia: retroceder de L3 a L2 restaura el 1 sin perder las flechas'
     await paso(page).fill('2');
     const antes = await destinos();
     expect(antes).toEqual([['cupos', 'A'], ['prueba', listas.at(-1)]]);
-    await boton(page, 'Avanzar').click();
+    await ejecutar(page).click();
     await expect(celda(listas.at(-1)!)).toHaveText('0');
     await expect(page.locator('.rotulo-cambio').filter({ hasText: 'cambió 1 → 0' })).toHaveCount(1);
     if (variante === 'copia') await expect(celda('A')).toHaveText('1');
@@ -144,10 +148,10 @@ test('cambiar de capítulo y de variante desde los selectores', async ({ page })
   await page.goto('./');
   await page.getByRole('link', { name: 'Tipos de datos' }).click();
   await combo().selectOption({ label: 'Índices de una lista' });
-  await expect(page).toHaveURL(/#\/caso\/indices\?variante=ultimo&modo=presentacion$/);
+  await expect(page).toHaveURL(/#\/caso\/indices\?modo=presentacion&v=01$/);
   await radioModo(page, 'Exploración').check();
-  await page.getByRole('combobox', { name: 'Variante', exact: true }).selectOption({ label: 'Lista vacía' });
-  await expect(page).toHaveURL(/variante=vacia&modo=exploracion$/);
+  await page.getByRole('combobox', { name: 'Variante', exact: true }).selectOption({ label: 'Lista vacía, índice -1' });
+  await expect(page).toHaveURL(/modo=exploracion&v=02$/);
   await expect(page.locator('[data-linea="L1"] code')).toHaveText('paradas = []');
   function combo() {
     return page.getByRole('combobox', { name: 'Capítulo', exact: true });

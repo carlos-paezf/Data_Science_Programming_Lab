@@ -4,3 +4,9 @@
 - **Decisiones:** `docs/diseno.md`, apartado 7. **Hallazgos:** `docs/hallazgos.md`. **Pruebas:** `docs/resultados.md`.
 - **Pendientes bajos:** O1, O2 y D-1 en `docs/hallazgos.md`; riesgos en `docs/resultados.md`.
 - **Próxima acción:** DSP-2 (`coordenadas`, `demoras`, `promedio`) solo si el docente lo pide. Antes, repetir `npm test`, `npm run verify:python` y `npm run e2e`.
+
+## DSP-1.1
+
+- **Estado:** GO en local el 2026-12-23 (`docs/informe-1.1.md`). Candidata 6, huella `8f042a1847cf`, sobre `7effb3a`. Sin commit ni publicación.
+- **Contrato:** `docs/diseno-1.1.md`; donde difiere, prevalece sobre `docs/diseno.md`. **Pruebas:** `docs/pruebas-1.1.md`.
+- **Próxima acción:** commit y push solo si el docente lo pide; el push a `main` publica. Después, comprobar el flujo de GitHub y el sitio.

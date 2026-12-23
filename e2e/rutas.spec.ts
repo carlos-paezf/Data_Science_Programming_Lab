@@ -11,7 +11,8 @@ for (const base of BASES) {
         await page.getByRole('link', { name: 'Volver al índice' }).click();
         await expect(page.getByRole('link', { name: titulo })).toBeVisible();
       }
-      await expect(page.getByText('Simulación de Python')).toBeVisible();
+      await page.getByText('Acerca del simulador').click();
+      await expect(page.getByText(/no ejecuta Python/i)).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(`/${base}`);
     });
 
@@ -30,7 +31,7 @@ for (const base of BASES) {
       expect(copiado).toBe(page.url());
       expect(new URL(copiado).pathname).toBe(`/${base}`);
       await page.goto(`./${base}#/caso/referencias`);
-      await expect(page).toHaveURL(/variante=alias&modo=presentacion$/);
+      await expect(page).toHaveURL(/modo=presentacion&v=03$/);
       await expect(modo(page, 'Presentación')).toBeChecked();
     });
 
@@ -39,6 +40,7 @@ for (const base of BASES) {
       ['variante', '#/caso/tipos?variante=zzz', /«variante»/, true],
       ['modo', '#/caso/tipos?modo=zzz', /«modo»/, true],
       ['parámetro repetido', '#/caso/tipos?modo=presentacion&modo=exploracion', /repetido/, true],
+      ['versión', '#/caso/tipos?v=2', /./, true],
       ['codificación', '#/caso/tipos?variante=%E0%A4', /codificaci[oó]n/i, true],
       ['camino', '#/otra/cosa', /ninguna p[aá]gina/i, false],
     ] as const) {

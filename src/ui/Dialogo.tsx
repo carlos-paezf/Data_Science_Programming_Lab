@@ -4,10 +4,15 @@ interface Props {
   nombre: string;
   onCerrar(): void;
   children: ReactNode;
+  clase?: string;
+  cerrarTexto?: string;
+  /** Controles fijos sobre el contenido, fuera del desplazamiento. */
+  barra?: ReactNode;
+  onTecla?(e: React.KeyboardEvent): void;
 }
 
 /** Panel modal nativo: el navegador contiene el foco y la escena de debajo no cambia. */
-export default function Dialogo({ nombre, onCerrar, children }: Props) {
+export default function Dialogo({ nombre, onCerrar, children, clase, cerrarTexto = 'Cerrar panel', barra, onTecla }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const cerrar = useRef<HTMLButtonElement>(null);
 
@@ -15,14 +20,15 @@ export default function Dialogo({ nombre, onCerrar, children }: Props) {
     const d = dialogo.current;
     if (!d) return;
     d.showModal();
-    cerrar.current?.focus();
+    (d.querySelector<HTMLElement>('[data-foco]') ?? cerrar.current)?.focus();
     return () => d.close();
   }, []);
 
   return (
     <dialog
       ref={dialogo}
-      className="cajon"
+      className={clase ? `cajon ${clase}` : 'cajon'}
+      onKeyDown={onTecla}
       aria-label={nombre}
       onCancel={(e) => {
         e.preventDefault();
@@ -31,7 +37,8 @@ export default function Dialogo({ nombre, onCerrar, children }: Props) {
       // El navegador puede cerrarlo sin «cancel»; si sigue abierto, el aviso era de un cierre anterior.
       onClose={() => !dialogo.current?.open && onCerrar()}
     >
-      <button type="button" ref={cerrar} onClick={onCerrar}>Cerrar panel</button>
+      <button type="button" ref={cerrar} onClick={onCerrar}>{cerrarTexto}</button>
+      {barra}
       <div className="cuerpo" tabIndex={0} role="group" aria-label="Contenido del panel">
         {children}
       </div>

@@ -1,5 +1,5 @@
 // El dibujo de cada transformación contra valores escritos aquí, no tomados del motor.
-import { casos, expect, paso, region, ruta, test, abrir } from './apoyo';
+import { casos, expect, paso, ruta, test, abrir, boton, panel } from './apoyo';
 
 test('repetición: tres bloques y el resultado', async ({ page }) => {
   await abrir(page, ruta('tipos', 'texto'));
@@ -97,7 +97,9 @@ for (const caso of casos) {
     const frase = LECTURAS[caso.nombre];
     if (frase) {
       await paso(page).fill('3');
-      await expect(region(page, 'Explicación')).toContainText(frase);
+      // S6: los cuatro apartados del paso están en la guía.
+      await boton(page, 'Guía de repaso').click();
+      await expect(panel(page)).toContainText(frase);
     }
   });
 }

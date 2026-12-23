@@ -3,6 +3,8 @@
 Especificación del incremento DSP-1. Identificador del producto: `data-science-programming`.
 Proyecto nuevo, sin línea base previa.
 
+> Vigencia: `diseno-1.1.md` sustituye los requisitos S1 a S12. Este documento se conserva como contrato de DSP-1.
+
 ## 1. Objetivo y flujo de clase
 
 El docente abre un caso, pide una predicción, muestra la operación que cambia un dato, retrocede, prueba

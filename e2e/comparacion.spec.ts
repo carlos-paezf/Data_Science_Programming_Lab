@@ -1,0 +1,160 @@
+// Bloque D: comparación asignación / copia.
+import type { Page } from '@playwright/test';
+import { abrir, boton, ejecutar, expect, modo, paso, region, reposar, ruta, sinPausa, test } from './apoyo';
+import { auditar } from './auditoria';
+import { evaluacion } from './contrato';
+
+const dialogo = (page: Page) => page.locator('dialog:modal');
+const lado = (page: Page, nombre: 'Asignación directa' | 'Copia superficial') => dialogo(page).getByRole('region', { name: nombre, exact: true });
+const abreDesde = { alias: 'Comparar con copy()', copia: 'Comparar con asignación' } as const;
+type Origen = keyof typeof abreDesde;
+
+const listas = (page: Page, nombre: 'Asignación directa' | 'Copia superficial') =>
+  lado(page, nombre).locator('[data-lista]').evaluateAll((els) =>
+    els.map((l) => [...l.querySelectorAll('[data-celda]:not([data-celda="fantasma"]) .valor')].map((v) => v.textContent).join(',')),
+  );
+
+/** cursor → listas de cada lado y salida. */
+const TABLA = {
+  2: { a: ['2,1,3'], c: ['2,1,3', '2,1,3'], salidaA: null, salidaC: null },
+  3: { a: ['2,0,3'], c: ['2,1,3', '2,0,3'], salidaA: null, salidaC: null },
+  4: { a: ['2,0,3'], c: ['2,1,3', '2,0,3'], salidaA: '[2, 0, 3]', salidaC: '[2, 1, 3]' },
+} as const;
+
+async function comprobar(page: Page, cursor: 2 | 3 | 4) {
+  const t = TABLA[cursor];
+  await expect.poll(() => listas(page, 'Asignación directa'), { message: `asignación L${cursor}` }).toEqual(t.a);
+  await expect.poll(() => listas(page, 'Copia superficial'), { message: `copia L${cursor}` }).toEqual(t.c);
+  for (const [nombre, salida, valores] of [['Asignación directa', t.salidaA, t.a], ['Copia superficial', t.salidaC, t.c]] as const) {
+    const consola = lado(page, nombre).getByRole('region', { name: 'Salida' });
+    if (salida) await expect(consola.locator('pre')).toHaveText(salida);
+    else await expect(consola.locator('pre')).toHaveCount(0);
+    const descripcion = await lado(page, nombre).locator('p.sr-only').first().innerText();
+    for (const v of valores) expect(descripcion, `${nombre} en texto`).toContain(`[${v.replaceAll(',', ', ')}]`);
+  }
+  await expect(page.locator('[aria-current]')).toHaveCount(1);
+  await expect(dialogo(page).locator(`[data-linea="L${cursor}"]`)).toHaveAttribute('aria-current', 'step');
+}
+
+/** Las puntas de flecha de cada lado caen dentro de una lista de ese mismo lado. */
+const flechasDentro = (page: Page) =>
+  dialogo(page).evaluate((d) =>
+    [...d.querySelectorAll<SVGPathElement>('path[data-flecha]')].filter((p) => {
+      const vista = p.closest('section[aria-label="Diagrama"]') ?? p.closest('svg')!.parentElement!;
+      const fin = p.getPointAtLength(p.getTotalLength()).matrixTransform(p.getScreenCTM()!);
+      return ![...vista.querySelectorAll('[data-caja]')].some((c) => {
+        const r = c.getBoundingClientRect();
+        return fin.x >= r.left - 6 && fin.x <= r.right + 6 && fin.y >= r.top - 6 && fin.y <= r.bottom + 6;
+      });
+    }).map((p) => p.dataset.flecha),
+  );
+
+async function abrirComparacion(page: Page, origen: Origen, en = 3) {
+  await abrir(page, ruta('referencias', origen));
+  await sinPausa(page);
+  await paso(page).fill(String(en));
+  await boton(page, abreDesde[origen]).click();
+  await expect(dialogo(page)).toBeVisible();
+}
+
+for (const origen of ['alias', 'copia'] as const) {
+  test(`comparación desde ${origen}: L2 a L4, retrocesos y flechas`, async ({ page }) => {
+    await abrirComparacion(page, origen);
+    await expect(dialogo(page).locator('[data-linea]')).toHaveCount(4);
+    await expect(dialogo(page).locator('[data-linea="L2"]')).toContainText('prueba = cupos.copy()');
+    await expect(dialogo(page).locator('[data-linea="L2"]')).toContainText(/prueba = cupos(?!\.)/);
+    await comprobar(page, 3);
+    await ejecutar(page).click();
+    await comprobar(page, 4);
+    await boton(page, 'Retroceder').click();
+    await comprobar(page, 3);
+    await boton(page, 'Retroceder').click();
+    await comprobar(page, 2);
+    await reposar(page);
+    expect(await flechasDentro(page)).toEqual([]);
+    await page.keyboard.press('ArrowRight');
+    await comprobar(page, 3);
+    await page.keyboard.press('ArrowRight');
+    await comprobar(page, 4);
+    await boton(page, 'Volver a L2').click();
+    await comprobar(page, 2);
+    const ids = await dialogo(page).locator('marker').evaluateAll((els) => els.map((e) => e.id));
+    expect(new Set(ids).size, 'marcadores únicos').toBe(ids.length);
+  });
+
+  test(`comparación desde ${origen}: el origen queda intacto y el foco vuelve`, async ({ page }) => {
+    await abrirComparacion(page, origen);
+    const url = page.url();
+    for (const tecla of ['ArrowLeft', 'ArrowLeft', 'r', 'R', 'Space', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(tecla);
+    await page.keyboard.press('Escape');
+    await expect(dialogo(page)).toHaveCount(0);
+    await expect(boton(page, abreDesde[origen])).toBeFocused();
+    await expect(paso(page)).toHaveValue('3');
+    await expect(boton(page, 'Pausar')).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    await boton(page, abreDesde[origen]).click();
+    await boton(page, 'Cerrar comparación').click();
+    await expect(boton(page, abreDesde[origen])).toBeFocused();
+  });
+}
+
+test('no disponible antes de L3, en la pausa, reproduciendo, en evaluación ni en índice 3', async ({ page }) => {
+  const botones = page.getByRole('button', { name: /^Comparar con/ });
+  await abrir(page, ruta('referencias', 'alias'));
+  for (const p of ['0', '1', '2']) {
+    await paso(page).fill(p);
+    await expect(botones, `línea ${p}`).toHaveCount(0);
+  }
+  await paso(page).fill('3');
+  await expect(botones).toHaveCount(1);
+  await page.clock.install();
+  await boton(page, 'Reproducir').click();
+  await expect(botones).toHaveCount(0);
+  for (const v of ['alias-fuera', 'copia-fuera']) {
+    await page.goto('about:blank');
+    await abrir(page, ruta('referencias', v));
+    await paso(page).fill('3');
+    await expect(botones).toHaveCount(0);
+  }
+  await page.goto('about:blank');
+  await abrir(page, evaluacion('referencias', '03'));
+  await expect(botones).toHaveCount(0);
+  await boton(page, 'Revelar respuesta').click();
+  await boton(page, 'Confirmar revelación').click();
+  await boton(page, 'Comprobar paso a paso').click();
+  await expect(botones).toHaveCount(0);
+});
+
+for (const hash of ['#/caso/referencias?modo=evaluacion&v=03', '#/caso/referencias?variante=alias&modo=exploracion', '#/caso/tipos']) {
+  test(`cambiar de caso o modo por hash cierra la comparación (${hash})`, async ({ page }) => {
+    await abrirComparacion(page, 'alias');
+    await page.evaluate((h) => (location.hash = h), hash);
+    await expect(dialogo(page)).toHaveCount(0);
+    await expect(paso(page)).toBeVisible();
+    if (hash.includes('evaluacion')) await expect(page.getByRole('button', { name: /^Comparar con/ })).toHaveCount(0);
+  });
+}
+
+test('en Exploración también; el fondo no lleva aria-current mientras está abierta', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  await paso(page).fill('4');
+  await boton(page, abreDesde.copia).click();
+  await comprobar(page, 4);
+  await boton(page, 'Cerrar comparación').click();
+  await expect(modo(page, 'Exploración')).toBeChecked();
+});
+
+for (const [ancho, alto] of [[1280, 720], [390, 844], [320, 640]] as const) {
+  test(`comparación a ${ancho}px: sin solapes; en estrecho se apila`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await abrirComparacion(page, 'alias');
+    await reposar(page);
+    expect(await auditar(page)).toEqual([]);
+    const a = (await lado(page, 'Asignación directa').boundingBox())!;
+    const c = (await lado(page, 'Copia superficial').boundingBox())!;
+    if (ancho < 700) expect(c.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+    else expect(c.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
+    await expect(boton(page, 'Cerrar comparación')).toBeInViewport();
+    await expect(region(page, 'Predicción')).toHaveCount(0);
+  });
+}

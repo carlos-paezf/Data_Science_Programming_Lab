@@ -1,10 +1,9 @@
 // Una regresión por hallazgo de la ronda 2 (docs/hallazgos.md), con su variante vecina.
 import type { Page, Route } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, casos, combo, ERRORES_DEL_ABORTO, expect, modo, panel, paso, region, ruta, test } from './apoyo';
+import { abrir, boton, casos, combo, ERRORES_DEL_ABORTO, expect, panel, paso, region, ruta, test, PANELES, desplegar, tamano, ejecutar, sinPausa, comprobarSinComillas } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
-const PANELES = ['Ampliar', 'Ayuda docente', 'Glosario'] as const;
 const reposar = async (page: Page) => {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await terminarAnimaciones(page);
@@ -37,16 +36,18 @@ for (const caso of casos) {
 }
 
 // R1b-2: la razón de L2 en `indices` no puede quedar desmentida por `1e3` o `True`.
-for (const variante of ['ultimo', 'primero', 'fuera', 'vacia']) {
+for (const [variante, i] of [['ultimo', -1], ['primero', 0], ['fuera', 3], ['vacia', -1]] as const) {
   test(`R1b-2 «Por qué» de i en L2 es cierto (${variante})`, async ({ page }) => {
     await abrir(page, ruta('indices', variante));
-    await page.getByRole('checkbox', { name: 'Pausar en la predicción' }).uncheck();
+    await sinPausa(page);
     await paso(page).fill('2');
-    const texto = await region(page, 'Explicación').innerText();
-    expect(texto).toMatch(/entero|int/);
-    for (const frase of texto.split(/(?<=\.)\s+/).filter((f) => /sin comillas/i.test(f) && /entero/i.test(f))) {
-      expect(frase).toMatch(/d[ií]gitos/i);
-    }
+    comprobarSinComillas(await region(page, 'Explicación').innerText(), i);
+    // S6: el «Por qué» está en la guía y da la razón completa.
+    await boton(page, 'Guía de repaso').click();
+    const guia = await panel(page).innerText();
+    const porque = guia.slice(guia.indexOf('Por qué'), guia.indexOf('Qué cambió'));
+    expect(porque).toMatch(/d[ií]gitos.*entero|entero.*d[ií]gitos/i);
+    comprobarSinComillas(porque, i);
   });
 }
 
@@ -64,13 +65,16 @@ const escena = (page: Page) =>
 
 // R2b-1, R2b-2 y R2b-6: abrir un panel no recorta, no mueve ni cambia de tamaño la escena.
 for (const [capitulo, variante, p] of [['indices', 'fuera', 3], ['referencias', 'copia', 3]] as const) {
-  for (const [ancho, alto, tamano] of [[1280, 720, '100'], [1280, 720, '115'], [1280, 720, '140'], [390, 844, '140']] as const) {
-    test(`R2b-1/2/6 la escena no cambia con el panel: ${capitulo}/${variante} ${ancho}px al ${tamano} %`, async ({ page }) => {
+  for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '115'], [1280, 720, '140'], [390, 844, '140']] as const) {
+    test(`R2b-1/2/6 la escena no cambia con el panel: ${capitulo}/${variante} ${ancho}px al ${valor} %`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta(capitulo, variante));
-      await combo(page, 'Tamaño de texto').selectOption(tamano);
+      await tamano(page, valor);
       await paso(page).fill(String(p));
+      // Bajo 700 px las herramientas están tras el menú: se despliega antes de medir, para que lo único que cambie sea el panel.
+      await desplegar(page);
       await reposar(page);
+      await page.evaluate(() => window.scrollTo(0, 0));
       const antes = await escena(page);
       for (const nombre of PANELES) {
         await boton(page, nombre).click();
@@ -80,8 +84,9 @@ for (const [capitulo, variante, p] of [['indices', 'fuera', 3], ['referencias', 
         expect.soft(await escena(page), `${nombre} abierto: geometría`).toEqual(antes);
         expect.soft(await auditar(page), `${nombre} abierto`).toEqual([]);
         await page.keyboard.press('Escape');
-        await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+        await expect(panel(page)).toHaveCount(0);
         await reposar(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
         expect.soft(await escena(page), `${nombre} cerrado: geometría`).toEqual(antes);
         expect.soft(await auditar(page), `${nombre} cerrado`).toEqual([]);
       }
@@ -131,36 +136,33 @@ for (const variante of ['copia', 'copia-fuera']) {
     test(`R2b-2 la flecha de cupos no entra en la caja B: ${variante} a ${ancho}px, 85–140 %`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('referencias', variante));
-      for (const tamano of ['85', '100', '115', '140']) {
-        await combo(page, 'Tamaño de texto').selectOption(tamano);
+      for (const valor of ['85', '100', '115', '140']) {
+        await tamano(page, valor);
         for (const p of ['2', '3']) {
           await paso(page).fill(p);
           await reposar(page);
           await expect(page.locator('path[data-flecha="cupos"]')).toHaveCount(1);
-          expect.soft(await flechasAjenas(page), `${tamano} %, paso ${p}`).toEqual([]);
-          await boton(page, 'Glosario').click();
+          expect.soft(await flechasAjenas(page), `${valor} %, paso ${p}`).toEqual([]);
+          await desplegar(page);
+          await boton(page, 'Guía de repaso').click();
           await reposar(page);
-          expect.soft(await flechasAjenas(page), `${tamano} %, paso ${p}, panel abierto`).toEqual([]);
+          expect.soft(await flechasAjenas(page), `${valor} %, paso ${p}, panel abierto`).toEqual([]);
           await page.keyboard.press('Escape');
+          await desplegar(page, false);
         }
       }
     });
   }
 }
 
-// R2b-3: entrar en evaluación desde el grupo de modos no deja el foco en el cuerpo.
-for (const [gesto, desde, capitulo] of [
-  ['flecha derecha', 'Exploración', 'tipos'],
-  ['flecha izquierda', 'Presentación', 'referencias'],
-  ['flecha abajo', 'Exploración', 'indices'],
-  ['clic', 'Presentación', 'tipos'],
-] as const) {
-  test(`R2b-3 entrar en evaluación con ${gesto} (${capitulo}) conserva un foco útil`, async ({ page }) => {
-    await abrir(page, ruta(capitulo, undefined, desde === 'Exploración' ? 'exploracion' : 'presentacion'));
-    if (gesto === 'clic') await modo(page, 'Evaluación formativa').click();
+// R2b-3 con S3: entrar en evaluación es un gesto deliberado y deja un foco útil.
+for (const [gesto, capitulo] of [['Enter', 'tipos'], ['Space', 'referencias'], ['clic', 'indices']] as const) {
+  test(`R2b-3 «Iniciar evaluación» con ${gesto} (${capitulo}) conserva un foco útil`, async ({ page }) => {
+    await abrir(page, ruta(capitulo));
+    if (gesto === 'clic') await boton(page, 'Iniciar evaluación').click();
     else {
-      await modo(page, desde).focus();
-      await page.keyboard.press(gesto === 'flecha derecha' ? 'ArrowRight' : gesto === 'flecha abajo' ? 'ArrowDown' : 'ArrowLeft');
+      await boton(page, 'Iniciar evaluación').focus();
+      await page.keyboard.press(gesto);
     }
     await expect(boton(page, 'Revelar respuesta')).toBeVisible();
     await reposar(page);
@@ -174,7 +176,8 @@ for (const [gesto, desde, capitulo] of [
 for (const capitulo of ['referencias', 'indices']) {
   for (const estado of ['revelada', 'bloqueada']) {
     test(`R2b-4 dos ↓ en Variante con la predicción ${estado} (${capitulo})`, async ({ page }) => {
-      await abrir(page, ruta(capitulo, undefined, 'evaluacion'));
+      // Versión 1: quedan dos por debajo.
+      await abrir(page, ruta(capitulo, capitulo === 'referencias' ? 'alias-fuera' : 'ultimo', 'evaluacion'));
       if (estado === 'revelada') {
         await boton(page, 'Revelar respuesta').click();
         await boton(page, 'Confirmar revelación').click();
@@ -182,9 +185,9 @@ for (const capitulo of ['referencias', 'indices']) {
       }
       const selector = combo(page, 'Variante');
       await selector.focus();
-      for (const indice of ['1', '2']) {
+      for (const indice of [1, 2]) {
         await page.keyboard.press('ArrowDown');
-        await expect(selector).toHaveValue(indice);
+        await expect.poll(() => selector.evaluate((e: HTMLSelectElement) => e.selectedIndex)).toBe(indice);
         await reposar(page);
         await expect(selector).toBeFocused();
       }
@@ -222,7 +225,7 @@ for (const [capitulo, variante, base, gesto] of [
     const anuncio = page.locator('main p[aria-live="polite"]');
     await expect(anuncio).toContainText('Se reveló');
     const mover = async (nombre: 'Avanzar' | 'Retroceder') => {
-      if (gesto === 'botones') await boton(page, nombre).click();
+      if (gesto === 'botones') await (nombre === 'Avanzar' ? ejecutar(page) : boton(page, nombre)).click();
       else {
         await page.evaluate(() => (document.activeElement as HTMLElement).blur());
         await page.keyboard.press(nombre === 'Avanzar' ? 'ArrowRight' : 'ArrowLeft');
@@ -240,18 +243,21 @@ for (const [capitulo, variante, base, gesto] of [
 }
 
 // R2b-7: el aviso temporal no queda encima de ningún control.
-for (const [ancho, alto, tamano] of [[1280, 720, '100'], [1280, 720, '140'], [390, 844, '100'], [390, 844, '140']] as const) {
+for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '140'], [390, 844, '100'], [390, 844, '140']] as const) {
   for (const aviso of ['enlace', 'pantalla completa']) {
-    test(`R2b-7 el aviso de ${aviso} no tapa controles (${ancho}px al ${tamano} %)`, async ({ page }) => {
+    test(`R2b-7 el aviso de ${aviso} no tapa controles (${ancho}px al ${valor} %)`, async ({ page }) => {
       await page.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() } });
         Element.prototype.requestFullscreen = () => Promise.reject(new Error('no'));
       });
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('tipos', 'texto'));
-      await combo(page, 'Tamaño de texto').selectOption(tamano);
-      await boton(page, aviso === 'enlace' ? 'Copiar enlace' : 'Pantalla completa').click();
-      const mensaje = page.getByText(aviso === 'enlace' ? 'Enlace copiado.' : /La pantalla completa no está disponible/);
+      await tamano(page, valor);
+      if (aviso === 'enlace') {
+        await desplegar(page);
+        await boton(page, 'Copiar enlace').click();
+      } else await page.keyboard.press('f');
+      const mensaje = page.getByText(aviso === 'enlace' ? 'Enlace copiado.' : /La pantalla completa no está disponible/).first();
       await expect(mensaje).toBeVisible();
       const tapados = await mensaje.evaluate((nodo) => {
         const controles = [...document.querySelectorAll<HTMLElement>('select, button, .modos label, input[type="range"], a.volver')];
@@ -366,14 +372,14 @@ for (const [capitulo, variante] of [['referencias', 'alias'], ['indices', 'ultim
         await page.clock.runFor(4000);
         expect.soft(await deslizador(page).inputValue(), `${nombre}: ${tecla}`).toBe('2');
         await page.keyboard.press('Escape');
-        await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+        await expect(panel(page)).toHaveCount(0);
       }
       await paso(page).fill('2');
       await boton(page, nombre).click();
       // Sobre «Cerrar panel», Espacio cierra el panel y nada más.
       await boton(page, 'Cerrar panel').focus();
       await page.keyboard.press('Space');
-      await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+      await expect(panel(page)).toHaveCount(0);
       await page.clock.runFor(4000);
       expect.soft(await paso(page).inputValue(), `${nombre}: Espacio en «Cerrar panel»`).toBe('2');
       expect.soft(await boton(page, 'Pausar').count(), `${nombre}: no empieza a reproducir`).toBe(0);
@@ -392,7 +398,7 @@ for (const [capitulo, variante] of [['referencias', 'alias'], ['indices', 'ultim
       await page.clock.runFor(10_000);
       expect.soft(await deslizador(page).inputValue(), `${nombre}: no avanza con el panel abierto`).toBe(alAbrir);
       await page.keyboard.press('Escape');
-      await expect(boton(page, 'Cerrar panel')).toHaveCount(0);
+      await expect(panel(page)).toHaveCount(0);
       await page.clock.runFor(10_000);
       expect.soft(await paso(page).inputValue(), `${nombre}: no se reanuda al cerrar`).toBe(alAbrir);
       expect.soft(await boton(page, 'Pausar').count(), `${nombre}: queda en pausa`).toBe(0);

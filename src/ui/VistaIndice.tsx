@@ -1,4 +1,45 @@
-import { capitulos } from '../content';
+import { capitulos, type Capitulo } from '../content';
+import { codigo, literal } from '../content/codigo';
+import type { Instruccion } from '../domain';
+import { ACERCA } from './Paneles';
+
+/** Vista previa sin resolver, sacada de las instrucciones de la variante predeterminada. */
+function VistaPrevia({ capitulo }: { capitulo: Capitulo }) {
+  const programa = capitulo.variantes.find((v) => v.id === capitulo.variantePredeterminada)!.instrucciones;
+  const de = <Op extends Instruccion['op']>(op: Op) => programa.find((i): i is Extract<Instruccion, { op: Op }> => i.op === op);
+  const dato = de('asignar-literal');
+  const repeticion = de('repetir');
+  if (dato && repeticion)
+    return (
+      <p className="previa previa-fichas">
+        <code>{literal(dato.valor)}</code> <code>*</code> <code>{repeticion.veces}</code> <code>= ?</code>
+      </p>
+    );
+  const lista = de('asignar-lista');
+  const lectura = de('leer-indice');
+  if (dato && lista && lectura)
+    return (
+      <div className="previa">
+        <ol className="previa-celdas">
+          {lista.elementos.map((e, i) => (
+            <li key={i}>
+              <code>{literal(e)}</code>
+              <span>{i}</span>
+            </li>
+          ))}
+        </ol>
+        <code>{lectura.lista}[{dato.valor}]</code>
+      </div>
+    );
+  const vinculo = de('compartir');
+  const escritura = de('escribir-indice');
+  return (
+    <p className="previa">
+      {vinculo && <code>{codigo(vinculo)}</code>}
+      {escritura && <code>{codigo(escritura)}</code>}
+    </p>
+  );
+}
 
 export default function VistaIndice() {
   return (
@@ -11,12 +52,16 @@ export default function VistaIndice() {
             <h2>
               <a href={`#/caso/${c.id}`}>{c.titulo}</a>
             </h2>
-            <p className="pregunta">{c.pregunta}</p>
+            <p className="invitacion">{c.invitacion}</p>
+            <VistaPrevia capitulo={c} />
             <p className="secundario">{c.conceptos.join(' · ')}</p>
           </li>
         ))}
       </ul>
-      <p className="simulacion">Simulación de Python; los 11 programas se contrastaron con CPython</p>
+      <details className="acerca">
+        <summary>Acerca del simulador</summary>
+        <p>{ACERCA}</p>
+      </details>
     </main>
   );
 }

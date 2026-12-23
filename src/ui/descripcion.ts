@@ -1,7 +1,7 @@
 import { formatear, type Estado } from '../domain';
 
 /** Alternativa textual del diagrama. Enumera sin contar ni concluir: es válida durante una predicción. */
-export function describirEstado(estado: Estado): string {
+export function describirEstado(estado: Estado, negativos: boolean): string {
   const partes: string[] = [];
   if (estado.nombres.length === 0) partes.push('La memoria está vacía.');
   for (const { nombre, valor } of estado.nombres) {
@@ -12,9 +12,9 @@ export function describirEstado(estado: Estado): string {
     );
   }
   for (const lista of estado.listas) {
-    // Cada celda con sus dos índices, como se ve en el dibujo.
+    // Cada celda con los índices que se ven en el dibujo.
     const n = lista.elementos.length;
-    const celdas = lista.elementos.map((e, i) => `índice ${i} o ${i - n}: ${formatear(e, 'repr')}`).join(', ');
+    const celdas = lista.elementos.map((e, i) => `índice ${i}${negativos ? ` o ${i - n}` : ''}: ${formatear(e, 'repr')}`).join(', ');
     partes.push(`Lista ${lista.id}: ${celdas || 'sin elementos'}.`);
   }
   partes.push(estado.salida.length ? `Salida: ${estado.salida.join(' / ')}.` : estado.excepcion ? 'Sin salida.' : 'Todavía no hay salida.');

@@ -71,3 +71,98 @@ R1, R2 y R3 comprobaron los contraejemplos sobre el candidato 4: sin defectos cr
 | O1 | Baja | Foco al cambiar a mano la variante en la URL con un panel abierto | aceptado, pendiente |
 | O2 | Baja | En 390 px la flecha apilada coincide con el borde de la tarjeta | aceptado, pendiente |
 | D-1 | Baja | Barra de desplazamiento innecesaria en el índice | aceptado, pendiente |
+
+# DSP-1.1
+
+Contrato: 15 hallazgos previos (H1–H15), en `docs/diseno-1.1.md`, apartado 6.
+
+## Ronda 1 · candidata 1 (`8f67938e41ed`)
+
+Tres revisores nuevos y separados. 0 críticos, 0 altos, 6 medios, 15 bajos. R1-06 y R2-6 son el mismo defecto.
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| R2-1 | media | `&amp;v=03`, `V=03` o `version=03` abren otra versión sin avisar | corregir |
+| R2-2 | media | `variante=fuera` o `invalido` en la barra de Presentación anuncian el fallo | corregir (S12) |
+| R3-1 | media | En móvil el diagrama salta 48 px al entrar y salir de la pausa | corregir |
+| R3-2 | media | En L3 de referencias la celda queda vacía 795 ms | corregir |
+| R3-3 | media | Con Verdana, «nuevo» tapa parte de la `i` | corregir |
+| R3-4 | media | En móvil la comparación salta 27–99 px | corregir |
+| R1-01 | baja | La comprobación nombra una `i` que en referencias no existe | corregir |
+| R1-02 | baja | «La lista original» cuando solo hay una | corregir |
+| R1-03 | baja | «Cómo comprobarlo» de "7x" no menciona el fallo | corregir |
+| R1-04 | baja | Explicación de `print()` demasiado general | corregir |
+| R1-05 | baja | A 320 px la flecha sale 2 px del panel | corregir |
+| R1-06, R2-6 | baja | Mantener → o hacer doble clic cruza la pausa | corregir |
+| R2-3 | baja | Con índice 3, la opción correcta es la más larga | corregir; la pregunta la fija el encargo |
+| R2-4 | baja | Doble clic en «Iniciar evaluación» enfoca otro control | corregir |
+| R2-5 | baja | Doble toque en «Confirmar revelación» abre el desplegable | corregir |
+| R2-7 | baja | Tras revelar, el foco salta la elección | corregir |
+| R3-5 | baja | Foco perdido al cerrar el enlace manual en móvil | corregir |
+| R3-6 | baja | A 320 px y 140 % los selectores recortan el índice de la variante | corregir |
+| R3-7 | baja | Con Verdana, evaluación de referencias pide 759 px de alto en L3 | corregir |
+| R3-8 | baja | La celda se ilumina antes de comprobar el rango | corregir |
+
+## Ronda 2 · candidata 2 (`5d055912428f`)
+
+Los mismos revisores comprobaron sus 21 hallazgos: 20 resueltos y R2-3 parcial (se igualaron las longitudes; la diferencia de redacción entre índice 1 e índice 3 viene del encargo, que fija una pregunta y pide adaptar la otra: aceptado).
+Nuevos: 0 críticos, 0 altos, 3 medios, 5 bajos.
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| R1-07 | media | En L3 la flecha de `prueba` desaparece 0,4 s y se redibuja, como si se reasignara | corregir |
+| R2-8 | media | El hueco reservado de la anotación dice «No se completó» y mide más en las variantes que fallan (causado por la corrección de R3-1) | corregir |
+| R3-9 | media | Tras revelar, el diagrama sube 6–53 px al comprobar L2 o L3 en escritorio | corregir |
+| R1-08 | baja | En L2 la flecha aparece antes que su nombre | corregir |
+| R2-9 | baja | Se rechazan enlaces con parámetros de rastreo tras `#` | corregir: se ignoran `utm_*`, `fbclid` y `gclid` |
+| R2-10 | baja | La guarda táctil descarta una corrección rápida entre dos opciones contiguas | corregir |
+| R2-11 | baja | En móvil, «Salir de la evaluación» deja el foco en `body` | corregir |
+| R3-10 | baja | Doble toque en la pausa ejecuta también la línea siguiente | corregir solo en ese gesto |
+
+## Ronda 3 · candidata 3 (`695cf87a118e`)
+
+R1, R2 y R3 dan por resueltos sus hallazgos de la ronda 2. Nuevos: 0 críticos, 0 altos.
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| L-1 | media | Linux con DejaVu, comparación a 1280 px: las flechas cruzan «prueba» y «lista» | corregir |
+| L-2 | media | Linux con DejaVu, `tipos/invalido` revelada: la salida sube 16-17 px en L2 | corregir |
+| L-3 | baja | Evaluación bloqueada a 390×844: el diagrama sube 25 px (34 al 140 %) del paso 0 a L1 en 7 variantes | corregir |
+| R1-09 | baja | En L2 el contador de nombres cambia 360 ms antes de que se vea el nombre | corregir |
+| R3-11 | media | En exploración, la caja «Salida» se mueve hasta 110 px entre el paso 0 y L1 | corregir |
+| R3-12 | baja | A 390×844, «Salida» baja hasta 64 px en la línea clave (156 al 140 %) | corregir si siguen visibles juntos pregunta, línea, dato y acción |
+| R3-13 | baja | En evaluación de referencias a 1280×720 la celda mide 54 px, antes unos 69 | corregir solo si no reaparece R3-9 |
+
+L-1 y L-2 los encontró la suite completa en Linux (774 pasan, 3 fallan), no un revisor. L-3 lo encontró la regresión `revision11c.spec.ts`; R3 había informado de 1 px como máximo.
+
+## Ronda 4 · candidata 4 (`87dbefe9c8a7`)
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| R1-10 | media | En L3 de referencias el contador baja a «1 nombre» 0,9 s (causado por la corrección de R1-09) | corregir |
+
+L-1 no era un cruce del producto: el auditor comparaba las cajas del diálogo con el diagrama tapado detrás, que ahora no se dibuja (R1 lo confirma: 640 flechas, 0 cruces).
+
+R1, R2 y R3 dan por resueltos el resto de hallazgos de la ronda 3 en la candidata 4. R2 no encontró nada nuevo.
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| R3-14 | baja | En exploración la escala del diagrama depende del paso en que se entra (335 o 243 px de alto a 1363×936) | corregir |
+| R3-12 (resto) | baja | A 390×844 y 100 %, «Salida» queda en parte bajo la barra en índices; con Verdana, oculta hasta desplazar 120 px | límite aceptado: reservar más impediría ver juntos pregunta, línea, dato y acción |
+| R3-13 | baja | Celda de 54 px en evaluación de referencias a 1280×720 | límite aceptado: R3 la considera legible |
+
+## Ronda 5 · candidata 5 (`353b280aee6b`)
+
+R1-10 y R3-14 resueltos. R2 no encontró nada nuevo. Nuevos: 0 críticos, 0 altos, 0 medios, 2 bajos.
+
+| Id | Severidad | Hallazgo | Decisión |
+|---|---|---|---|
+| R1-11 | baja | El contador de listas cambia 0,4 s después de dibujarse la lista | corregir |
+| R3-15 | baja | En Exploración de referencias los paneles inferiores asoman 4-7 px sobre la barra | corregir |
+
+La corrección de R3-15 se extendió a los tres capítulos: la prueba mostró la primera fila tapada también en tipos e índices a 1280×720.
+Con fuente ancha (DejaVu, Verdana) la celda de referencias en Exploración a 1280×720 mide 50 px, para no tapar la primera fila; con la del sistema, 59 px.
+
+## Ronda 6 · candidata 6 (`8f042a1847cf`)
+
+R1-11 y R3-15 resueltos. R1, R2 y R3 no encontraron nada nuevo. Abiertos: solo los límites aceptados de R3-12 y R3-13.

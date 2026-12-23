@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { AccionSesion, Sesion } from '../domain';
 import type { Prediccion } from '../content';
+import { esSegundoClic } from './doble';
 
 interface Props {
   prediccion: Prediccion;
@@ -15,24 +16,39 @@ export default function PanelPrediccion({ prediccion: p, sesion, despachar, conf
   const revelada = sesion.evaluacion === 'revelada';
   const pregunta = useRef<HTMLParagraphElement>(null);
   const respuesta = useRef<HTMLHeadingElement>(null);
+  const eleccion = useRef<HTMLDivElement>(null);
   const revelar = useRef<HTMLButtonElement>(null);
   const cancelar = useRef<HTMLButtonElement>(null);
   const previo = useRef({ revelada, confirmando });
   /** Destino del foco pedido con un botón de este panel; los selectores no lo piden. */
   const pedido = useRef(false);
 
+  const seccion = useRef<HTMLElement>(null);
+  const elegida = p.opciones.find((o) => o.id === sesion.opcionElegida);
+  const demas = p.opciones.filter((o) => o !== elegida && !o.correcta);
+
   // El foco sigue al cambio que acaba de hacer la persona; al montar no se mueve.
   useEffect(() => {
     const antes = previo.current;
     previo.current = { revelada, confirmando };
     if (!pedido.current || (antes.revelada === revelada && antes.confirmando === confirmando)) return;
-    if (revelada !== antes.revelada) (revelada ? respuesta : pregunta).current?.focus();
+    if (revelada !== antes.revelada) {
+      if (!revelada) pregunta.current?.focus();
+      else {
+        // La lectura empieza por la elección y su causa; sin elección, por la respuesta.
+        const destino = eleccion.current ?? respuesta.current;
+        destino?.focus({ preventScroll: true });
+        if (seccion.current) seccion.current.scrollTop = 0;
+        destino?.scrollIntoView({ block: 'nearest' });
+      }
+    }
     else if (!revelada) (confirmando ? cancelar : revelar).current?.focus();
     pedido.current = confirmando;
   }, [revelada, confirmando]);
 
   return (
     <section
+      ref={seccion}
       className="prediccion"
       aria-label="Predicción"
       // Una tecla mantenida no encadena «Revelar» con la confirmación.
@@ -44,54 +60,43 @@ export default function PanelPrediccion({ prediccion: p, sesion, despachar, conf
       <h2>Predicción</h2>
       <p className="pregunta-prediccion" tabIndex={-1} ref={pregunta}>{p.pregunta}</p>
       {!revelada && (
-        <ul className="pistas">
-          {p.pistas.map((pista) => (
-            <li key={pista}>{pista}</li>
-          ))}
-        </ul>
+        <>
+          <ul className="pistas">
+            {p.pistas.map((pista) => (
+              <li key={pista}>{pista}</li>
+            ))}
+          </ul>
+          <div role="radiogroup" aria-label="Tu predicción" className="opciones">
+            {p.opciones.map((o) => (
+              <label key={o.id} className="opcion">
+                <input
+                  type="radio"
+                  name="prediccion"
+                  value={o.id}
+                  checked={sesion.opcionElegida === o.id}
+                  onChange={() => despachar({ tipo: 'elegir', opcion: o.id })}
+                />
+                <span>{o.texto}</span>
+              </label>
+            ))}
+          </div>
+        </>
       )}
-      {/* Revelada, los comentarios se recorren aquí sin empujar la respuesta. */}
-      <div
-        className="zona-opciones"
-        tabIndex={revelada ? 0 : undefined}
-        role={revelada ? 'group' : undefined}
-        aria-label={revelada ? 'Comentarios por opción' : undefined}
-      >
-      <div role="radiogroup" aria-label="Tu predicción" className="opciones">
-        {p.opciones.map((o) => (
-          <label key={o.id} className={revelada ? (o.correcta ? 'opcion correcta' : 'opcion incorrecta') : 'opcion'}>
-            <input
-              type="radio"
-              name="prediccion"
-              value={o.id}
-              checked={sesion.opcionElegida === o.id}
-              disabled={revelada}
-              onChange={() => despachar({ tipo: 'elegir', opcion: o.id })}
-            />
-            <span>
-              {o.texto}
-              {revelada && (
-                <span className="comentario">
-                  <strong>
-                    {o.correcta ? 'Correcta. ' : 'No es correcta. '}
-                    {sesion.opcionElegida === o.id && 'Fue tu elección. '}
-                  </strong>
-                  {o.explicacion}
-                </span>
-              )}
-            </span>
-          </label>
-        ))}
-      </div>
-      </div>
       {revelada ? (
         <>
+          {elegida && (
+            <div className={elegida.correcta ? 'eleccion correcta' : 'eleccion'} tabIndex={-1} ref={eleccion}>
+              <p><strong>Elegiste:</strong> {elegida.texto}</p>
+              <p><strong className="veredicto">{elegida.correcta ? 'Correcta.' : 'No es correcta.'}</strong> {elegida.explicacion}</p>
+            </div>
+          )}
           <h3 className="respuesta" tabIndex={-1} ref={respuesta}>
             <strong>Respuesta:</strong> {p.respuesta}
           </h3>
           <p><strong>Justificación:</strong> {p.justificacion}</p>
+          <p><strong>Cómo comprobarlo:</strong> {p.comprobacion}</p>
           <div className="botones">
-            <button type="button" className="principal" aria-disabled={!quedanPasos} onClick={() => quedanPasos && despachar({ tipo: 'avanzar' })}>
+            <button type="button" className="principal" aria-disabled={!quedanPasos} onClick={() => quedanPasos && !esSegundoClic() && despachar({ tipo: 'avanzar' })}>
               Comprobar paso a paso
             </button>
             <button type="button" onClick={() => {
@@ -99,6 +104,17 @@ export default function PanelPrediccion({ prediccion: p, sesion, despachar, conf
               despachar({ tipo: 'nueva-prediccion' });
             }}>Nueva predicción</button>
           </div>
+          <details>
+            <summary>Ver las demás alternativas</summary>
+            <ul className="alternativas">
+              {demas.map((o) => (
+                <li key={o.id}>
+                  <strong>{o.texto}</strong>
+                  <span>{o.explicacion}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       ) : confirmando ? (
         <div className="confirmacion">
@@ -109,8 +125,7 @@ export default function PanelPrediccion({ prediccion: p, sesion, despachar, conf
             <button
               type="button"
               className="principal"
-              onClick={(e) => {
-                if (e.detail > 1) return; // segundo clic de un doble clic
+              onClick={() => {
                 pedido.current = true;
                 setConfirmando(false);
                 despachar({ tipo: 'revelar' });

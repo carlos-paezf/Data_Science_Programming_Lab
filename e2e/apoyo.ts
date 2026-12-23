@@ -4,8 +4,16 @@ import { casos, pasosReferencia, type PasoReferencia } from '../tests/apoyo';
 export { casos, expect, pasosReferencia, type PasoReferencia };
 export const BASES = ['', 'cursos/dsp/'] as const;
 
+/** Versiones de docs/diseno-1.1.md §2: el número no predice el fallo. */
+export const VERSIONES: Record<string, string> = {
+  'tipos/texto': '01', 'tipos/invalido': '02', 'tipos/entero': '03',
+  'indices/ultimo': '01', 'indices/vacia': '02', 'indices/fuera': '03', 'indices/primero': '04',
+  'referencias/alias-fuera': '01', 'referencias/copia': '02', 'referencias/alias': '03', 'referencias/copia-fuera': '04',
+};
+
+/** Enlace actual (S12): `modo` y `v`. Los antiguos con `variante` se prueban escritos a mano en enlaces.spec.ts. */
 export const ruta = (capitulo: string, variante?: string, modo = 'presentacion', base = '') =>
-  `./${base}#/caso/${capitulo}?${variante ? `variante=${variante}&` : ''}modo=${modo}`;
+  `./${base}#/caso/${capitulo}?modo=${modo}${variante ? `&v=${VERSIONES[`${capitulo}/${variante}`]}` : ''}`;
 
 /** Lo único que deja en el registro abortar a propósito la vista diferida. */
 export const ERRORES_DEL_ABORTO = [
@@ -57,9 +65,8 @@ export const boton = (page: Page, nombre: string) => page.getByRole('button', { 
 export const combo = (page: Page, nombre: string) => page.getByRole('combobox', { name: nombre, exact: true });
 export const modo = (page: Page, nombre: string) =>
   page.getByRole('radiogroup', { name: 'Modo' }).getByRole('radio', { name: nombre, exact: true });
-/** El panel abierto, sea cual sea su etiqueta HTML; que sea modal se comprueba aparte. */
-export const panel = (page: Page) =>
-  page.locator('dialog, aside').filter({ has: page.getByRole('button', { name: 'Cerrar panel', exact: true }) });
+/** El panel abierto: todos los de DSP-1.1 son diálogos modales. */
+export const panel = (page: Page) => page.locator('dialog:modal');
 export const paso = (page: Page) => page.getByRole('slider', { name: 'Paso' });
 export const region = (page: Page, nombre: string) => page.getByRole('region', { name: nombre, exact: true });
 export const lineaActiva = (page: Page) =>
@@ -70,4 +77,60 @@ export const cursor = async (page: Page) => Number(await paso(page).inputValue()
 export async function abrir(page: Page, url: string) {
   await page.goto(url);
   await expect(paso(page)).toBeVisible();
+}
+
+// ---- DSP-1.1: nombres accesibles del apartado 7 de docs/diseno-1.1.md ----
+export const PANELES = ['Guía de repaso', 'Ayuda docente', 'Opciones'] as const;
+/** La acción principal, con cualquiera de sus rótulos. */
+export const ejecutar = (page: Page) =>
+  page.getByRole('button', { name: /^(Ejecutar línea \d+|Programa terminado|Programa detenido|Responde para continuar)$/ });
+
+/** Por debajo de 700 px selectores, modo y herramientas están recogidos; en pantallas anchas no hace nada. */
+export async function desplegar(page: Page, abierto = true) {
+  // La vista del caso es diferida: tras recargar, `isVisible` no espera y diría que no hay menú.
+  await page.locator('input[type="range"]').waitFor({ state: 'attached' });
+  const menu = page.getByRole('button', { name: 'Variante, modo y ayuda', exact: true });
+  if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== String(abierto)) await menu.click();
+}
+export async function tamano(page: Page, valor: string) {
+  await desplegar(page);
+  await combo(page, 'Tamaño de texto').selectOption(valor);
+  await desplegar(page, false);
+}
+export async function iniciar(page: Page) {
+  await desplegar(page);
+  await boton(page, 'Iniciar evaluación').click();
+}
+export async function cerrar(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+}
+/** Abre «Opciones», ejecuta la acción y lo cierra. */
+export async function enOpciones(page: Page, accion: () => Promise<unknown>) {
+  await desplegar(page);
+  await boton(page, 'Opciones').click();
+  await accion();
+  await cerrar(page);
+  await desplegar(page, false);
+}
+export const velocidad = (page: Page, v: '0.5' | '1' | '2') => enOpciones(page, () => combo(page, 'Velocidad').selectOption(v));
+export const sinPausa = (page: Page) =>
+  enOpciones(page, () => page.getByRole('checkbox', { name: 'Pausar en la predicción' }).uncheck());
+export async function revelar(page: Page) {
+  await boton(page, 'Revelar respuesta').click();
+  await boton(page, 'Confirmar revelación').click();
+  await expect(boton(page, 'Nueva predicción')).toBeVisible();
+}
+export const opciones = (page: Page) => page.getByRole('radiogroup', { name: 'Tu predicción' });
+export const reposar = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 3; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    document.getAnimations().forEach((a) => a.finish());
+  });
+
+/** Una frase con «sin comillas» y «entero» no puede servir de regla para `1e3` o `True`: o exige dígitos o nombra el entero del programa. */
+export function comprobarSinComillas(texto: string, i: number) {
+  for (const frase of texto.split(/\n|(?<=\.)\s+/).filter((f) => /sin comillas/i.test(f) && /entero/i.test(f))) {
+    if (!/d[ií]gitos/i.test(frase)) expect(frase).toMatch(new RegExp(`^Sin comillas, ${i} es un número entero\\b`));
+  }
 }

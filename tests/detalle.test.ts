@@ -27,7 +27,9 @@ const lista = (nombre: string) => op({ clase: 'crear-lista', nombre, lista: 'A' 
 const imprimir = (nombre: string, texto: string) => op({ clase: 'imprimir', nombre, texto }, [nombre], null, [texto]);
 const convertir = (texto: string, entero: number | null, resultado: number | null) =>
   op(
-    { clase: 'convertir-multiplicar', texto, entero, factor: 3, resultado },
+    { clase: 'convertir-multiplicar', texto, entero, factor: 3, resultado,
+    // Tramo que impide convertir: en '7x', la x (índice 1, fin excluido).
+    invalido: entero === null ? { desde: 1, hasta: 2 } : null },
     ['unidades'],
     resultado === null ? null : 'resultado',
     resultado === null ? null : ['resultado', String(resultado)],

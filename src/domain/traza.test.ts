@@ -170,7 +170,7 @@ describe('narración', () => {
     const n = operacionEn(generarTraza('referencias', 'alias'), 3)!.narracion;
     expect(n.ocurrio).toBe('La posición 1 pasó de 1 a 0.');
     expect(n.porque).toBe('Ambos nombres apuntan a la lista A.');
-    expect(n.siguiente).toBe('Ahora se imprimirá la lista original.');
+    expect(n.siguiente).toBe('Ahora se imprimirá cupos.');
   });
 
   it('cambia con la variante', () => {
@@ -212,5 +212,61 @@ describe('regresiones de la revisión', () => {
     for (const { operacion } of generarTraza(c, v).pasos) {
       expect(operacion.accion.startsWith('Intentar ')).toBe(operacion.desenlace === 'excepcion');
     }
+  });
+});
+
+describe('frase causal', () => {
+  const frases = (c: string, v: string) => generarTraza(c, v).pasos.map((p) => p.operacion.narracion.frase);
+
+  it.each(todas)('%s/%s: cada paso tiene una sola oración corta', (c, v) => {
+    for (const f of frases(c, v)) {
+      expect(f.length).toBeGreaterThan(20);
+      expect(f.length).toBeLessThanOrEqual(110);
+      expect(f.endsWith('.')).toBe(true);
+      expect(f.slice(0, -1)).not.toMatch(/\. /);
+    }
+  });
+
+  it('usa los valores del estado, también en los fallos', () => {
+    expect(frases('tipos', 'invalido')[1]).toBe("int() no admite «x» en '7x', así que L2 se detiene y no se crea resultado.");
+    expect(frases('indices', 'vacia')[0]).toBe('Los corchetes crean la lista A, sin elementos, y paradas queda apuntando a ella.');
+    expect(frases('indices', 'ultimo')[2]).toBe("El índice -1 cuenta desde el final: destino recibe 'Duitama', de la posición 2.");
+    expect(frases('indices', 'fuera')[2]).toBe('El índice 3 no existe en 3 elementos, así que no se crea destino.');
+    expect(frases('referencias', 'alias')[2]).toBe('Como cupos y prueba comparten la lista A, la posición 1 pasa de 1 a 0 para ambos.');
+    expect(frases('referencias', 'copia')[2]).toBe('Solo prueba apunta a la lista B: allí la posición 1 pasa de 1 a 0 y la lista A no cambia.');
+    expect(frases('referencias', 'copia')[3]).toBe('print(cupos) lee la lista A, así que la salida muestra [2, 1, 3].');
+  });
+
+  it('distingue crear una lista con corchetes de consultar una posición', () => {
+    for (const v of ['ultimo', 'vacia']) {
+      expect(operacionEn(generarTraza('indices', v), 1)!.narracion.porque).toBe(
+        'Aquí los corchetes crean una lista nueva. Detrás del nombre de una lista, consultan una posición.',
+      );
+    }
+    expect(operacionEn(generarTraza('indices', 'ultimo'), 3)!.narracion.porque).toContain('consultan una posición: no crean');
+  });
+});
+
+describe('correcciones de la primera revisión', () => {
+  const narracion = (c: string, v: string, p: number) => operacionEn(generarTraza(c, v), p)!.narracion;
+
+  it.each(['alias-fuera', 'copia-fuera'])('R1-01: %s dice «índice», no una variable i que no existe', (v) => {
+    const n = narracion('referencias', v, 3);
+    expect(n.porque).toContain('El índice debe cumplir -3 <= índice < 3.');
+    expect(Object.values(n).join(' ')).not.toMatch(/\bi\b/);
+    expect(narracion('indices', 'fuera', 3).porque).toContain('-3 <= i < 3');
+  });
+
+  it('R1-02: solo habla de lista original cuando hay dos listas', () => {
+    expect(narracion('referencias', 'alias', 3).siguiente).toBe('Ahora se imprimirá cupos.');
+    expect(narracion('referencias', 'copia', 3).siguiente).toBe('Ahora se imprimirá la lista original.');
+  });
+
+  it('R1-04: la razón de print() corresponde al tipo impreso', () => {
+    expect(narracion('tipos', 'texto', 3).porque).toBe('print() muestra un texto sin las comillas que lo delimitan.');
+    expect(narracion('tipos', 'entero', 3).porque).toBe('print() muestra un entero con sus dígitos.');
+    expect(narracion('referencias', 'alias', 4).porque).toBe(
+      'print() muestra una lista tal como se escribe: entre corchetes y con comas.',
+    );
   });
 });

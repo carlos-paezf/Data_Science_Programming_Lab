@@ -34,6 +34,20 @@ const prediccionEn = (s: Sesion): number => puntoPrediccion(s.capituloId, s.vari
 const esOpcion = (s: Sesion, id: string): boolean =>
   buscar(s.capituloId, s.varianteId).variante.prediccion.opciones.some((o) => o.id === id);
 
+/** Líneas del programa (no pasos de la traza: tras una excepción hay menos pasos que líneas). */
+export function lineasDe(s: Sesion): number {
+  return buscar(s.capituloId, s.varianteId).variante.instrucciones.length;
+}
+
+export function comparacionDisponible(s: Sesion): boolean {
+  return (
+    buscar(s.capituloId, s.varianteId).variante.comparacion !== undefined &&
+    s.modo !== 'evaluacion' &&
+    s.cursor >= 3 &&
+    !s.reproduciendo
+  );
+}
+
 export function limite(s: Sesion): number {
   return s.evaluacion === 'bloqueada' ? prediccionEn(s) : total(s);
 }

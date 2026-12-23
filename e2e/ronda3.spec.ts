@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de la ronda 3 (docs/hallazgos.md), con su variante vecina.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, combo, expect, panel, paso, ruta, test } from './apoyo';
+import { abrir, boton, combo, expect, panel, paso, ruta, test, tamano, desplegar, PANELES } from './apoyo';
 
 /** Columnas (celdas o etiqueta `i`) sobre las que cae la punta de la flecha de `paradas`. */
 const puntaSobre = (page: Page) =>
@@ -26,12 +26,12 @@ for (const variante of ['ultimo', 'primero', 'fuera', 'vacia']) {
         await abrir(page, ruta('indices', variante, modoCaso));
         await paso(page).fill('2');
         await expect(paso(page)).toHaveValue('2');
-        for (const tamano of ['85', '100', '115', '140']) {
-          await combo(page, 'Tamaño de texto').selectOption(tamano);
+        for (const valor of ['85', '100', '115', '140']) {
+          await tamano(page, valor);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
           await expect(page.locator('path[data-flecha="paradas"]')).toHaveCount(1);
-          expect.soft(await puntaSobre(page), `${modoCaso}, ${tamano} %`).toEqual([]);
+          expect.soft(await puntaSobre(page), `${modoCaso}, ${valor} %`).toEqual([]);
         }
       }
     });
@@ -51,9 +51,16 @@ for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
       await sinPortapapelesNiPantalla(page);
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('tipos', 'texto', modoCaso));
+      await desplegar(page);
       await boton(page, 'Copiar enlace').click();
       await expect(page.getByRole('textbox')).toBeVisible();
-      if (gesto === 'botón') await boton(page, 'Pantalla completa').click();
+      if (gesto === 'botón') {
+        await desplegar(page);
+        await boton(page, 'Opciones').click();
+        await boton(page, 'Pantalla completa').click();
+        // Precisión del contrato: el aviso se muestra dentro de «Opciones».
+        await expect(panel(page)).toContainText('La pantalla completa no está disponible');
+      }
       else {
         await page.evaluate(() => (document.activeElement as HTMLElement).blur());
         await page.keyboard.press('f');
@@ -101,7 +108,7 @@ async function comprobarTrasAtras(page: Page, titulo: string | null) {
 }
 
 // R2c-3 / R3c-1: Atrás con un panel o la alternativa del enlace abiertos deja un foco útil.
-for (const nombre of ['Ampliar', 'Ayuda docente', 'Glosario']) {
+for (const nombre of PANELES) {
   test(`R2c-3 Atrás a otro capítulo con «${nombre}» abierto`, async ({ page }) => {
     await dosCapitulos(page);
     await boton(page, nombre).click();
@@ -113,7 +120,7 @@ for (const nombre of ['Ampliar', 'Ayuda docente', 'Glosario']) {
 test('R2c-3 Atrás al índice con un panel abierto', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: capitulos[0]!.titulo }).click();
-  await boton(page, 'Glosario').click();
+  await boton(page, 'Guía de repaso').click();
   await expect(panel(page)).toBeVisible();
   await comprobarTrasAtras(page, null);
 });

@@ -23,13 +23,17 @@ function resaltar(codigo: string) {
 }
 
 interface Props {
-  lineas: readonly { id: SentenciaId; numero: number; codigo: string }[];
+  lineas: readonly { id: SentenciaId; numero: number; codigo: string; versiones?: readonly { rotulo: string; codigo: string }[] }[];
   activa: SentenciaId | null;
+  /** Antes de empezar: la línea que se ejecutará, sin marcarla como paso actual. */
+  proxima?: SentenciaId | null;
   error: SentenciaId | null;
   anotacion: string | null;
+  /** Todas las anotaciones posibles: en móvil su alto queda reservado y nada de debajo se mueve. */
+  reserva?: readonly string[];
 }
 
-export default function Codigo({ lineas, activa, error, anotacion }: Props) {
+export default function Codigo({ lineas, activa, proxima = null, error, anotacion, reserva = [] }: Props) {
   return (
     <section className="codigo" aria-label="Código">
       <h2>Programa en Python</h2>
@@ -38,13 +42,31 @@ export default function Codigo({ lineas, activa, error, anotacion }: Props) {
           <li
             key={l.id}
             data-linea={l.id}
-            className={[l.id === activa && 'activa', l.id === error && 'con-error'].filter(Boolean).join(' ')}
+            className={[l.id === activa && 'activa', l.id === proxima && 'proxima', l.id === error && 'con-error'].filter(Boolean).join(' ')}
             aria-current={l.id === activa ? 'step' : undefined}
           >
             <span className="marca">{l.id === activa && <Icono nombre={l.id === error ? 'error' : 'linea'} />}</span>
             <span className="numero">{l.numero}</span>
-            <code>{resaltar(l.codigo)}</code>
-            {l.id === activa && anotacion && <p className="anotacion">{anotacion}</p>}
+            {l.versiones ? (
+              <span className="versiones">
+                {l.versiones.map((v) => (
+                  <span key={v.rotulo}>
+                    <code>{resaltar(v.codigo)}</code> <span className="secundario">{v.rotulo}</span>
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <code>{resaltar(l.codigo)}</code>
+            )}
+            {l.id === proxima && <span className="marca-proxima">próxima</span>}
+            {l.id === (activa ?? proxima) && (anotacion || reserva.length > 0) && (
+              <p className={anotacion ? 'anotacion' : 'anotacion sin-texto'}>
+                {anotacion && <span>{anotacion}</span>}
+                {reserva.map((texto, i) => (
+                  <span key={i} className="medida" data-hueco={texto} aria-hidden="true" />
+                ))}
+              </p>
+            )}
           </li>
         ))}
       </ol>

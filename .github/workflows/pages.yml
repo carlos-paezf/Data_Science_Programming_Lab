@@ -15,15 +15,27 @@ concurrency:
 jobs:
   compilar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v7
+        id: python
+        with:
+          python-version: '3.13'
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
+      - run: npm run verify:python
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Recorre el mismo dist/ que se publica, en la raíz y en una subruta. Sin pruebas @critico, falla.
+      - run: npx playwright test --grep @critico --workers=4
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -31,6 +43,7 @@ jobs:
   publicar:
     needs: compilar
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
