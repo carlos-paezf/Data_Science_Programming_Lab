@@ -13,6 +13,6 @@
 
 ## DSP-1.2
 
-- **Estado:** GO en local el 2026-12-23 (`docs/informe-1.2.md`). Candidata 5, huella `f7ee8e18f427`, sobre `d37c372`. Sin commit ni publicación.
+- **Estado:** GO en local el 2026-12-23 (`docs/informe-1.2.md`). Candidata 5, huella `f7ee8e18f427`, sobre `d37c372`. Commit `2eb6897` subido a `main`; el flujo de GitHub falló por una prueba y no publicó (informe, «Publicación»).
 - **Contrato:** `docs/diseno-1.2.md` (prevalece §9). **Reglas de interfaz:** `DESIGN.md`. **Pruebas:** `docs/pruebas-1.2.md`. **Casos nuevos:** `docs/guia-caso.md`.
-- **Próxima acción:** commit y push solo si el docente lo pide; el push a `main` publica. Después, comprobar el flujo de GitHub y el sitio.
+- **Próxima acción:** subir la corrección de la prueba cuando el docente lo autorice; después, comprobar el flujo de GitHub y el sitio.

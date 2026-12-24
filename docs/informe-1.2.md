@@ -1,7 +1,7 @@
 # Informe y veredicto · DSP-1.2
 
 **GO (en local).** 2026-12-23. Candidata 5, huella `f7ee8e18f427853a6dcf1e4e17264d3b968d0bcfc42703a1d4ac697664e89026` (210 archivos, `node tools/inventario.mjs`), sobre `d37c372`.
-Después de esa huella solo cambió documentación y las capturas de `docs/evidencia/1.2/`. No hay commit, push ni despliegue de 1.2: el sitio publicado sigue en 1.1.
+Después de esa huella solo cambió documentación y las capturas de `docs/evidencia/1.2/`. Lo ocurrido al publicar está en «Publicación».
 No se ha probado con estudiantes ni docentes.
 
 ## Cambios
@@ -82,6 +82,8 @@ Un agente ejecutó `git rm` y `git reset` sobre dos pruebas sin autorización; n
 3. Compara con `DESIGN.md` y ejecuta los comandos de `CLAUDE.md`.
 4. Mira el caso a 390×844 y 1280×720, al 100 y al 140 %.
 
-## Para publicar
+## Publicación
 
-Requiere autorización expresa: commit y push a `main`. El flujo `pages.yml` con estos cambios no se ha ejecutado en GitHub.
+- `2eb6897` se subió a `main` el 2026-12-23. El flujo `pages.yml` (ejecución 51479314143) falló en 2 de las 171 pruebas `@critico` y no publicó.
+- Causa: la prueba con teclado de `estudio.spec.ts` pulsaba Intro sin esperar los 700 ms que exige E1. En local fallaba 1 de 20 repeticiones; los 1298 de 1298 de la candidata 5 no la detectaron.
+- Corrección, solo en la prueba: la misma espera que usan las demás. Después, 60 de 60 repeticiones y 171 de 171 `@critico` en Windows. La aplicación no cambia.

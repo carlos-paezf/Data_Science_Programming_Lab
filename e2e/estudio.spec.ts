@@ -179,6 +179,7 @@ for (const base of BASES) {
         // Vista la idea, se llega a la variante siguiente solo hacia delante, aunque la página se desplace.
         await tabHasta(page, principal(page));
         await expect(principal(page)).toHaveText(/^Probar con /);
+        await otroGesto(page);
         await page.keyboard.press('Enter');
         await expect(page.locator('[data-linea="L3"] code')).toHaveText('prueba[3] = 0');
         await expect(pregunta(page)).toBeFocused();

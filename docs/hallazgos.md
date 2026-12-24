@@ -186,5 +186,6 @@ Tres revisores (A: estudiante; B: composición y clics; C: motor y rutas) y las 
 | 4 | Linux | media | A 320×640 con DejaVu, la barra tapaba la primera línea en siete variantes | corregido, con prueba |
 | 4 | C | baja | Precisiones de `DESIGN.md` y de la guía | corregido |
 | 5 | B | — | Sin hallazgos nuevos | — |
+| 5 | GitHub | media | Una prueba crítica con teclado no esperaba los 700 ms de E1 y fallaba a veces | corregida la prueba; la aplicación no cambia |
 
 Límites aceptados: apartado «Límites» de `docs/informe-1.2.md`.
