@@ -27,8 +27,8 @@ for (const [capitulo, variante, p] of [['tipos', 'entero', 2], ['indices', 'ulti
     ['retroceder', (page: Page) => boton(page, 'Retroceder').click()],
     ['saltar', (page: Page) => paso(page).fill('1')],
     ['reiniciar', (page: Page) => boton(page, 'Reiniciar').click()],
-    ['cambiar de caso', (page: Page) => combo(page, 'Capítulo').selectOption(capitulo === 'tipos' ? 'indices' : 'tipos')],
-    ['abrir la guía', (page: Page) => boton(page, 'Guía de repaso').click()],
+    ['cambiar de caso', (page: Page) => combo(page, 'Variante').selectOption({ index: variante === 'entero' ? 0 : 3 })],
+    ['abrir la ayuda', (page: Page) => boton(page, 'Ayuda').click()],
   ] as const) {
     test(`${capitulo}: ${gesto} a mitad de secuencia deja el estado final`, async ({ page }) => {
       await abrir(page, ruta(capitulo, variante));

@@ -1,9 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const puerto = Number(process.env.E2E_PORT ?? 4417);
+// E2E_SERVIDOR: servidor de otra compilación (p. ej. la anterior, para reproducir una incidencia).
+const servidor = process.env.E2E_SERVIDOR;
 
 export default defineConfig({
   testDir: 'e2e',
+  // El banco (otro catálogo) se compila fuera de dist/ antes de las pruebas.
+  globalSetup: servidor ? undefined : './e2e/banco/compilar.ts',
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
@@ -21,7 +25,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'node e2e/servidor.mjs',
+    command: `node "${servidor ?? 'e2e/servidor.mjs'}"`,
     url: `http://127.0.0.1:${puerto}/cursos/dsp/`,
     reuseExistingServer: false,
     env: { E2E_PORT: String(puerto) },

@@ -40,7 +40,7 @@ export function auditar(page: Page) {
       if (!rects.length) continue;
       const estilo = getComputedStyle(e);
       const px = parseFloat(estilo.fontSize);
-      const principal = e.closest('h1, .identificador, .celda:not(.fantasma) .valor, .escalar > code, [data-linea] > code, .salida pre, .pregunta:not(.secundario), .pregunta-prediccion');
+      const principal = e.closest('h1, .pregunta-vigente, .identificador, .celda:not(.fantasma) .valor, .escalar > code, [data-linea] > code, .salida pre, .pregunta:not(.secundario), .pregunta-prediccion');
       if (px < (principal ? 14 : 12) - 0.01) problemas.add(`fuente ${px.toFixed(1)}px < ${principal ? 14 : 12}: «${t}»`);
       for (const r of rects) {
         textos.push({ e, t, r });
@@ -66,7 +66,9 @@ export function auditar(page: Page) {
 
     // Un diálogo y una barra fija están en otra capa: lo que tapan no es un solape.
     // La capa fija se mira por la posición real: con texto grande a 320 px solo parte de la barra queda fija.
-    const fijo = (e: Element | null): boolean => Boolean(e) && (/^(fixed|sticky)$/.test(getComputedStyle(e!).position) || fijo(e!.parentElement));
+    // Un contenedor con `display: contents` declara `sticky` pero no tiene caja: no fija nada.
+    const fija = (s: CSSStyleDeclaration) => s.display !== 'contents' && /^(fixed|sticky)$/.test(s.position);
+    const fijo = (e: Element | null): boolean => Boolean(e) && (fija(getComputedStyle(e!)) || fijo(e!.parentElement));
     const capa = (e: Element) => (e.closest('dialog') ? 2 : fijo(e) || e.closest('.cajon') ? 1 : 0);
     // Solapes entre textos de elementos distintos. La barra fija se comprueba aparte.
     for (let i = 0; i < textos.length; i += 1) {

@@ -5,7 +5,11 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+// E2E_DIST y E2E_BANCO: compilaciones propias, para no pisar las de otro proceso que pruebe a la vez.
+const dist = process.env.E2E_DIST ? join(process.env.E2E_DIST, sep) : fileURLToPath(new URL('../dist/', import.meta.url));
+// El banco (otro catálogo) lo compila e2e/banco/compilar.ts antes de las pruebas; solo lo sirve este servidor.
+const banco = process.env.E2E_BANCO ? join(process.env.E2E_BANCO, sep) : fileURLToPath(new URL('../node_modules/.cache/dspl-banco/', import.meta.url));
+const BANCO = '/banco/';
 const puerto = Number(process.env.E2E_PORT ?? 4417);
 const SUBRUTA = '/cursos/dsp/';
 const tipos = {
@@ -43,9 +47,14 @@ const servidor = createServer((peticion, respuesta) => {
   }
   // Bajo la subruta solo se resuelve lo que cuelga de ella, como en un alojamiento real.
   let relativa = ruta.startsWith(SUBRUTA) ? ruta.slice(SUBRUTA.length) : ruta.slice(1);
+  let origen = dist;
+  if (ruta.startsWith(BANCO)) {
+    origen = banco;
+    relativa = ruta.slice(BANCO.length);
+  }
   if (relativa === '') relativa = 'index.html';
-  const archivo = normalize(join(dist, relativa));
-  if (!archivo.startsWith(normalize(dist + sep).replace(/[\\/]+$/, sep))) return noEncontrado();
+  const archivo = normalize(join(origen, relativa));
+  if (!archivo.startsWith(normalize(origen + sep).replace(/[\\/]+$/, sep))) return noEncontrado();
   try {
     if (!statSync(archivo).isFile()) return noEncontrado();
   } catch {

@@ -1,6 +1,7 @@
 // Recorridos críticos en raíz y subruta. Ninguno mide texto ni depende de la fuente del sistema.
-import { abrir, BASES, boton, ejecutar, expect, iniciar, modo, opciones, paso, region, revelar, ruta, sinPausa, test } from './apoyo';
-import { evaluacion, OPCIONES_REF1, TITULOS, variante } from './contrato';
+import { abrir, BASES, boton, ejecutar, elegir, expect, iniciar, opciones, paso, principal, region, revelar, ruta, sinPausa, test } from './apoyo';
+import { textoOpcion } from './contenido';
+import { evaluacion, TITULOS, variante } from './contrato';
 
 for (const base of BASES) {
   test.describe(`${base ? 'subruta' : 'raíz'} críticos`, { tag: '@critico' }, () => {
@@ -32,7 +33,8 @@ for (const base of BASES) {
           }
         }
         await expect(paso(page)).toHaveAttribute('aria-valuetext', `Línea ${fin} de ${v.lineas}`);
-        await expect(ejecutar(page)).toBeDisabled();
+        await expect(ejecutar(page)).toHaveCount(0);
+        await expect(principal(page)).toBeEnabled();
         await expect(region(page, 'Salida')).toContainText(v.salida[0] ?? 'Sin salida');
         if (v.excepcion) await expect(page.getByText(v.excepcion.mensaje).first()).toBeVisible();
         await boton(page, 'Retroceder').click();
@@ -42,35 +44,37 @@ for (const base of BASES) {
 
     for (const nombre of ['tipos/entero', 'indices/fuera', 'referencias/copia']) {
       const v = variante(nombre);
-      test(`evaluación por enlace: ${nombre}`, async ({ page }) => {
+      test(`autoevaluación por enlace: ${nombre}`, async ({ page }) => {
         await abrir(page, evaluacion(v.capitulo, v.version, base));
         await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
-        await expect(paso(page)).toHaveAttribute('max', String(v.pausa));
-        await opciones(page).getByRole('radio').first().check();
-        await revelar(page);
-        await expect(region(page, 'Predicción')).toContainText('Respuesta:');
-        await boton(page, 'Comprobar paso a paso').click();
+        await elegir(page, textoOpcion(v.capitulo, v.variante));
+        await expect(paso(page), 'abre en p*').toHaveValue(String(v.pausa));
+        await boton(page, 'Comprobar mi respuesta').click();
+        await expect(region(page, 'Predicción')).toContainText('Correcta.');
+        await ejecutar(page).click();
         await expect(paso(page)).toHaveValue(String(v.pausa + 1));
       });
     }
 
-    test('iniciar, bloquear, recargar y salir', async ({ page }) => {
-      await abrir(page, ruta('referencias', 'copia', 'presentacion', base));
+    test('estudiar, autoevaluarse, recargar y volver a estudiar', async ({ page }) => {
+      await abrir(page, ruta('referencias', 'copia', 'exploracion', base));
       await iniciar(page);
-      await opciones(page).getByRole('radio', { name: OPCIONES_REF1[1] }).check();
+      await expect(paso(page), 'abre en p*').toHaveValue('2');
+      await elegir(page, textoOpcion('referencias', 'copia', false));
       await page.reload();
-      await expect(opciones(page).getByRole('radio', { name: OPCIONES_REF1[1] })).toBeChecked();
+      await expect(opciones(page).getByRole('radio', { name: textoOpcion('referencias', 'copia', false), exact: true })).toBeChecked();
       await expect(page).toHaveURL(/modo=evaluacion&v=02$/);
       await revelar(page);
-      await boton(page, 'Salir de la evaluación').click();
-      await expect(modo(page, 'Presentación')).toBeChecked();
+      await boton(page, 'Volver a estudiar').click();
+      await expect(page).toHaveURL(/modo=exploracion&v=02$/);
     });
 
-    test('conflicto de versión', async ({ page }) => {
+    test('la ruta pedida gana: sin bloqueo ni aviso', async ({ page }) => {
       await abrir(page, evaluacion('referencias', '02', base));
       await page.evaluate(() => (location.hash = '#/caso/referencias?modo=evaluacion&v=04'));
-      await expect(page.getByRole('link', { name: 'Abrir la evaluación de la Versión 4 en otra pestaña' })).toBeVisible();
-      await expect(page.locator('[data-linea="L2"] code')).toHaveText('prueba = cupos.copy()');
+      await expect(page.locator('[data-linea="L3"] code')).toHaveText('prueba[3] = 0');
+      await expect(page.getByRole('link', { name: /en otra pestaña/ })).toHaveCount(0);
+      await expect(page.getByText(/bloqueada/i)).toHaveCount(0);
     });
 
     test('comparación', async ({ page }) => {

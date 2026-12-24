@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  crearComparacion, estadoEn, formatear, operacionEn, reducirComparacion,
+  crearComparacion, estadoEn, formatear, indicesNegativosVisibles, operacionEn, reducirComparacion,
   type AccionComparacion, type Sesion, type Traza,
 } from '../domain';
 import { listado } from '../content';
@@ -8,6 +8,7 @@ import Codigo from './Codigo';
 import Dialogo from './Dialogo';
 import Escenario from './Escenario';
 import Icono from './iconos';
+import TablaComparacion from './TablaComparacion';
 
 interface Props {
   sesion: Sesion;
@@ -35,7 +36,9 @@ export default function Comparador({ sesion, onCerrar }: Props) {
   }, [c.izquierda, c.derecha]);
 
   const fin = Math.max(c.izquierda.pasos.length, c.derecha.pasos.length);
-  const activa = operacionEn(c.izquierda, c.cursor)?.sentencia ?? null;
+  // Cada traza puede medir distinto: se acota por separado y manda la que llegó más lejos.
+  const mayor = c.izquierda.pasos.length >= c.derecha.pasos.length ? c.izquierda : c.derecha;
+  const activa = operacionEn(mayor, Math.min(c.cursor, mayor.pasos.length))?.sentencia ?? null;
   const enviar = (a: AccionComparacion) => {
     const nueva = reducirComparacion(c, a);
     if (nueva === c) return;
@@ -43,24 +46,45 @@ export default function Comparador({ sesion, onCerrar }: Props) {
     setC(nueva);
   };
 
+  const terminado = c.cursor >= fin;
+  const volver = useRef<HTMLButtonElement>(null);
+  // Al final desaparece la acción que tenía el foco: pasa a «Volver a la línea 2».
+  useLayoutEffect(() => {
+    const activo = document.activeElement;
+    if (terminado && (!activo || activo === document.body || activo.matches('dialog'))) volver.current?.focus();
+  }, [terminado]);
+  const dato = c.izquierda.pasos[0]?.operacion.detalle;
+  const nombreDato = dato && dato.clase === 'crear-lista' ? dato.nombre : '';
+
   // Cada frase ocupa el alto de la más larga de las dos ejecuciones: al avanzar no salta nada.
   const frases = useMemo(
     () => [...c.izquierda.pasos, ...c.derecha.pasos].map((p) => p.operacion.narracion.frase),
     [c.izquierda, c.derecha],
   );
 
+  const pasos = useMemo(() => [...c.izquierda.pasos, ...c.derecha.pasos], [c.izquierda, c.derecha]);
+  /** La línea que no llega a ejecutarse en alguna de las dos: su aviso se reserva en ambas. */
+  const bloqueo = useMemo(() => {
+    const fallo = pasos.find((p) => p.estado.excepcion)?.estado.excepcion;
+    const linea = fallo ? Number(fallo.sentencia.slice(1)) : 0;
+    return fallo && linea < lineas.length ? `La línea ${linea + 1} no se ejecuta porque la línea ${linea} lanzó ${fallo.clase}.` : null;
+  }, [pasos, lineas]);
+
   const lado = (nombre: string, traza: Traza) => {
-    const estado = estadoEn(traza, c.cursor);
-    const operacion = operacionEn(traza, c.cursor);
+    const cursor = Math.min(c.cursor, traza.pasos.length);
+    const estado = estadoEn(traza, cursor);
+    const operacion = operacionEn(traza, cursor);
     return (
       <section className="lado" aria-label={nombre}>
         <h3>{nombre}</h3>
-        <div className="frase-reservada">
+        <div className="apilado-reservado">
           <p className="frase">{operacion?.narracion.frase ?? 'Todavía no se ha ejecutado ninguna línea.'}</p>
           {frases.map((texto, i) => (
             <p key={i} className="frase medida" data-hueco={texto} aria-hidden="true" />
           ))}
         </div>
+        {bloqueo &&
+          (estado.excepcion ? <p className="secundario">{bloqueo}</p> : <p className="secundario medida" data-hueco={bloqueo} aria-hidden="true" />)}
         <p className="sr-only">
           {estado.listas.map((l) => `Lista ${l.id}: ${formatear(l, 'repr')}.`).join(' ')}
         </p>
@@ -68,14 +92,10 @@ export default function Comparador({ sesion, onCerrar }: Props) {
           capitulo={traza.capituloId}
           estado={estado}
           operacion={operacion}
-          datosPrevistos={null}
-          evidencia={null}
-          verPrevistos={false}
-          verEvidencia={false}
-          verMetricas={false}
-          negativos={c.cursor >= 3}
-          animar={animar}
+          negativos={indicesNegativosVisibles(traza, cursor)}
+          animar={animar && c.cursor <= traza.pasos.length}
           velocidad={sesion.velocidad}
+          reserva={pasos}
         />
       </section>
     );
@@ -93,21 +113,34 @@ export default function Comparador({ sesion, onCerrar }: Props) {
         enviar({ tipo: e.key === 'ArrowRight' ? 'avanzar' : 'retroceder' });
       }}
       barra={
-        <div className="botones barra-comparador">
-          <button type="button" aria-disabled={c.cursor === 2} onClick={() => enviar({ tipo: 'volver-a-l2' })}>
-            <Icono nombre="reiniciar" />Volver a L2
+        <>
+          <button type="button" ref={volver} className={terminado ? 'principal' : undefined} aria-disabled={c.cursor === 2} onClick={() => enviar({ tipo: 'volver-a-l2' })}>
+            <Icono nombre="reiniciar" />Volver a la línea 2
           </button>
           <button type="button" aria-disabled={c.cursor === 0} onClick={() => enviar({ tipo: 'retroceder' })}>
             <Icono nombre="retroceder" />Retroceder
           </button>
-          <button type="button" data-foco className="principal ejecutar" aria-disabled={c.cursor >= fin} onClick={() => enviar({ tipo: 'avanzar' })}>
-            {c.cursor < fin && <Icono nombre="avanzar" />}
-            {c.cursor < fin ? `Ejecutar línea ${c.cursor + 1}` : 'Programa terminado'}
-          </button>
-        </div>
+          {/* El botón y el texto final comparten sitio: la fila no cambia de alto al terminar. */}
+          <div className="apilado-reservado sitio-final">
+            {terminado ? (
+              <p className="estado-final" role="status">Las dos ejecuciones terminaron.</p>
+            ) : (
+              <button type="button" data-foco className="principal" onClick={() => enviar({ tipo: 'avanzar' })}>
+                <Icono nombre="avanzar" />Ejecutar línea {c.cursor + 1}
+              </button>
+            )}
+            <span className="hueco-final medida" data-hueco="Las dos ejecuciones terminaron." aria-hidden="true" />
+            <span className="hueco-comparar medida" data-hueco={`▶ Ejecutar línea ${fin}`} aria-hidden="true" />
+          </div>
+        </>
       }
     >
       <Codigo lineas={lineas} activa={activa} error={null} anotacion={null} />
+      <TablaComparacion
+        lados={[{ rotulo: 'Asignación directa', traza: c.izquierda }, { rotulo: 'Copia superficial', traza: c.derecha }]}
+        cursor={c.cursor}
+        nombre={nombreDato}
+      />
       <div className="lados">
         {lado('Asignación directa', c.izquierda)}
         {lado('Copia superficial', c.derecha)}

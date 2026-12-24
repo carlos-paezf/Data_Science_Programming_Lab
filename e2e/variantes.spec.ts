@@ -1,11 +1,12 @@
 // Las 11 variantes de punta a punta. Los valores esperados salen de la referencia CPython.
 import type { Page } from '@playwright/test';
-import { BASES, boton, casos, expect, modo as radioModo, paso, pasosReferencia, ruta, test, type PasoReferencia, ejecutar } from './apoyo';
+import { abrirDetalles, BASES, boton, casos, expect, paso, pasosReferencia, principal, ruta, test, type PasoReferencia, ejecutar } from './apoyo';
 
 const repr = (v: unknown): string =>
   typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(repr).join(', ')}]` : String(v);
 
-function esperado(r: PasoReferencia | undefined, indexado: boolean) {
+/** `pendiente`: con la predicción sin resolver no hay contadores (sus valores en esos pasos, en revision11c.spec.ts). */
+function esperado(r: PasoReferencia | undefined, indexado: boolean, pendiente: boolean) {
   const nombres = r?.nombres ?? [];
   return {
     linea: r ? [`L${r.linea}`] : [],
@@ -18,7 +19,7 @@ function esperado(r: PasoReferencia | undefined, indexado: boolean) {
     flechas: nombres.filter((n) => n.tipo === 'list').map((n) => [n.nombre, n.lista]),
     salida: r?.salida.join('\n') ?? '',
     excepcion: r?.excepcion ? `${r.excepcion.clase}: ${r.excepcion.mensaje}` : '',
-    metricas: [nombres.length, Object.keys(r?.listas ?? {}).length, r?.salida.length ?? 0],
+    metricas: pendiente ? [] : [nombres.length, Object.keys(r?.listas ?? {}).length, r?.salida.length ?? 0],
   };
 }
 
@@ -64,17 +65,17 @@ for (const base of BASES) {
     for (const caso of casos) {
       test(`${caso.nombre}: cada paso, retroceso y salto`, async ({ page }) => {
         const referencia = pasosReferencia(caso.capitulo, caso.variante);
-        // En la subruta se recorre en Exploración para contrastar además el inspector.
-        const modo = base ? 'exploracion' : 'presentacion';
-        await page.goto(ruta(caso.capitulo, caso.variante, modo, base));
+        // Presentación no tiene compuerta. En la subruta se contrasta además el inspector, abriendo los detalles.
+        await page.goto(ruta(caso.capitulo, caso.variante, 'presentacion', base));
         await expect(paso(page)).toHaveAttribute('max', String(caso.codigo.length));
         await expect(page.locator('[data-linea] code')).toHaveText(caso.codigo);
 
         const comprobar = async (p: number) => {
           await expect(paso(page)).toHaveValue(String(p));
-          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(referencia[p - 1], caso.capitulo !== 'tipos' && p >= 3));
+          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(referencia[p - 1], caso.capitulo !== 'tipos' && p >= 3, p <= caso.pausa));
           const r = referencia[p - 1];
           if (base && r) {
+            await abrirDetalles(page);
             const inspector = page.getByRole('region', { name: 'Inspector', exact: true });
             const filas = await inspector.locator('tbody tr').evaluateAll((fs) => fs.map((f) => [...f.children].map((c) => c.textContent)));
             expect(filas, `inspector en el paso ${p}`).toEqual([
@@ -89,8 +90,9 @@ for (const base of BASES) {
           await ejecutar(page).click();
           await comprobar(p);
         }
-        await expect(ejecutar(page)).toBeDisabled();
-        await expect(ejecutar(page)).toHaveText(caso.excepcion ? 'Programa detenido' : 'Programa terminado');
+        await expect(ejecutar(page)).toHaveCount(0);
+        await expect(principal(page)).toBeEnabled();
+        await expect(page.getByRole('region', { name: 'Explicación', exact: true })).toContainText(caso.excepcion ? 'El programa se detuvo' : 'Programa terminado');
         await expect(boton(page, 'Repetir')).toBeEnabled();
         if (caso.excepcion) await expect(page.getByText('Excepción del programa de ejemplo')).toBeVisible();
         for (let p = caso.pasos - 1; p >= 0; p -= 1) {
@@ -108,6 +110,7 @@ for (const base of BASES) {
 
 test('índices: comprobación de límite, n + i y celda que no existe', async ({ page }) => {
   const limite = page.locator('.limite');
+  const rango = page.locator('summary').filter({ hasText: 'Ver la comprobación del rango' });
   for (const [variante, textos, fantasma] of [
     ['ultimo', ['-3 <= -1 < 3', 'se cumple', '3 + (-1) = 2'], 0],
     ['primero', ['-3 <= 0 < 3', 'se cumple'], 0],
@@ -119,6 +122,9 @@ test('índices: comprobación de límite, n + i y celda que no existe', async ({
     await expect(limite, 'sin decisión de límite antes de leer').toHaveCount(0);
     await expect(page.locator('[data-celda="fantasma"]')).toHaveCount(0);
     await paso(page).fill('3');
+    await expect(limite).toBeVisible();
+    await expect(limite.getByText(textos[0]), 'la fórmula está plegada').toBeHidden();
+    await rango.click();
     for (const t of textos) await expect(limite).toContainText(t);
     await expect(page.locator('[data-celda="fantasma"]')).toHaveCount(fantasma);
     if (fantasma) await expect(page.locator('[data-celda="fantasma"]')).toContainText('no existe');
@@ -144,16 +150,13 @@ test('alias y copia: retroceder de L3 a L2 restaura el 1 sin perder las flechas'
   }
 });
 
-test('cambiar de capítulo y de variante desde los selectores', async ({ page }) => {
+test('cambiar de capítulo por el índice y de variante desde el selector', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: 'Tipos de datos' }).click();
-  await combo().selectOption({ label: 'Índices de una lista' });
-  await expect(page).toHaveURL(/#\/caso\/indices\?modo=presentacion&v=01$/);
-  await radioModo(page, 'Exploración').check();
+  await page.getByRole('link', { name: 'Volver al índice' }).click();
+  await page.getByRole('link', { name: 'Índices de una lista' }).click();
+  await expect(page).toHaveURL(/#\/caso\/indices\?modo=exploracion&v=01$/);
   await page.getByRole('combobox', { name: 'Variante', exact: true }).selectOption({ label: 'Lista vacía, índice -1' });
   await expect(page).toHaveURL(/modo=exploracion&v=02$/);
   await expect(page.locator('[data-linea="L1"] code')).toHaveText('paradas = []');
-  function combo() {
-    return page.getByRole('combobox', { name: 'Capítulo', exact: true });
-  }
 });

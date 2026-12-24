@@ -11,7 +11,8 @@ export const VERSIONES: Record<string, string> = {
   'referencias/alias-fuera': '01', 'referencias/copia': '02', 'referencias/alias': '03', 'referencias/copia-fuera': '04',
 };
 
-/** Enlace actual (S12): `modo` y `v`. Los antiguos con `variante` se prueban escritos a mano en enlaces.spec.ts. */
+/** Enlace con versión. `exploracion` es Estudiar (con compuerta); el valor por defecto de las pruebas es Presentación, que mueve libre.
+ *  Enlace actual (S12): `modo` y `v`. Los antiguos con `variante` se prueban escritos a mano en enlaces.spec.ts. */
 export const ruta = (capitulo: string, variante?: string, modo = 'presentacion', base = '') =>
   `./${base}#/caso/${capitulo}?modo=${modo}${variante ? `&v=${VERSIONES[`${capitulo}/${variante}`]}` : ''}`;
 
@@ -79,53 +80,73 @@ export async function abrir(page: Page, url: string) {
   await expect(paso(page)).toBeVisible();
 }
 
-// ---- DSP-1.1: nombres accesibles del apartado 7 de docs/diseno-1.1.md ----
-export const PANELES = ['Guía de repaso', 'Ayuda docente', 'Opciones'] as const;
-/** La acción principal, con cualquiera de sus rótulos. */
-export const ejecutar = (page: Page) =>
-  page.getByRole('button', { name: /^(Ejecutar línea \d+|Programa terminado|Programa detenido|Responde para continuar)$/ });
+// ---- DSP-1.2: nombres accesibles de docs/diseno-1.2.md §5 ----
+export const PANELES = ['Ayuda', 'Ayuda docente', 'Opciones'] as const;
+/** La acción principal: la única con clase `principal` fuera de los diálogos, con cualquiera de sus rótulos. */
+export const principal = (page: Page) => page.locator('.principal:not(dialog *):visible');
+/** La principal cuando es «Ejecutar línea N». Sirve también dentro de la comparación. */
+export const ejecutar = (page: Page) => page.getByRole('button', { name: /^Ejecutar línea \d+$/ });
+/** La única pregunta vigente. */
+export const pregunta = (page: Page) => page.locator('.pregunta-vigente');
+export const opciones = (page: Page) => page.getByRole('radiogroup', { name: 'Tu predicción' });
+export const comprobarRespuesta = (page: Page) => boton(page, 'Comprobar mi respuesta');
+export const elegir = (page: Page, texto: string) => opciones(page).getByRole('radio', { name: texto, exact: true }).check();
+/** Abre la explicación sin responder. Antes llamado «revelar». */
+export async function revelar(page: Page) {
+  await boton(page, 'Ver explicación').click();
+  await expect(boton(page, 'Volver a intentar')).toBeVisible();
+}
 
-/** Por debajo de 700 px selectores, modo y herramientas están recogidos; en pantallas anchas no hace nada. */
-export async function desplegar(page: Page, abierto = true) {
-  // La vista del caso es diferida: tras recargar, `isVisible` no espera y diría que no hay menú.
-  await page.locator('input[type="range"]').waitFor({ state: 'attached' });
-  const menu = page.getByRole('button', { name: 'Variante, modo y ayuda', exact: true });
-  if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== String(abierto)) await menu.click();
-}
 export async function tamano(page: Page, valor: string) {
-  await desplegar(page);
-  await combo(page, 'Tamaño de texto').selectOption(valor);
-  await desplegar(page, false);
-}
-export async function iniciar(page: Page) {
-  await desplegar(page);
-  await boton(page, 'Iniciar evaluación').click();
+  await enOpciones(page, () => combo(page, 'Tamaño de texto').selectOption(valor));
 }
 export async function cerrar(page: Page) {
   await page.keyboard.press('Escape');
   await expect(panel(page)).toHaveCount(0);
 }
+export async function abrirOpciones(page: Page) {
+  // La vista del caso es diferida.
+  await page.locator('input[type="range"]').waitFor({ state: 'attached' });
+  await boton(page, 'Opciones').click();
+  await expect(panel(page)).toHaveCount(1);
+}
 /** Abre «Opciones», ejecuta la acción y lo cierra. */
 export async function enOpciones(page: Page, accion: () => Promise<unknown>) {
-  await desplegar(page);
-  await boton(page, 'Opciones').click();
+  await abrirOpciones(page);
   await accion();
   await cerrar(page);
-  await desplegar(page, false);
 }
 export const velocidad = (page: Page, v: '0.5' | '1' | '2') => enOpciones(page, () => combo(page, 'Velocidad').selectOption(v));
 export const sinPausa = (page: Page) =>
   enOpciones(page, () => page.getByRole('checkbox', { name: 'Pausar en la predicción' }).uncheck());
-export async function revelar(page: Page) {
-  await boton(page, 'Revelar respuesta').click();
-  await boton(page, 'Confirmar revelación').click();
-  await expect(boton(page, 'Nueva predicción')).toBeVisible();
+/** Deja «Opciones» abierto: el aviso y el campo manual salen dentro del diálogo. */
+export async function copiarEnlace(page: Page) {
+  await abrirOpciones(page);
+  await boton(page, 'Copiar enlace').click();
 }
-export const opciones = (page: Page) => page.getByRole('radiogroup', { name: 'Tu predicción' });
+export async function ponerModo(page: Page, nombre: 'Estudiar' | 'Presentación') {
+  await abrirOpciones(page);
+  await modo(page, nombre).check();
+  if (await panel(page).count()) await cerrar(page);
+}
+/** Entra en autoevaluación desde «Opciones». */
+export async function iniciar(page: Page) {
+  await abrirOpciones(page);
+  await boton(page, 'Autoevaluarme').click();
+  if (await panel(page).count()) await cerrar(page);
+  await expect(boton(page, 'Volver a estudiar')).toBeVisible();
+}
+/** Abre los `<details>` del caso cuyo resumen coincide. */
+export async function abrirDetalles(page: Page, resumen: RegExp = /^Ver detalles/) {
+  const d = page.locator('main details').filter({ has: page.locator('summary', { hasText: resumen }) });
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').first().click();
+}
 export const reposar = (page: Page) =>
   page.evaluate(async () => {
-    for (let i = 0; i < 3; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    const dos = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await dos();
     document.getAnimations().forEach((a) => a.finish());
+    await dos();
   });
 
 /** Una frase con «sin comillas» y «entero» no puede servir de regla para `1e3` o `True`: o exige dígitos o nombra el entero del programa. */

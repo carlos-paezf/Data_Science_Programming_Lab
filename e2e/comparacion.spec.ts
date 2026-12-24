@@ -1,6 +1,6 @@
 // Bloque D: comparación asignación / copia.
 import type { Page } from '@playwright/test';
-import { abrir, boton, ejecutar, expect, modo, paso, region, reposar, ruta, sinPausa, test } from './apoyo';
+import { abrir, boton, ejecutar, expect, modo, paso, principal, region, reposar, revelar, ruta, sinPausa, test } from './apoyo';
 import { auditar } from './auditoria';
 import { evaluacion } from './contrato';
 
@@ -76,7 +76,7 @@ for (const origen of ['alias', 'copia'] as const) {
     await comprobar(page, 3);
     await page.keyboard.press('ArrowRight');
     await comprobar(page, 4);
-    await boton(page, 'Volver a L2').click();
+    await boton(page, 'Volver a la línea 2').click();
     await comprobar(page, 2);
     const ids = await dialogo(page).locator('marker').evaluateAll((els) => els.map((e) => e.id));
     expect(new Set(ids).size, 'marcadores únicos').toBe(ids.length);
@@ -98,7 +98,7 @@ for (const origen of ['alias', 'copia'] as const) {
   });
 }
 
-test('no disponible antes de L3, en la pausa, reproduciendo, en evaluación ni en índice 3', async ({ page }) => {
+test('no disponible antes de L3, con la pregunta pendiente, reproduciendo ni en autoevaluación', async ({ page }) => {
   const botones = page.getByRole('button', { name: /^Comparar con/ });
   await abrir(page, ruta('referencias', 'alias'));
   for (const p of ['0', '1', '2']) {
@@ -110,20 +110,65 @@ test('no disponible antes de L3, en la pausa, reproduciendo, en evaluación ni e
   await page.clock.install();
   await boton(page, 'Reproducir').click();
   await expect(botones).toHaveCount(0);
-  for (const v of ['alias-fuera', 'copia-fuera']) {
-    await page.goto('about:blank');
-    await abrir(page, ruta('referencias', v));
-    await paso(page).fill('3');
-    await expect(botones).toHaveCount(0);
-  }
   await page.goto('about:blank');
   await abrir(page, evaluacion('referencias', '03'));
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await revelar(page);
+  await ejecutar(page).click();
   await expect(botones).toHaveCount(0);
-  await boton(page, 'Revelar respuesta').click();
-  await boton(page, 'Confirmar revelación').click();
-  await boton(page, 'Comprobar paso a paso').click();
+  await page.goto('about:blank');
+  await abrir(page, ruta('referencias', 'alias', 'exploracion'));
+  await ejecutar(page).click();
+  await ejecutar(page).click();
   await expect(botones).toHaveCount(0);
+  await expect(page.getByText('Al comparar verás el resultado de los dos programas.')).toHaveCount(0);
+  await revelar(page);
+  await ejecutar(page).click();
+  await expect(botones).toHaveCount(1);
+  await expect(page.getByText('Al comparar verás el resultado de los dos programas.')).toBeVisible();
 });
+
+// T10: las cuatro variantes de referencias; las de índice 3 se comparan entre sí.
+for (const [origen, rotulo] of [['alias-fuera', 'Comparar con copy()'], ['copia-fuera', 'Comparar con asignación']] as const) {
+  test(`comparación de índice 3 desde ${origen}: última memoria válida y la línea 4 que no se ejecuta`, async ({ page }) => {
+    await abrir(page, ruta('referencias', origen));
+    await paso(page).fill('3');
+    await boton(page, rotulo).click();
+    await expect.poll(() => listas(page, 'Asignación directa')).toEqual(['2,1,3']);
+    await expect.poll(() => listas(page, 'Copia superficial')).toEqual(['2,1,3', '2,1,3']);
+    await expect(dialogo(page)).toContainText('La línea 4 no se ejecuta porque la línea 3 lanzó IndexError.');
+    // La barra de fondo puede seguir dibujada, pero bajo el diálogo modal no se puede pulsar.
+    expect(await principal(page).evaluateAll((els) => els.filter((e) => {
+      const r = e.getBoundingClientRect();
+      const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(t && e.contains(t));
+    }).length), 'principal de fondo pulsable').toBe(0);
+    await expect(dialogo(page).locator('.principal:visible')).toHaveText('Volver a la línea 2');
+    await expect(ejecutar(page)).toHaveCount(0);
+  });
+}
+
+test('al final no hay botón inactivo: un texto de estado y «Volver a la línea 2» como principal', async ({ page }) => {
+  await abrirComparacion(page, 'alias', 4);
+  await expect(dialogo(page).locator('button:disabled, button[aria-disabled="true"]')).toHaveCount(0);
+  await expect(dialogo(page).locator('.principal:visible')).toHaveText('Volver a la línea 2');
+});
+
+for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
+  test(`comparación a ${ancho}px: la tabla resume el dato original y la consola antes de los diagramas`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await abrirComparacion(page, 'alias', 4);
+    const tabla = dialogo(page).getByRole('table');
+    await expect(tabla).toContainText('cupos');
+    await expect(tabla).toContainText('Asignación directa');
+    await expect(tabla).toContainText('Copia superficial');
+    await expect(tabla).toContainText('[2, 0, 3]');
+    await expect(tabla).toContainText('[2, 1, 3]');
+    const t = (await tabla.boundingBox())!;
+    expect(t.y + t.height).toBeLessThanOrEqual((await lado(page, 'Asignación directa').boundingBox())!.y + 1);
+  });
+}
 
 for (const hash of ['#/caso/referencias?modo=evaluacion&v=03', '#/caso/referencias?variante=alias&modo=exploracion', '#/caso/tipos']) {
   test(`cambiar de caso o modo por hash cierra la comparación (${hash})`, async ({ page }) => {
@@ -135,13 +180,18 @@ for (const hash of ['#/caso/referencias?modo=evaluacion&v=03', '#/caso/referenci
   });
 }
 
-test('en Exploración también; el fondo no lleva aria-current mientras está abierta', async ({ page }) => {
+test('en Estudiar también; el fondo no lleva aria-current mientras está abierta', async ({ page }) => {
   await abrir(page, ruta('referencias', 'copia', 'exploracion'));
-  await paso(page).fill('4');
+  await ejecutar(page).click();
+  await ejecutar(page).click();
+  await revelar(page);
+  await ejecutar(page).click();
+  await ejecutar(page).click();
   await boton(page, abreDesde.copia).click();
   await comprobar(page, 4);
   await boton(page, 'Cerrar comparación').click();
-  await expect(modo(page, 'Exploración')).toBeChecked();
+  await boton(page, 'Opciones').click();
+  await expect(modo(page, 'Estudiar')).toBeChecked();
 });
 
 for (const [ancho, alto] of [[1280, 720], [390, 844], [320, 640]] as const) {

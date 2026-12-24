@@ -5,10 +5,13 @@ import { capitulos, glosario, listado } from '.';
 
 const todas = capitulos.flatMap((c) => c.variantes.map((v) => ({ nombre: `${c.id}/${v.id}`, c, v })));
 const codigo = (c: string, v: string) => listado(c, v).map((l) => l.codigo);
+// Lo escrito a mano vale para los tres casos publicados; las reglas generales, para todos.
+const PUBLICADOS = ['tipos', 'indices', 'referencias'];
+const publicadas = todas.filter((x) => PUBLICADOS.includes(x.c.id));
 
 describe('contenido', () => {
   it('tiene los tres capítulos, títulos y predeterminadas', () => {
-    expect(capitulos.map((c) => [c.id, c.titulo, c.variantePredeterminada])).toEqual([
+    expect(capitulos.slice(0, 3).map((c) => [c.id, c.titulo, c.variantePredeterminada])).toEqual([
       ['tipos', 'Tipos de datos', 'texto'],
       ['indices', 'Índices de una lista', 'ultimo'],
       ['referencias', 'Referencias y copias de listas', 'alias'],
@@ -63,11 +66,17 @@ describe('contenido', () => {
       }
       if (c.id === 'indices')
         return fin.excepcion
-          ? texto === `Ninguna: L3 lanza ${fin.excepcion.clase} y termina`
-          : texto.startsWith(`La celda de "${fin.salida[0]}",`);
-      if (fin.excepcion) return texto.startsWith(`No, L3 se detiene con ${fin.excepcion.clase}`);
+          ? texto.startsWith('Ninguna: ') && texto.includes(fin.excepcion.clase)
+          : texto.endsWith(` celda, la de "${fin.salida[0]}"`);
+      if (c.id !== 'referencias') {
+        // Otros casos: la correcta nombra la excepción, o el último valor que produce el programa.
+        if (fin.excepcion) return texto.includes(fin.excepcion.clase);
+        const ultimo = fin.nombres.at(-1)!.valor;
+        return texto.includes(fin.salida.at(-1) ?? String(ultimo.tipo === 'ref' ? '' : ultimo.valor));
+      }
+      if (fin.excepcion) return texto.startsWith(`No, se detiene con ${fin.excepcion.clase}`);
       return fin.salida[0] === '[2, 1, 3]'
-        ? texto === 'No, cupos seguirá en [2, 1, 3]: la escritura llega a un objeto distinto'
+        ? texto === 'No, cupos seguirá en [2, 1, 3]: la escritura llega a una lista distinta'
         : texto.startsWith(`Sí, cupos quedará en ${fin.salida[0]}`);
     };
     expect(p.opciones.filter((o) => cumple(o.texto))).toEqual(correctas);
@@ -76,7 +85,7 @@ describe('contenido', () => {
   it.each(todas)('$nombre: ningún texto previo a la respuesta nombra excepción ni resultado', ({ c, v }) => {
     const p = v.prediccion;
     const visible = [
-      c.invitacion, v.consigna, p.pregunta, p.evidenciaVisible, ...p.pistas,
+      c.invitacion, c.situacion, v.consigna, p.pregunta, p.evidenciaVisible, ...p.pistas,
       v.etiqueta, v.etiquetaNeutra, v.proposito, ...c.ayudaDocente,
     ].join(' ');
     expect(visible).not.toContain(p.respuesta);
@@ -88,9 +97,13 @@ describe('contenido', () => {
   });
 
   it.each(todas)('$nombre: datos previstos son solo literales y la pausa es la del diseño', ({ c, v }) => {
-    const esperados = { tipos: ['unidades'], indices: ['paradas', 'i'], referencias: ['cupos'] }[c.id];
+    const literales = v.instrucciones.flatMap((i) => (i.op === 'asignar-literal' || i.op === 'asignar-lista' ? [i.nombre] : []));
+    const esperados = ({ tipos: ['unidades'], indices: ['paradas', 'i'], referencias: ['cupos'] } as Record<string, string[]>)[c.id] ?? literales;
     expect(v.datosPrevistos.map((d) => d.nombre)).toEqual(esperados);
-    expect(v.prediccion.pausaTras).toBe(c.id === 'tipos' ? 'L1' : 'L2');
+    if (PUBLICADOS.includes(c.id)) expect(v.prediccion.pausaTras).toBe(c.id === 'tipos' ? 'L1' : 'L2');
+    // Siempre queda al menos la línea que se predice.
+    expect(v.instrucciones.findIndex((i) => i.id === v.prediccion.pausaTras)).toBeGreaterThanOrEqual(0);
+    expect(v.instrucciones.at(-1)!.id).not.toBe(v.prediccion.pausaTras);
   });
 });
 
@@ -132,7 +145,7 @@ describe('contrato 1.1', () => {
   });
 
   it('genera las consignas y preguntas desde los datos del programa', () => {
-    expect(todas.map(({ v }) => v.consigna)).toEqual([
+    expect(publicadas.map(({ v }) => v.consigna)).toEqual([
       '¿Qué hace el asterisco cuando unidades vale "7"?',
       '¿Qué sucede al aplicar int() a "7" antes de multiplicar?',
       '¿Qué sucede al aplicar int() a "7x" antes de multiplicar?',
@@ -140,22 +153,19 @@ describe('contrato 1.1', () => {
       '¿Qué ocurre al consultar paradas[0] en esta lista?',
       '¿Qué ocurre al consultar paradas[3] en esta lista?',
       '¿Qué ocurre al consultar paradas[-1] en una lista sin elementos?',
-      'prueba recibe cupos. ¿Qué pasará con cupos al ejecutar prueba[1] = 0?',
-      'prueba recibe cupos.copy(). ¿Qué pasará con cupos al ejecutar prueba[1] = 0?',
-      'prueba recibe cupos. ¿Qué pasará con cupos al ejecutar prueba[3] = 0?',
-      'prueba recibe cupos.copy(). ¿Qué pasará con cupos al ejecutar prueba[3] = 0?',
+      'Con prueba = cupos, ¿cambia cupos al ejecutar prueba[1] = 0?',
+      'Con prueba = cupos.copy(), ¿cambia cupos al ejecutar prueba[1] = 0?',
+      'Con prueba = cupos, ¿cambia cupos al ejecutar prueba[3] = 0?',
+      'Con prueba = cupos.copy(), ¿cambia cupos al ejecutar prueba[3] = 0?',
     ]);
-    const celda = (i: number) => `Con i = ${i}, ¿qué celda leerá L3, si lee alguna? Explica cómo lo sabes.`;
-    const cupos = 'Si ejecutamos la línea 3, ¿cambiará cupos? Explica qué objeto';
-    expect(todas.map(({ v }) => v.prediccion.pregunta)).toEqual([
+    const celda = (i: number) => `Con i = ${i}, ¿qué celda leerá la línea 3, si lee alguna?`;
+    const cupos = 'Si ejecutamos la línea 3, ¿cambiará cupos? Elige el resultado y su razón.';
+    expect(publicadas.map(({ v }) => v.prediccion.pregunta)).toEqual([
       '¿Qué sucede al aplicar * 3 a "7"? Indica el tipo y el valor, si los hay.',
       '¿Qué sucede al aplicar int() antes de multiplicar?',
       '¿Qué sucede al aplicar int() antes de multiplicar?',
       celda(-1), celda(0), celda(3), celda(-1),
-      `${cupos} alcanza la escritura.`,
-      `${cupos} alcanza la escritura.`,
-      `${cupos} y qué posición busca la escritura.`,
-      `${cupos} y qué posición busca la escritura.`,
+      cupos, cupos, cupos, cupos,
     ]);
     for (const { c, v } of todas.filter((x) => x.c.id === 'indices')) {
       expect(c.id).toBe('indices');
@@ -195,18 +205,19 @@ describe('contrato 1.1', () => {
     }
   });
 
-  it('solo fuera y vacia ofrecen ensayo, y solo alias y copia comparación', () => {
-    expect(todas.filter((x) => x.v.ensayo).map((x) => x.nombre)).toEqual(['indices/fuera', 'indices/vacia']);
-    for (const { c, v } of todas.filter((x) => x.v.ensayo))
-      expect(c.variantes.map((o) => o.id)).toContain(v.ensayo!.varianteId);
-    expect(todas.filter((x) => x.v.comparacion).map((x) => [x.v.id, x.v.comparacion!.con])).toEqual([
+  // T5: `ensayo` desaparece (lo cubre `cierre.siguiente`). T10: comparan las cuatro de referencias.
+  it('solo las cuatro de referencias ofrecen comparación', () => {
+    expect(publicadas.filter((x) => x.v.comparacion).map((x) => [x.v.id, x.v.comparacion!.con])).toEqual([
       ['alias', 'copia'],
       ['copia', 'alias'],
+      ['alias-fuera', 'copia-fuera'],
+      ['copia-fuera', 'alias-fuera'],
     ]);
   });
 
   it.each(todas)('$nombre: tiene comprobación, sin el resultado', ({ v }) => {
-    expect(v.prediccion.comprobacion).toMatch(/^Ejecuta la línea [23][ ,]/);
+    // Se comprueba ejecutando la línea que sigue a la pausa.
+    expect(v.prediccion.comprobacion).toMatch(new RegExp(`^Ejecuta la línea ${Number(v.prediccion.pausaTras.slice(1)) + 1}[ ,]`));
     expect(v.prediccion.comprobacion).not.toMatch(/777|\b21\b|Error|Duitama|\[2,/);
   });
 });
@@ -239,4 +250,32 @@ describe('correcciones de la primera revisión', () => {
       expect(correcta).toBeGreaterThanOrEqual(Math.min(...otras));
     },
   );
+});
+
+describe('contrato 1.2', () => {
+  // C7
+  it.each(capitulos)('$id: la cadena «siguiente» recorre cada variante una vez y termina', (c) => {
+    const visitadas: string[] = [];
+    let id: string | undefined = c.variantePredeterminada;
+    while (id && !visitadas.includes(id)) {
+      visitadas.push(id);
+      id = variante(c.id, id).cierre.siguiente?.varianteId;
+    }
+    expect(id).toBeUndefined();
+    expect([...visitadas].sort()).toEqual(c.variantes.map((v) => v.id).sort());
+  });
+
+  // C2: la salida esperada la contrasta `npm run verify:python` con CPython.
+  it.each(todas)('$nombre: el reto tiene una sola opción correcta', ({ v }) => {
+    const { opciones, codigo: lineas, esperado } = v.transferencia;
+    expect(opciones.filter((o) => o.correcta)).toHaveLength(1);
+    expect(opciones.map((o) => o.id)).toEqual(opciones.map((_, n) => `o${n + 1}`));
+    expect(new Set(opciones.map((o) => o.texto)).size).toBe(opciones.length);
+    expect(lineas.length).toBeGreaterThan(0);
+    expect(esperado).not.toBe('');
+    // Sin hueco, cada opción es una salida posible: la marcada como correcta es la que imprime CPython.
+    // Con hueco, `verify:python` ejecuta el programa con cada opción.
+    if (!lineas.some((l) => l.includes('___')))
+      expect(opciones.filter((o) => o.texto === esperado)).toEqual(opciones.filter((o) => o.correcta));
+  });
 });

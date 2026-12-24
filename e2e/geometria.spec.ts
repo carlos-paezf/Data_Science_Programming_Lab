@@ -1,10 +1,10 @@
 // Bloque E: caso real de cruce, matriz de tamaños con fuente normal y ancha, y lo visible sin desplazarse.
 import type { Page } from '@playwright/test';
-import { abrir, boton, ejecutar, expect, lineaActiva, opciones, region, reposar, revelar, ruta, sinPausa, tamano, test } from './apoyo';
+import { abrir, abrirDetalles, abrirOpciones, boton, cerrar, ejecutar, expect, lineaActiva, opciones, panel, paso, region, reposar, revelar, ruta, sinPausa, tamano, test } from './apoyo';
 import { auditar } from './auditoria';
 import { evaluacion, OPCIONES_REF1 } from './contrato';
 
-const VENTANAS = [[1280, 720], [1363, 936], [1366, 768], [1920, 1080], [390, 844], [320, 640]] as const;
+const VENTANAS = [[1280, 720], [1363, 936], [1366, 768], [1920, 1080], [844, 390], [390, 844], [320, 640]] as const;
 const TAMANOS = ['85', '100', '115', '140'];
 const ANCHA = 'body, body button, body select, body input { font-family: Verdana, "DejaVu Sans", sans-serif !important }';
 
@@ -18,7 +18,7 @@ for (const variante of ['copia', 'alias'] as const) {
       if (orden !== 'texto después') await tamano(page, '140');
       if (orden === 'ventana antes') await page.setViewportSize(final);
       await revelar(page);
-      for (let i = 0; i < 3 && (await lineaActiva(page))[0] !== 'L3'; i += 1) await boton(page, 'Comprobar paso a paso').click();
+      for (let i = 0; i < 3 && (await lineaActiva(page))[0] !== 'L3'; i += 1) await ejecutar(page).click();
       if (orden === 'texto después') await tamano(page, '140');
       if (orden === 'ventana después') await page.setViewportSize(final);
       await reposar(page);
@@ -52,16 +52,35 @@ async function estados(page: Page, t: string, ancha: boolean) {
   await comprobar('pausa');
   await avanzar(1);
   await comprobar('escritura');
+  // Donde la segunda opción no se ve entera sobre la barra, la principal lleva a las opciones.
+  const exigirIr = async (momento: string) => {
+    await reposar(page);
+    const seVe = await page.locator('.panel-fase .opcion').nth(1).evaluate(
+      (e) => e.getBoundingClientRect().bottom <= document.querySelector('.caso .barra')!.getBoundingClientRect().top + 1,
+    );
+    if (!seVe) await expect.soft(page.locator('.barra .principal'), `${momento}: la segunda opción no se ve`).toHaveText('Ir a las opciones');
+  };
   await ir(ruta('indices', 'vacia', 'exploracion'));
-  await avanzar(3);
+  await avanzar(2);
+  await comprobar('pregunta');
+  await exigirIr('pregunta');
+  await revelar(page);
+  await avanzar(1);
+  await expect(paso(page), 'se llega al fallo').toHaveValue('3');
+  await expect(region(page, 'Explicación')).toContainText('El programa se detuvo');
   await comprobar('fallo');
   await ir(ruta('tipos', 'invalido'));
   await avanzar(2);
   await comprobar('conversión fallida');
   await ir(evaluacion('referencias', '02'));
-  await comprobar('bloqueada');
+  await avanzar(2);
+  await comprobar('pendiente');
+  await exigirIr('pendiente');
   await revelar(page);
-  await comprobar('revelada');
+  await comprobar('respuesta');
+  await avanzar(2);
+  await expect(paso(page)).toHaveValue('4');
+  await comprobar('cierre');
   // Lo que puede pasar por detrás de la parte fija tiene que quedar libre al recibir el foco.
   const tapados = await page.locator('footer button:visible, footer input:visible').evaluateAll((els) =>
     (els as HTMLElement[]).filter((e) => {
@@ -90,61 +109,18 @@ for (const ancha of [false, true]) {
   });
 }
 
-/** Dentro de la ventana y sin nada encima. */
-async function aLaVista(selector: ReturnType<Page['locator']>, nombre: string) {
-  await expect(selector.first(), nombre).toBeVisible();
-  const ok = await selector.first().evaluate((e) => {
-    const r = e.getBoundingClientRect();
-    const encima = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { dentro: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1, libre: Boolean(encima && (e === encima || e.contains(encima) || encima.contains(e))) };
-  });
-  expect.soft(ok, nombre).toEqual({ dentro: true, libre: true });
-}
-
-for (const [capitulo, variante, pausa, consigna, pregunta, clave] of [
-  ['tipos', 'texto', 1, /asterisco cuando unidades/, /aplicar \* 3/, '[data-nombre="resultado"]'],
-  ['tipos', 'invalido', 1, /aplicar int\(\) a "7x"/, /aplicar int\(\) antes/, '[data-nombre="unidades"]'],
-  ['indices', 'ultimo', 2, /consultar paradas\[-1\]/, /qué celda leerá/, '[data-celda="2"]'],
-  ['indices', 'fuera', 2, /consultar paradas\[3\]/, /qué celda leerá/, '[data-celda="fantasma"]'],
-  ['referencias', 'alias', 2, /prueba recibe cupos\./, /cambiará cupos/, '[data-celda="1"]'],
-  ['referencias', 'copia', 2, /cupos\.copy\(\)/, /cambiará cupos/, '[data-lista="B"] [data-celda="1"]'],
-] as const) {
-  test(`390×844 al 100 %: consigna, línea, dato y acción juntos (${capitulo}/${variante})`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await abrir(page, ruta(capitulo, variante));
-    const diagrama = region(page, 'Diagrama');
-    await aLaVista(page.getByText(consigna), 'consigna al abrir');
-    await aLaVista(page.locator('[data-linea="L1"]'), 'línea 1');
-    await aLaVista(page.getByText('Datos de entrada'), 'datos de entrada');
-    await aLaVista(ejecutar(page), 'acción');
-    // Con teclado: ningún clic de Playwright desplaza la página por nosotros.
-    for (let i = 0; i < pausa; i += 1) await page.keyboard.press('ArrowRight');
-    await reposar(page);
-    await aLaVista(page.getByText(pregunta), 'pregunta en p*');
-    await aLaVista(page.locator(`[data-linea="L${pausa}"]`), 'línea en p*');
-    await aLaVista(diagrama.locator('[data-nombre]'), 'dato en p*');
-    await aLaVista(ejecutar(page), 'acción en p*');
-    await page.keyboard.press('ArrowRight');
-    await reposar(page);
-    await aLaVista(page.locator(`[data-linea="L${pausa + 1}"]`), 'línea clave');
-    await aLaVista(diagrama.locator(clave), 'dato tras la línea clave');
-    await aLaVista(ejecutar(page), 'acción tras la línea clave');
-  });
-}
-
 test.describe('fuente ancha: alto de la revelada en L3 y comparación en móvil', () => {
   test.use({ bypassCSP: true });
   const ensanchar = (page: Page) => page.addStyleTag({ content: ANCHA });
 
   for (const [variante, v] of [['alias-fuera', '01'], ['copia', '02'], ['alias', '03'], ['copia-fuera', '04']] as const) {
-    test(`1280×720 revelada en L3 sin desplazamiento vertical (${variante})`, async ({ page }) => {
+    test(`1280×720 respuesta en L3 sin solapes (${variante})`, async ({ page }) => {
       await abrir(page, evaluacion('referencias', v));
       await ensanchar(page);
       await revelar(page);
-      await boton(page, 'Comprobar paso a paso').click();
+      await ejecutar(page).click();
       await reposar(page);
       expect(await lineaActiva(page)).toEqual(['L3']);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'píxeles de más').toBeLessThanOrEqual(0);
       expect(await auditar(page)).toEqual([]);
     });
   }
@@ -162,21 +138,59 @@ test.describe('fuente ancha: alto de la revelada en L3 y comparación en móvil'
         for (const nombre of ['L3', 'L2']) {
           await reposar(page);
           expect.soft(await auditar(page), nombre).toEqual([]);
-          if (nombre === 'L3') await boton(page, 'Volver a L2').click();
+          if (nombre === 'L3') await boton(page, 'Volver a la línea 2').click();
         }
       });
     }
   }
 });
 
-test('1280×720 al 100 %: la escena cabe sin desplazarse en pausa y en el último paso', async ({ page }) => {
-  for (const [c, v] of [['tipos', 'entero'], ['indices', 'ultimo'], ['referencias', 'copia']] as const) {
-    await page.goto('about:blank');
-    await abrir(page, ruta(c, v));
-    await sinPausa(page);
-    for (let i = 0; i < 5; i += 1) {
-      expect.soft(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${c} línea ${i}`).toBeLessThanOrEqual(0);
-      await page.keyboard.press('ArrowRight');
-    }
-  }
-});
+// Objetivos táctiles: botones, selectores, summary y opciones miden al menos 44×44 px.
+async function pequenos(page: Page) {
+  await reposar(page);
+  return page.evaluate(() => {
+    const raiz = document.querySelector('dialog:modal') ?? document.body;
+    return [...raiz.querySelectorAll<HTMLElement>('button, select, summary, label:has(input)')].flatMap((e) => {
+      const r = e.getBoundingClientRect();
+      if (!e.checkVisibility({ visibilityProperty: true }) || e.closest('.sr-only') || r.width <= 1) return [];
+      if (r.width >= 43.9 && r.height >= 43.9) return [];
+      const nombre = (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
+      return [`${e.tagName.toLowerCase()} «${nombre}» ${Math.round(r.width)}×${Math.round(r.height)}`];
+    });
+  });
+}
+
+for (const [ancho, alto] of [[390, 844], [320, 640], [844, 390]] as const) {
+  test.describe(`táctil ${ancho}×${alto}`, () => {
+    test.use({ viewport: { width: ancho, height: alto }, hasTouch: true, isMobile: true });
+    test('botones, selectores, summary y opciones miden al menos 44 px', async ({ page }) => {
+      const medir = async (momento: string) => expect.soft(await pequenos(page), momento).toEqual([]);
+      const flechas = async (n: number) => {
+        for (let i = 0; i < n; i += 1) await page.keyboard.press('ArrowRight');
+      };
+      await abrir(page, ruta('referencias', 'alias', 'exploracion'));
+      await medir('inicio');
+      const terminos = boton(page, '¿Qué significa?');
+      if (await terminos.isVisible()) await terminos.click();
+      await medir('términos desplegados');
+      await flechas(2);
+      await medir('pregunta');
+      await boton(page, 'Pedir una pista').click();
+      await medir('pista');
+      await revelar(page);
+      await page.locator('.panel-fase summary').click();
+      await medir('respuesta');
+      await flechas(2);
+      await page.locator('.reto summary').click();
+      await abrirDetalles(page);
+      await medir('cierre, reto y detalles');
+      for (const nombre of ['Opciones', 'Ayuda']) {
+        if (nombre === 'Opciones') await abrirOpciones(page);
+        else await boton(page, nombre).click();
+        await expect(panel(page)).toHaveCount(1);
+        await medir(nombre);
+        await cerrar(page);
+      }
+    });
+  });
+}

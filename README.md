@@ -1,13 +1,13 @@
 # Data Science Programming Lab
 
-Aplicación web estática para enseñar, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
+Aplicación web estática para estudiar sin docente, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
 Incluye tres capítulos (tipos de datos, índices de una lista, referencias y copias) con once variantes.
 El navegador no ejecuta Python: muestra una simulación escrita en TypeScript que en desarrollo se contrasta con CPython.
 
 En uso no necesita cuenta, servidor propio ni servicios externos.
 
 Aplicación publicada: <https://carlos-paezf.github.io/Data_Science_Programming_Lab/>. Allí está lo del último push a `main` que
-superó el flujo de publicación. Este README describe DSP-1.1, que no llega a esa dirección hasta que se haga ese push.
+superó el flujo de publicación. Este README describe DSP-1.2, que no llega a esa dirección hasta que se haga ese push.
 
 ## Requisitos
 
@@ -129,36 +129,36 @@ No abras `dist/index.html` con doble clic (`file://`): el navegador no carga as�
 |---|---|
 | `#/` | Índice |
 | `#/caso/referencias?modo=presentacion&v=02` | Un capítulo, un modo y una versión |
-| `#/caso/referencias?modo=evaluacion&v=02` | La evaluación de la versión 02 |
-| `#/caso/indices?modo=evaluacion` | La evaluación de la variante predeterminada |
+| `#/caso/referencias?modo=evaluacion&v=02` | La autoevaluación de la versión 02 |
+| `#/caso/indices?modo=evaluacion` | La autoevaluación de la variante predeterminada |
 
 - Capítulos y variantes: `tipos` (`texto`, `entero`, `invalido`), `indices` (`ultimo`, `primero`, `fuera`, `vacia`),
   `referencias` (`alias`, `copia`, `alias-fuera`, `copia-fuera`).
-- Modos: `presentacion` (predeterminado), `exploracion`, `evaluacion`.
+- Vistas (`modo`): `exploracion` (Estudiar, predeterminada), `presentacion`, `evaluacion` (Autoevaluación).
 - `v` es la versión (`01` a `04`; `2` no equivale a `02`). La barra y «Copiar enlace» la usan en los tres modos.
   La correspondencia con las variantes está en la guía docente.
 - Los enlaces antiguos con `?variante=…` siguen sirviendo en cualquier modo y la barra pasa a mostrar `v`. No se combina
   con `v`. Sin versión se abre la predeterminada.
 - Los parámetros de seguimiento `utm_*`, `fbclid` y `gclid` se ignoran y desaparecen de la barra.
-- Un parámetro desconocido, o un valor no válido o repetido, muestra una explicación y la vuelta al índice. Si hay una predicción bloqueada en ese
-  capítulo, se mantiene.
-- Con una predicción bloqueada, pedir otra versión en la misma pestaña ofrece abrirla en una pestaña nueva.
+- Un parámetro desconocido, o un valor no válido o repetido, muestra una explicación y la vuelta al índice.
+- La dirección pedida siempre gana sobre lo guardado en la pestaña.
 
-## Uso en clase
+## Cómo se estudia un caso
 
-Véase [la guía docente](docs/guia-docente.md).
+1. Lee la pregunta y ejecuta las primeras líneas.
+2. Elige una predicción. Hay pistas, y «Ver explicación» si no sabes por dónde empezar.
+3. Comprueba y lee por qué. Puedes volver a intentarlo.
+4. Ejecuta lo que falta, lee la idea clave y aplica el reto.
+5. Prueba la variante siguiente o elige otro caso.
 
-| Control | Función |
-|---|---|
-| «Ejecutar línea N» | Acción principal: ejecuta la próxima línea |
-| «Reiniciar», «Retroceder», «Reproducir», deslizador | Recorrer el programa |
-| «Modo», «Iniciar evaluación», «Salir de la evaluación» | Presentación, Exploración y evaluación |
-| «Guía de repaso», «Ayuda docente», «Tamaño de texto», «Copiar enlace» | Herramientas |
-| «Opciones» | Velocidad, pausa en la predicción, pantalla completa, atajos y «Acerca del simulador» |
-| «Comparar con copy()» / «Comparar con asignación» | Las dos ejecuciones lado a lado, en las variantes de índice 1 |
+El botón destacado de la barra indica siempre el paso siguiente. Para clase y autoevaluación, véase [la guía docente](docs/guia-docente.md).
 
 Teclado: `Espacio` reproduce o pausa, `←` y `→` retroceden y avanzan, `R` reinicia, `F` alterna la pantalla completa y
-`Esc` cierra. Mantener una tecla o hacer doble clic no cruza la pausa de predicción. Los atajos no actúan mientras el foco está en un selector, el deslizador o una casilla.
+`Esc` cierra. Los atajos no actúan mientras el foco está en un selector, el deslizador o una casilla.
+
+## Añadir un caso
+
+Un caso son datos: no lleva estilos ni componentes propios. Véanse [la guía para crear un caso](docs/guia-caso.md) y [el sistema de diseño](DESIGN.md).
 
 ## Tamaño admitido y límites
 
@@ -166,9 +166,8 @@ Teclado: `Espacio` reproduce o pausa, `←` y `→` retroceden y avanzan, `R` re
   dos listas (A y B) y 11 variantes. No se puede escribir ni ejecutar código propio.
 - El diseño, el motor y la interfaz no están pensados ni probados para listas o programas mayores.
 - La equivalencia con Python vale para los once programas incluidos, no para Python en general.
-- La evaluación formativa es un recurso didáctico, no un examen seguro: no autentica, no califica y las respuestas están
-  en el JavaScript descargado. El bloqueo se guarda en `sessionStorage`: dura lo que la pestaña y no pasa a una pestaña nueva abierta
-  desde el enlace. Si el navegador no permite guardar, se mantiene mientras no se recargue la página.
+- La autoevaluación es un recurso para aprender, no un examen: no autentica ni califica, y las respuestas están en el JavaScript
+  descargado. El avance de cada capítulo se guarda en `sessionStorage` y dura lo que la pestaña.
 - Si no se puede descargar la vista de un caso, la aplicación ofrece «Reintentar» y «Recargar la página».
 - No se guardan datos personales.
 - Proyección pensada para 1280×720 o más.
@@ -182,8 +181,8 @@ Teclado: `Espacio` reproduce o pausa, `←` y `→` retroceden y avanzan, `R` re
 | `src/content/` | Capítulos, variantes, versiones, predicciones y glosario |
 | `src/ui/` | Vistas y estilos; `Comparador.tsx` y el ritmo de reproducción (`ritmo.ts`) |
 | `src/app/` | Rutas, navegación, almacenamiento y composición |
-| `tests/`, `e2e/`, `tools/` | Pruebas (`e2e/criticos.spec.ts` para publicar), referencia en Python e inventario |
-| `docs/` | Guía docente, diseño y registro |
+| `tests/`, `e2e/`, `tools/` | Pruebas (las marcadas `@critico` se exigen para publicar), referencia en Python e inventario |
+| `docs/` | Guías docente y de casos, diseño y registro |
 | `.github/workflows/` | Flujo de publicación |
 
 `node tools/inventario.mjs [archivo]` lista los archivos del producto con su SHA-256 y una huella global, para

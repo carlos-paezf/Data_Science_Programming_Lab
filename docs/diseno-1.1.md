@@ -3,6 +3,8 @@
 Cambios sobre `docs/diseno.md`, que sigue vigente en lo que aquí no se sustituye. Referencia de partida: `7effb3a`.
 Sin repetir el motor: la semántica de las 11 variantes, sus trazas y sus salidas no cambian.
 
+> Vigencia: `diseno-1.2.md` sustituye lo que indican sus filas T1 a T10. Este documento se conserva como contrato de DSP-1.1.
+
 ## 1. Requisitos sustituidos
 
 | N.º | Antes (`diseno.md`) | Ahora | Motivo |

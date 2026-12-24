@@ -48,7 +48,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       const texto = formatear({ tipo: 'str', valor: d.texto }, 'repr');
       if (fallo)
         return {
-          ocurrio: `${fallo.clase} en ${i.id}: int() no pudo convertir ${texto}.`,
+          ocurrio: `${fallo.clase} en la línea ${i.id.slice(1)}: int() no pudo convertir ${texto}.`,
           porque: 'int() exige que todo el texto represente un entero.',
           cambio: `${sinCambio} No se creó ${(i as { destino: string }).destino}.`,
         };
@@ -62,7 +62,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       const lectura = i as Extract<Instruccion, { op: 'leer-indice' }>;
       if (d.posicion === null)
         return {
-          ocurrio: `${fallo!.clase} en ${i.id}: no existe el índice ${d.indice}.`,
+          ocurrio: `${fallo!.clase} en la línea ${i.id.slice(1)}: no existe el índice ${d.indice}.`,
           porque: rango(d.longitud, lectura.indice),
           cambio: `${sinCambio} No se creó ${lectura.destino}.`,
         };
@@ -90,7 +90,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       const escritura = i as Extract<Instruccion, { op: 'escribir-indice' }>;
       if (d.posicion === null)
         return {
-          ocurrio: `${fallo!.clase} en ${i.id}: no existe el índice ${d.indice}.`,
+          ocurrio: `${fallo!.clase} en la línea ${i.id.slice(1)}: no existe el índice ${d.indice}.`,
           porque: `${rango(d.longitud)} Asignar por índice no añade elementos.`,
           cambio: `${sinCambio} La lista ${d.lista} sigue igual.`,
         };
@@ -145,14 +145,14 @@ function frase(i: Instruccion, d: Detalle, despues: Estado): string {
         return `int() convierte ${texto} en ${d.entero} antes de multiplicar, así que ${destino} recibe ${d.resultado}.`;
       const tramo = d.texto.slice(d.invalido.desde, d.invalido.hasta);
       const causa = tramo.trim() ? `no admite «${tramo}» en ${texto}` : `no halla un número en ${texto}`;
-      return `int() ${causa}, así que ${i.id} se detiene y no se crea ${destino}.`;
+      return `int() ${causa}, así que la línea ${i.id.slice(1)} se detiene y no se crea ${destino}.`;
     }
     case 'leer-indice': {
       const { destino } = i as Extract<Instruccion, { op: 'leer-indice' }>;
       if (d.posicion === null)
         return d.longitud === 0
           ? `La lista está vacía: el índice ${d.indice} no existe y no se crea ${destino}.`
-          : `El índice ${d.indice} no existe en ${d.longitud} elementos, así que no se crea ${destino}.`;
+          : `Una lista de ${d.longitud} elementos no tiene índice ${d.indice}, así que no se crea ${destino}.`;
       const efecto = `${destino} recibe ${valorDe(despues, destino)}`;
       return d.indice < 0
         ? `El índice ${d.indice} cuenta desde el final: ${efecto}, de la posición ${d.posicion}.`
@@ -164,7 +164,7 @@ function frase(i: Instruccion, d: Detalle, despues: Estado): string {
       return `copy() crea la lista ${d.a}, así que ${d.destino} y ${d.origen} apuntan a listas distintas.`;
     case 'escribir-indice': {
       if (d.posicion === null)
-        return `El índice ${d.indice} no existe en la lista ${d.lista}, así que ${i.id} se detiene sin cambiarla.`;
+        return `El índice ${d.indice} no existe en la lista ${d.lista}, así que la línea ${i.id.slice(1)} se detiene sin cambiarla.`;
       const cambio = `pasa de ${formatear(d.antes!, 'repr')} a ${formatear(d.despues, 'repr')}`;
       const nombres = nombresDe(despues, d.lista);
       if (nombres.length > 1)
@@ -203,7 +203,7 @@ export function narrar(
   siguiente: Instruccion | undefined,
 ): Narracion {
   const fin = despues.excepcion
-    ? `El programa se detuvo en ${i.id}. No se ejecutan más líneas.`
+    ? `El programa se detuvo en la línea ${i.id.slice(1)}. No se ejecutan más líneas.`
     : 'El programa terminó.';
   return {
     ...actual(i, d, antes, despues),

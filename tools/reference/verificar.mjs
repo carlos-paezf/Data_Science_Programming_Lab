@@ -2,6 +2,7 @@
 //   1. Referencia: referencia.py, ejecutada con CPython.
 //   2. Matriz esperada: tests/fixtures/matriz-dsp1.json.
 //   3. Motor: src/domain/ y src/content/, cargados con la API SSR de Vite (sin abrir puertos).
+// Ademas, cada reto de transferencia del contenido se ejecuta con CPython (transferencia.py).
 // Codigo de salida 0 solo si las tres coinciden. 1: diferencias o falta una fuente. 2: sin Python 3.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { isDeepStrictEqual, inspect } from 'node:util';
 
 const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const referenciaPy = fileURLToPath(new URL('./referencia.py', import.meta.url));
+const transferenciaPy = fileURLToPath(new URL('./transferencia.py', import.meta.url));
 const rutaMatriz = join(raiz, 'tests', 'fixtures', 'matriz-dsp1.json');
 
 // ---------- Registro de comprobaciones ----------
@@ -163,6 +165,35 @@ function comprobarMatriz(ref) {
   return matriz;
 }
 
+// Lo que imprime CPython debe ser `esperado`; en los programas con hueco, solo la opcion correcta lo logra.
+function comprobarTransferencias(capitulos) {
+  const retos = capitulos.flatMap((c) => c.variantes.map((v) => ({ caso: `${c.id}/${v.id}`, ...v.transferencia })));
+  const ejecuciones = retos.flatMap((t) => {
+    const programa = t.codigo.join('\n');
+    if (!programa.includes('___')) return [{ reto: t, correcta: true, programa }];
+    return t.opciones.map((o) => ({ reto: t, correcta: o.correcta, programa: programa.replace('___', () => o.texto) }));
+  });
+  const r = spawnSync(python.orden, [...python.previos, '-I', '-B', transferenciaPy], {
+    input: JSON.stringify(ejecuciones.map((e) => e.programa)),
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  if (r.error || r.status !== 0) {
+    fallo('transferencia', '(python)', `transferencia.py fallo: ${r.error?.message ?? r.stderr}`);
+    return;
+  }
+  JSON.parse(r.stdout).forEach(({ salida, excepcion }, n) => {
+    const { reto, correcta, programa } = ejecuciones[n];
+    if (!reto.codigo.join('\n').includes('___')) {
+      // Sin hueco cada opcion es una salida posible: la marcada tiene que ser la que imprime CPython.
+      const textos = (filtro) => reto.opciones.filter(filtro).map((o) => o.texto);
+      igual('transferencia', reto.caso, 'opcion marcada frente a la salida de CPython', textos((o) => o.correcta), textos((o) => o.texto === salida));
+    }
+    if (correcta) igual('transferencia', reto.caso, 'salida de CPython', { salida, excepcion }, { salida: reto.esperado, excepcion: null });
+    else igual('transferencia', reto.caso, `opcion erronea no logra esperado (${programa})`, excepcion === null && salida === reto.esperado, false);
+  });
+}
+
 async function cargarCarpeta(servidor, carpeta) {
   const directorio = join(raiz, 'src', carpeta);
   const archivos = existsSync(directorio)
@@ -200,6 +231,7 @@ async function comprobarMotor(ref, matriz) {
     if (faltan.length) throw new Error(`faltan exportaciones: ${faltan.map(([n]) => n).join(', ')}`);
 
     const { capitulos } = contenido;
+    comprobarTransferencias(capitulos);
     compararConjunto(
       'motor',
       capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`)),

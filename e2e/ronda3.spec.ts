@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de la ronda 3 (docs/hallazgos.md), con su variante vecina.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, combo, expect, panel, paso, ruta, test, tamano, desplegar, PANELES } from './apoyo';
+import { abrir, boton, copiarEnlace, expect, panel, paso, ruta, test, tamano, PANELES } from './apoyo';
 
 /** Columnas (celdas o etiqueta `i`) sobre las que cae la punta de la flecha de `paradas`. */
 const puntaSobre = (page: Page) =>
@@ -44,38 +44,20 @@ const sinPortapapelesNiPantalla = (page: Page) =>
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('no'));
   });
 
-// R2c-2: el aviso de pantalla completa se ve aunque la alternativa del enlace esté abierta.
+// R2c-2: el aviso de pantalla completa se ve aunque el campo manual esté abierto en el mismo diálogo.
 for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
-  for (const [modoCaso, gesto] of [['presentacion', 'botón'], ['evaluacion', 'botón'], ['presentacion', 'tecla F']] as const) {
-    test(`R2c-2 aviso visible con el enlace manual abierto (${ancho}px, ${modoCaso}, ${gesto})`, async ({ page }) => {
+  for (const modoCaso of ['presentacion', 'evaluacion'] as const) {
+    test(`R2c-2 aviso visible con el campo manual abierto (${ancho}px, ${modoCaso})`, async ({ page }) => {
       await sinPortapapelesNiPantalla(page);
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('tipos', 'texto', modoCaso));
-      await desplegar(page);
-      await boton(page, 'Copiar enlace').click();
-      await expect(page.getByRole('textbox')).toBeVisible();
-      if (gesto === 'botón') {
-        await desplegar(page);
-        await boton(page, 'Opciones').click();
-        await boton(page, 'Pantalla completa').click();
-        // Precisión del contrato: el aviso se muestra dentro de «Opciones».
-        await expect(panel(page)).toContainText('La pantalla completa no está disponible');
-      }
-      else {
-        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-        await page.keyboard.press('f');
-      }
-      const avisos = page.getByText(/La pantalla completa no está disponible/);
-      await expect(avisos.first()).toBeAttached();
-      // El texto solo accesible mide 1×1: se exige una copia a la vista.
-      const visibles = await avisos.evaluateAll((els) =>
-        els.filter((e) => {
-          const r = e.getBoundingClientRect();
-          const enPantalla = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-          return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && r.width > 1 && r.height > 1 && enPantalla;
-        }).length,
-      );
-      expect(visibles, 'avisos a la vista').toBeGreaterThan(0);
+      await copiarEnlace(page);
+      await expect(panel(page).getByRole('textbox')).toBeVisible();
+      await boton(page, 'Pantalla completa').click();
+      const aviso = panel(page).getByText(/La pantalla completa no está disponible/).filter({ visible: true }).first();
+      await aviso.scrollIntoViewIfNeeded();
+      await expect(aviso).toBeInViewport();
+      await expect(aviso).toContainText('F11');
     });
   }
 }
@@ -92,7 +74,7 @@ async function dosCapitulos(page: Page) {
   await page.goto('./');
   await page.getByRole('link', { name: capitulos[0]!.titulo }).click();
   await expect(paso(page)).toBeVisible();
-  await combo(page, 'Capítulo').selectOption('referencias');
+  await page.evaluate(() => (location.hash = '#/caso/referencias'));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(capitulos[2]!.titulo);
 }
 
@@ -107,29 +89,35 @@ async function comprobarTrasAtras(page: Page, titulo: string | null) {
   expect(await focoUtil(page), 'el recorrido con Tab continúa').toEqual(UTIL);
 }
 
-// R2c-3 / R3c-1: Atrás con un panel o la alternativa del enlace abiertos deja un foco útil.
+// R2c-3 / R3c-1: Atrás con un diálogo (o el campo manual) abierto deja un foco útil.
 for (const nombre of PANELES) {
   test(`R2c-3 Atrás a otro capítulo con «${nombre}» abierto`, async ({ page }) => {
     await dosCapitulos(page);
+    // «Ayuda docente» solo existe en Presentación.
+    await page.evaluate(() => (location.hash = '#/caso/referencias?modo=presentacion'));
+    await page.evaluate(() => history.back());
+    await page.evaluate(() => history.forward());
     await boton(page, nombre).click();
     await expect(panel(page)).toBeVisible();
-    await comprobarTrasAtras(page, capitulos[0]!.titulo);
+    await page.goBack();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    expect(await focoUtil(page)).toEqual(UTIL);
   });
 }
 
-test('R2c-3 Atrás al índice con un panel abierto', async ({ page }) => {
+test('R2c-3 Atrás al índice con un diálogo abierto', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('link', { name: capitulos[0]!.titulo }).click();
-  await boton(page, 'Guía de repaso').click();
+  await boton(page, 'Ayuda').click();
   await expect(panel(page)).toBeVisible();
   await comprobarTrasAtras(page, null);
 });
 
-test('R3c-1 Atrás a otro capítulo con el enlace manual abierto', async ({ page }) => {
+test('R3c-1 Atrás a otro capítulo con el campo manual abierto', async ({ page }) => {
   await sinPortapapelesNiPantalla(page);
   await dosCapitulos(page);
-  await boton(page, 'Copiar enlace').click();
-  await expect(page.getByRole('textbox')).toBeFocused();
+  await copiarEnlace(page);
+  await expect(page.getByRole('textbox')).toBeVisible();
   await comprobarTrasAtras(page, capitulos[0]!.titulo);
   await expect(page.getByRole('textbox')).toHaveCount(0);
 });

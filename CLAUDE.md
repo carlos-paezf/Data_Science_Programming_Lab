@@ -1,0 +1,26 @@
+# Data Science Programming Lab
+
+Web estática (React, TypeScript, Vite) para estudiar sin docente cómo cambia un dato al ejecutar un programa corto en Python.
+El navegador no ejecuta Python: lo simula un motor determinista (`src/domain/`) que se contrasta con CPython.
+
+## Antes de tocar la interfaz
+
+Antes de crear o modificar una interacción, lee [DESIGN.md](DESIGN.md). Reutiliza los componentes y los estados de estudio existentes.
+Verifica que una persona sin docente pueda comprender la consigna, actuar, recibir una explicación, reintentar y salir.
+Comprueba el cambio en móvil y escritorio con texto ampliado. Si necesitas un patrón nuevo, documenta el motivo y añade una prueba reutilizable.
+
+Para añadir un caso, sigue [docs/guia-caso.md](docs/guia-caso.md): solo datos, sin CSS ni ramas por capítulo.
+
+## Verificar
+
+```sh
+npm run typecheck
+npm test
+npm run verify:python                    # necesita Python 3
+npm run build
+npm run e2e                              # compila y ejecuta todos los recorridos
+npx playwright test --grep @critico      # lo que exige la publicación; requiere build previo
+```
+
+Un push a `main` publica el sitio si el flujo `.github/workflows/pages.yml` pasa.
+No subas una tolerancia ni retires una prueba sin sustituir la garantía que daba.

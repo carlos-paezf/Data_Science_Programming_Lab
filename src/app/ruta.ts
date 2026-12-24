@@ -79,7 +79,7 @@ export function analizarRuta(hash: string): Ruta {
   const porVersion = capitulo.variantes.find((v) => v.version === version);
   if (version !== undefined && !porVersion) return error('El parámetro «v» no es válido para este capítulo.');
   const varianteId = porVersion?.id ?? variantes[0] ?? capitulo.variantePredeterminada;
-  const modo = modos[0] ?? 'presentacion';
+  const modo = modos[0] ?? 'exploracion';
   if (!capitulo.variantes.some((v) => v.id === varianteId)) {
     return error('El parámetro «variante» no es válido para este capítulo.');
   }

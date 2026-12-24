@@ -2,16 +2,24 @@ import { buscar, buscarCapitulo } from '../content/buscar';
 import { generarTraza, puntoPrediccion } from './traza';
 import type { ModoId } from './tipos';
 
-export interface Sesion {
-  readonly capituloId: string;
+/** `vista`: se abrió la explicación sin responder, o ya se vio el resultado. */
+export type Resolucion = 'pendiente' | 'comprobada' | 'vista';
+
+/** Estado de estudio de una variante: lo que se guarda y se restaura. */
+export interface Origen {
   readonly varianteId: string;
-  readonly modo: ModoId;
   readonly cursor: number;
+  readonly resolucion: Resolucion;
+  readonly opcionElegida: string | null;
+  readonly pistas: number; // cuántas pistas se han pedido
+}
+export interface Sesion extends Origen {
+  readonly capituloId: string;
+  readonly modo: ModoId;
   readonly reproduciendo: boolean;
   readonly velocidad: 0.5 | 1 | 2;
-  readonly pausarEnPrediccion: boolean; // por defecto true
-  readonly evaluacion: 'bloqueada' | 'revelada' | null; // null fuera de evaluación
-  readonly opcionElegida: string | null;
+  readonly pausarEnPrediccion: boolean; // por defecto true; solo cuenta en Presentación
+  readonly origen: Origen | null; // solo en evaluación
 }
 export type AccionSesion =
   | { tipo: 'reproducir' }
@@ -26,13 +34,18 @@ export type AccionSesion =
   | { tipo: 'modo'; id: ModoId }
   | { tipo: 'pausar-en-prediccion'; valor: boolean }
   | { tipo: 'elegir'; opcion: string }
-  | { tipo: 'revelar' }
-  | { tipo: 'nueva-prediccion' };
+  | { tipo: 'comprobar' }
+  | { tipo: 'ver-explicacion' }
+  | { tipo: 'reintentar' }
+  | { tipo: 'pedir-pista' }
+  | { tipo: 'volver-a-estudiar' };
 
 const total = (s: Sesion): number => generarTraza(s.capituloId, s.varianteId).pasos.length;
 const prediccionEn = (s: Sesion): number => puntoPrediccion(s.capituloId, s.varianteId);
-const esOpcion = (s: Sesion, id: string): boolean =>
-  buscar(s.capituloId, s.varianteId).variante.prediccion.opciones.some((o) => o.id === id);
+const prediccionDe = (s: Sesion) => buscar(s.capituloId, s.varianteId).variante.prediccion;
+/** Estudiar y autoevaluación detienen el avance en la predicción; Presentación no. */
+const hayCompuerta = (s: Sesion): boolean => s.modo !== 'presentacion';
+const porResolver = (s: Sesion): boolean => hayCompuerta(s) && s.resolucion === 'pendiente';
 
 /** Líneas del programa (no pasos de la traza: tras una excepción hay menos pasos que líneas). */
 export function lineasDe(s: Sesion): number {
@@ -48,55 +61,83 @@ export function comparacionDisponible(s: Sesion): boolean {
   );
 }
 
+/** El cursor nunca pasa de aquí. */
 export function limite(s: Sesion): number {
-  return s.evaluacion === 'bloqueada' ? prediccionEn(s) : total(s);
+  return porResolver(s) ? prediccionEn(s) : total(s);
 }
 
-const bloquear = (s: Sesion): Sesion => ({
-  ...s,
-  evaluacion: 'bloqueada',
-  cursor: prediccionEn(s),
-  reproduciendo: false,
-  opcionElegida: null,
-});
+/** Variante sin empezar: en evaluación, directamente en la predicción. */
+function alEmpezar(s: Sesion, varianteId: string): Sesion {
+  const nueva: Sesion = {
+    ...s,
+    varianteId,
+    cursor: 0,
+    reproduciendo: false,
+    resolucion: 'pendiente',
+    opcionElegida: null,
+    pistas: 0,
+  };
+  return s.modo === 'evaluacion' ? { ...nueva, cursor: prediccionEn(nueva) } : nueva;
+}
 
-export function crearSesion(i: {
-  capituloId: string;
-  varianteId?: string;
-  modo?: ModoId;
-  evaluacion?: 'bloqueada' | 'revelada';
-  opcionElegida?: string | null;
-}): Sesion {
+export function crearSesion(i: { capituloId: string; varianteId?: string; modo?: ModoId }): Sesion {
   const varianteId = i.varianteId ?? buscarCapitulo(i.capituloId).variantePredeterminada;
   buscar(i.capituloId, varianteId);
-  const s: Sesion = {
+  const base: Sesion = {
     capituloId: i.capituloId,
     varianteId,
-    modo: i.modo ?? 'presentacion',
+    modo: i.modo ?? 'exploracion',
     cursor: 0,
     reproduciendo: false,
     velocidad: 1,
     pausarEnPrediccion: true,
-    evaluacion: null,
+    resolucion: 'pendiente',
     opcionElegida: null,
+    pistas: 0,
+    origen: null,
   };
+  return alEmpezar(base, varianteId);
+}
+
+/** Si el cursor ya pasó de la predicción, el resultado se vio: deja de estar pendiente. */
+function normalizar<T extends Origen>(capituloId: string, o: T): T {
+  return o.resolucion === 'pendiente' && o.cursor > puntoPrediccion(capituloId, o.varianteId)
+    ? { ...o, resolucion: 'vista', opcionElegida: null }
+    : o;
+}
+
+function volverAEstudiar(s: Sesion): Sesion {
   if (s.modo !== 'evaluacion') return s;
-  return {
-    ...bloquear(s),
-    evaluacion: i.evaluacion ?? 'bloqueada',
-    opcionElegida: i.opcionElegida && esOpcion(s, i.opcionElegida) ? i.opcionElegida : null,
-  };
+  const estudio: Sesion = { ...s, modo: 'exploracion', reproduciendo: false, origen: null };
+  if (s.origen) return { ...estudio, ...s.origen };
+  return s.resolucion === 'pendiente' ? { ...estudio, cursor: prediccionEn(s), opcionElegida: null, pistas: 0 } : estudio;
+}
+
+function cambiarModo(s: Sesion, modo: ModoId): Sesion {
+  if (modo === s.modo) return s;
+  if (modo === 'evaluacion') {
+    const { varianteId, cursor, resolucion, opcionElegida, pistas } = s;
+    const origen = normalizar(s.capituloId, { varianteId, cursor, resolucion, opcionElegida, pistas });
+    return alEmpezar({ ...s, modo, origen }, s.varianteId);
+  }
+  if (s.modo === 'evaluacion' && modo === 'exploracion') return volverAEstudiar(s);
+  const nueva: Sesion = { ...s, modo, reproduciendo: false, origen: null };
+  return modo === 'exploracion' ? normalizar(s.capituloId, nueva) : nueva;
 }
 
 function mover(s: Sesion, cursor: number): Sesion {
   return cursor === s.cursor && !s.reproduciendo ? s : { ...s, cursor, reproduciendo: false };
 }
 
+/** Deja la predicción en el estado pedido, en el paso de la predicción. */
+function resolver(s: Sesion, resolucion: Resolucion, opcionElegida: string | null): Sesion {
+  return { ...s, resolucion, opcionElegida, cursor: prediccionEn(s), reproduciendo: false };
+}
+
 export function reducir(s: Sesion, a: AccionSesion): Sesion {
-  const bloqueada = s.evaluacion === 'bloqueada';
   switch (a.tipo) {
     case 'reproducir':
-      if (s.reproduciendo || (bloqueada && s.cursor >= limite(s))) return s;
+      if (s.reproduciendo || (porResolver(s) && s.cursor >= limite(s))) return s;
       return { ...s, cursor: s.cursor >= limite(s) ? 0 : s.cursor, reproduciendo: true };
     case 'pausar':
       return s.reproduciendo ? { ...s, reproduciendo: false } : s;
@@ -114,27 +155,31 @@ export function reducir(s: Sesion, a: AccionSesion): Sesion {
       if (!s.reproduciendo) return s;
       const fin = limite(s);
       const cursor = Math.min(s.cursor + 1, fin);
-      const pausa = s.evaluacion === null && s.pausarEnPrediccion && cursor === prediccionEn(s);
+      const pausa = !hayCompuerta(s) && s.pausarEnPrediccion && cursor === prediccionEn(s);
       return { ...s, cursor, reproduciendo: cursor < fin && !pausa };
     }
-    case 'variante': {
+    case 'variante':
       if (a.id === s.varianteId) return s;
       buscar(s.capituloId, a.id);
-      const nueva: Sesion = { ...s, varianteId: a.id, cursor: 0, reproduciendo: false, opcionElegida: null };
-      return s.modo === 'evaluacion' ? bloquear(nueva) : nueva;
-    }
+      return alEmpezar(s, a.id);
     case 'modo':
-      if (a.id === s.modo || bloqueada) return s;
-      if (a.id === 'evaluacion') return bloquear({ ...s, modo: a.id });
-      return { ...s, modo: a.id, reproduciendo: false, evaluacion: null, opcionElegida: null };
+      return cambiarModo(s, a.id);
     case 'pausar-en-prediccion':
       return a.valor === s.pausarEnPrediccion ? s : { ...s, pausarEnPrediccion: a.valor };
     case 'elegir':
-      if (!bloqueada || a.opcion === s.opcionElegida || !esOpcion(s, a.opcion)) return s;
-      return { ...s, opcionElegida: a.opcion };
-    case 'revelar':
-      return bloqueada ? { ...s, evaluacion: 'revelada', cursor: prediccionEn(s), reproduciendo: false } : s;
-    case 'nueva-prediccion':
-      return s.evaluacion === 'revelada' ? bloquear(s) : s;
+      if (!porResolver(s) || !prediccionDe(s).opciones.some((o) => o.id === a.opcion)) return s;
+      return a.opcion === s.opcionElegida && !s.reproduciendo
+        ? s
+        : { ...s, opcionElegida: a.opcion, reproduciendo: false };
+    case 'comprobar':
+      return porResolver(s) && s.opcionElegida !== null ? resolver(s, 'comprobada', s.opcionElegida) : s;
+    case 'ver-explicacion':
+      return porResolver(s) ? resolver(s, 'vista', null) : s;
+    case 'reintentar':
+      return hayCompuerta(s) && s.resolucion !== 'pendiente' ? { ...resolver(s, 'pendiente', null), pistas: 0 } : s;
+    case 'pedir-pista':
+      return porResolver(s) && s.pistas < prediccionDe(s).pistas.length ? { ...s, pistas: s.pistas + 1 } : s;
+    case 'volver-a-estudiar':
+      return volverAEstudiar(s);
   }
 }

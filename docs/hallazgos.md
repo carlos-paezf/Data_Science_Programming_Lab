@@ -166,3 +166,25 @@ Con fuente ancha (DejaVu, Verdana) la celda de referencias en Exploración a 128
 ## Ronda 6 · candidata 6 (`8f042a1847cf`)
 
 R1-11 y R3-15 resueltos. R1, R2 y R3 no encontraron nada nuevo. Abiertos: solo los límites aceptados de R3-12 y R3-13.
+
+# DSP-1.2
+
+Tres revisores (A: estudiante; B: composición y clics; C: motor y rutas) y las pruebas. Solo lo que cambió el producto o queda como límite.
+
+| Candidata | Origen | Severidad | Hallazgo | Decisión |
+|---|---|---|---|---|
+| 1 | B | alta | La acción principal cambiaba de ejercicio bajo el dedo | corregido (E1) |
+| 1 | B | media | «Ver qué cambió» sin efecto; opciones ocultas sin aviso | corregido (E2, E3) |
+| 1 | A | media | El índice, un enunciado y una opción delataban la respuesta; una explicación no correspondía a su opción | corregido (E5 y textos) |
+| 1 | A | media | Sin explicación de la línea ya ejecutada; foco perdido tras la última pista | corregido (E4) |
+| 1 | C | baja | Retos sin comprobar su opción correcta; guía de casos con pasos falsos | corregido, con prueba |
+| 1 | Linux | media | Quince fallos de composición con fuente ancha | corregido |
+| 2 | Dirección | media | El selector tapaba letras del título en teléfono | corregido, con prueba |
+| 3 | B | media | Tres clics en «Comprobar» ejecutaban la línea siguiente | causa repetida: regla única de pulsaciones seguidas |
+| 3 | A | baja | Un reto se delataba; el foco saltaba al diagrama | corregido |
+| 3 | C | baja | Una prueba del banco no revisaba `tipos.ts`; guía incompleta | corregido |
+| 4 | Linux | media | A 320×640 con DejaVu, la barra tapaba la primera línea en siete variantes | corregido, con prueba |
+| 4 | C | baja | Precisiones de `DESIGN.md` y de la guía | corregido |
+| 5 | B | — | Sin hallazgos nuevos | — |
+
+Límites aceptados: apartado «Límites» de `docs/informe-1.2.md`.

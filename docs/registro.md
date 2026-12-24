@@ -10,3 +10,9 @@
 - **Estado:** GO en local el 2026-12-23 (`docs/informe-1.1.md`). Candidata 6, huella `8f042a1847cf`, sobre `7effb3a`. Sin commit ni publicación.
 - **Contrato:** `docs/diseno-1.1.md`; donde difiere, prevalece sobre `docs/diseno.md`. **Pruebas:** `docs/pruebas-1.1.md`.
 - **Próxima acción:** commit y push solo si el docente lo pide; el push a `main` publica. Después, comprobar el flujo de GitHub y el sitio.
+
+## DSP-1.2
+
+- **Estado:** GO en local el 2026-12-23 (`docs/informe-1.2.md`). Candidata 5, huella `f7ee8e18f427`, sobre `d37c372`. Sin commit ni publicación.
+- **Contrato:** `docs/diseno-1.2.md` (prevalece §9). **Reglas de interfaz:** `DESIGN.md`. **Pruebas:** `docs/pruebas-1.2.md`. **Casos nuevos:** `docs/guia-caso.md`.
+- **Próxima acción:** commit y push solo si el docente lo pide; el push a `main` publica. Después, comprobar el flujo de GitHub y el sitio.

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { capitulos } from '../src/content';
 import { crearSesion, limite, reducir, type AccionSesion, type Sesion } from '../src/domain';
 import { casos } from './apoyo';
 
@@ -7,7 +6,8 @@ const aplicar = (s: Sesion, ...acciones: AccionSesion[]) => acciones.reduce(redu
 const repetir = (a: AccionSesion, n: number): AccionSesion[] => Array.from({ length: n }, () => a);
 
 describe.each(casos)('$nombre', ({ capitulo, variante, pasos, pausa }) => {
-  const base = crearSesion({ capituloId: capitulo, varianteId: variante });
+  // T1: el recorrido libre es el de Presentación; Estudiar se detiene en la predicción.
+  const base = crearSesion({ capituloId: capitulo, varianteId: variante, modo: 'presentacion' });
 
   it('saltar, avanzar, retroceder y reiniciar son equivalentes', () => {
     for (let p = 0; p <= pasos; p += 1) {
@@ -35,42 +35,16 @@ describe.each(casos)('$nombre', ({ capitulo, variante, pasos, pausa }) => {
     }
   });
 
-  it('bloqueada: ninguna secuencia de acciones supera p* ni abandona la evaluación', () => {
-    const variantes = capitulos.find((c) => c.id === capitulo)!.variantes.map((v) => v.id);
-    const acciones: AccionSesion[] = [
-      { tipo: 'reproducir' }, { tipo: 'pausar' }, { tipo: 'tic' }, { tipo: 'avanzar' }, { tipo: 'retroceder' }, { tipo: 'reiniciar' },
-      { tipo: 'saltar', paso: 99 }, { tipo: 'saltar', paso: pasos }, { tipo: 'velocidad', valor: 2 },
-      { tipo: 'modo', id: 'presentacion' }, { tipo: 'modo', id: 'exploracion' }, { tipo: 'modo', id: 'evaluacion' },
-      { tipo: 'pausar-en-prediccion', valor: false }, { tipo: 'elegir', opcion: 'o1' }, { tipo: 'nueva-prediccion' },
-      ...variantes.map((id): AccionSesion => ({ tipo: 'variante', id })),
-    ];
-    const inicial = crearSesion({ capituloId: capitulo, varianteId: variante, modo: 'evaluacion' });
-    expect(inicial).toMatchObject({ evaluacion: 'bloqueada', cursor: pausa, opcionElegida: null });
-    const vistos = new Set([JSON.stringify(inicial)]);
-    const pendientes = [inicial];
-    while (pendientes.length) {
-      const s = pendientes.pop()!;
-      for (const a of acciones) {
-        const t = reducir(s, a);
-        expect(t.evaluacion).toBe('bloqueada');
-        expect(t.modo).toBe('evaluacion');
-        const p = casos.find((c) => c.capitulo === t.capituloId && c.variante === t.varianteId)!.pausa;
-        expect(t.cursor).toBeLessThanOrEqual(p);
-        expect(limite(t)).toBe(p);
-        const clave = JSON.stringify(t);
-        if (!vistos.has(clave)) { vistos.add(clave); pendientes.push(t); }
-      }
-    }
-    expect(vistos.size).toBeGreaterThan(variantes.length);
-  });
-
-  it('solo revelar libera; nueva predicción vuelve a bloquear', () => {
-    const bloqueada = crearSesion({ capituloId: capitulo, varianteId: variante, modo: 'evaluacion' });
-    const revelada = aplicar(bloqueada, { tipo: 'elegir', opcion: 'o2' }, { tipo: 'revelar' });
-    expect(revelada).toMatchObject({ evaluacion: 'revelada', cursor: pausa, opcionElegida: 'o2' });
-    expect(limite(revelada)).toBe(pasos);
-    expect(reducir(revelada, { tipo: 'saltar', paso: 99 }).cursor).toBe(pasos);
-    expect(reducir(revelada, { tipo: 'modo', id: 'exploracion' })).toMatchObject({ evaluacion: null, opcionElegida: null, cursor: pausa });
-    expect(reducir(revelada, { tipo: 'nueva-prediccion' })).toMatchObject({ evaluacion: 'bloqueada', cursor: pausa, opcionElegida: null });
+  // T2, T3: la compuerta de Estudiar y Autoevaluación sustituye al bloqueo.
+  it.each(['exploracion', 'evaluacion'] as const)('%s: solo resolver pasa de p*; reintentar vuelve a la compuerta', (modo) => {
+    let s = crearSesion({ capituloId: capitulo, varianteId: variante, modo });
+    s = aplicar(s, { tipo: 'saltar', paso: 99 });
+    expect([s.cursor, limite(s)]).toEqual([pausa, pausa]);
+    expect(reducir(s, { tipo: 'comprobar' }), 'sin opción no comprueba').toBe(s);
+    const resuelta = aplicar(s, { tipo: 'elegir', opcion: 'o2' }, { tipo: 'comprobar' });
+    expect(resuelta).toMatchObject({ resolucion: 'comprobada', cursor: pausa, opcionElegida: 'o2' });
+    expect(reducir(resuelta, { tipo: 'saltar', paso: 99 }).cursor).toBe(pasos);
+    expect(aplicar(s, { tipo: 'ver-explicacion' })).toMatchObject({ resolucion: 'vista', cursor: pausa, opcionElegida: null });
+    expect(reducir(resuelta, { tipo: 'reintentar' })).toMatchObject({ resolucion: 'pendiente', cursor: pausa, opcionElegida: null });
   });
 });

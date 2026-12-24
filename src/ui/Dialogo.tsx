@@ -6,7 +6,7 @@ interface Props {
   children: ReactNode;
   clase?: string;
   cerrarTexto?: string;
-  /** Controles fijos sobre el contenido, fuera del desplazamiento. */
+  /** Controles fijos sobre el contenido, en la misma fila que «Cerrar». */
   barra?: ReactNode;
   onTecla?(e: React.KeyboardEvent): void;
 }
@@ -37,8 +37,10 @@ export default function Dialogo({ nombre, onCerrar, children, clase, cerrarTexto
       // El navegador puede cerrarlo sin «cancel»; si sigue abierto, el aviso era de un cierre anterior.
       onClose={() => !dialogo.current?.open && onCerrar()}
     >
-      <button type="button" ref={cerrar} onClick={onCerrar}>{cerrarTexto}</button>
-      {barra}
+      <div className="fila-dialogo">
+        {barra}
+        <button type="button" className="cerrar" ref={cerrar} onClick={onCerrar}>{cerrarTexto}</button>
+      </div>
       <div className="cuerpo" tabIndex={0} role="group" aria-label="Contenido del panel">
         {children}
       </div>

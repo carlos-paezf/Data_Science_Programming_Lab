@@ -1,9 +1,8 @@
 // Una regresión por hallazgo de docs/hallazgos.md.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, casos, combo, cursor, ERRORES_DEL_ABORTO, expect, panel, paso, region, ruta, test, ejecutar, desplegar, tamano, sinPausa, cerrar, PANELES, comprobarSinComillas } from './apoyo';
+import { abrir, abrirDetalles, boton, casos, combo, copiarEnlace, cursor, ERRORES_DEL_ABORTO, expect, opciones, panel, paso, pregunta, region, reposar, ruta, test, ejecutar, tamano, sinPausa, cerrar, PANELES, comprobarSinComillas, VERSIONES } from './apoyo';
 
-const revelada = (page: Page) => region(page, 'Predicción').getByText('Justificación:');
 const enfocado = (page: Page) =>
   page.evaluate(() => {
     const e = document.activeElement as HTMLElement;
@@ -13,47 +12,55 @@ const enfocado = (page: Page) =>
       enPrediccion: Boolean(e.closest('[aria-label="Predicción"]')),
     };
   });
+const enPausa = async (page: Page, n: number) => {
+  for (let i = 0; i < n; i += 1) await page.keyboard.press('ArrowRight');
+  await expect(paso(page)).toHaveValue(String(n));
+};
 
-// R2-2: revelar exige un segundo gesto, no el mismo tecleo sobre el mismo sitio.
+// R2-2 con T2: abrir la explicación es una sola activación, y esa misma tecla no ejecuta la línea siguiente.
 for (const [nombre, gesto] of [
   ['Enter mantenido', async (page: Page) => { await page.keyboard.down('Enter'); await page.keyboard.down('Enter'); await page.keyboard.down('Enter'); await page.keyboard.up('Enter'); }],
   ['doble Enter', async (page: Page) => { await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); }],
   ['doble Espacio', async (page: Page) => { await page.keyboard.press('Space'); await page.keyboard.press('Space'); }],
 ] as const) {
-  test(`R2-2 ${nombre} sobre «Revelar respuesta» no revela`, async ({ page }) => {
+  test(`R2-2 ${nombre} sobre «Ver explicación» no ejecuta otra línea`, async ({ page }) => {
     await abrir(page, ruta('tipos', 'texto', 'evaluacion'));
-    await boton(page, 'Revelar respuesta').focus();
+    await enPausa(page, 1);
+    await boton(page, 'Ver explicación').focus();
     await gesto(page);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
-    await expect(revelada(page)).toHaveCount(0);
-    await expect(paso(page)).toHaveAttribute('max', '1');
+    await reposar(page);
+    await expect(boton(page, 'Volver a intentar')).toBeVisible();
+    await expect(paso(page)).toHaveValue('1');
   });
 }
 
-test('R2-4 foco tras cancelar, confirmar y nueva predicción', async ({ page }) => {
+test('R2-4 foco tras ver la explicación, comprobar y volver a intentar', async ({ page }) => {
   await abrir(page, ruta('tipos', 'texto', 'evaluacion'));
-  await boton(page, 'Revelar respuesta').focus();
+  await enPausa(page, 1);
+  await boton(page, 'Ver explicación').focus();
   await page.keyboard.press('Enter');
-  await boton(page, 'Cancelar').focus();
+  expect.soft(await enfocado(page), 'tras ver la explicación').toMatchObject({ cuerpo: false, enPrediccion: true });
+  await boton(page, 'Volver a intentar').focus();
   await page.keyboard.press('Enter');
-  expect.soft(await enfocado(page), 'tras cancelar').toMatchObject({ texto: 'Revelar respuesta' });
-  await boton(page, 'Revelar respuesta').click();
-  await boton(page, 'Confirmar revelación').focus();
+  await expect(pregunta(page)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await opciones(page).getByRole('radio').first().check();
+  await boton(page, 'Comprobar mi respuesta').focus();
   await page.keyboard.press('Enter');
-  await expect(revelada(page)).toBeVisible();
-  expect.soft(await enfocado(page), 'tras confirmar').toMatchObject({ cuerpo: false, enPrediccion: true });
-  await boton(page, 'Nueva predicción').focus();
-  await page.keyboard.press('Enter');
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
-  expect.soft(await enfocado(page), 'tras nueva predicción').toMatchObject({ cuerpo: false, enPrediccion: true });
+  expect.soft(await enfocado(page), 'tras comprobar').toMatchObject({ cuerpo: false, enPrediccion: true });
 });
 
 for (const [capitulo, variante, total] of [['referencias', 'alias', 4], ['tipos', 'invalido', 2]] as const) {
   test(`R2-4 Espacio ${total + 1} veces sobre la acción principal no reinicia (${capitulo}/${variante})`, async ({ page }) => {
     await abrir(page, ruta(capitulo, variante));
+    await sinPausa(page);
     await ejecutar(page).focus();
-    for (let i = 0; i <= total; i += 1) await page.keyboard.press('Space');
-    await expect(paso(page)).toHaveValue(String(total));
+    // Tecla mantenida: la repetición nunca pasa de ejecutar a «siguiente».
+    for (let i = 0; i <= total + 3; i += 1) await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    await reposar(page);
+    expect(await cursor(page)).toBeGreaterThan(0);
+    await expect(page).toHaveURL(new RegExp(`v=${VERSIONES[`${capitulo}/${variante}`]}$`));
     await expect(boton(page, 'Pausar')).toHaveCount(0);
   });
 }
@@ -65,7 +72,7 @@ test('R2-4 clic en la acción principal hasta el final y flecha izquierda retroc
   await expect(paso(page)).toHaveValue('3');
 });
 
-test('R2-5 portapapeles rechazado: la alternativa no tapa los selectores y se cierra', async ({ page }) => {
+test('R2-5 portapapeles rechazado: el campo manual queda en el diálogo y Esc lo cierra', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });
   });
@@ -73,22 +80,14 @@ test('R2-5 portapapeles rechazado: la alternativa no tapa los selectores y se ci
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto('about:blank');
     await abrir(page, ruta('tipos', 'entero'));
-    await desplegar(page);
-    await boton(page, 'Copiar enlace').click();
-    const caja = page.getByRole('textbox');
+    await copiarEnlace(page);
+    const caja = panel(page).getByRole('textbox');
     await expect(caja).toBeVisible();
-    await desplegar(page);
-    for (const nombre of ['Capítulo', 'Variante', 'Tamaño de texto'] as const) {
-      const libre = await combo(page, nombre).evaluate((e) => {
-        e.scrollIntoView({ block: 'nearest' });
-        const r = e.getBoundingClientRect();
-        return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      });
-      expect.soft(libre, `${ancho}px: «${nombre}» tapado`).toBe(true);
-    }
     await caja.focus();
     await page.keyboard.press('Escape');
-    await expect(caja, `${ancho}px: Esc cierra la alternativa`).toHaveCount(0);
+    await expect(page.getByRole('textbox'), `${ancho}px`).toHaveCount(0);
+    await expect(boton(page, 'Opciones')).toBeFocused();
+    await expect(combo(page, 'Variante')).toBeVisible();
   }
 });
 
@@ -98,7 +97,6 @@ for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '140'], [390
     await abrir(page, ruta('referencias', 'alias'));
     await tamano(page, valor);
     for (const nombre of PANELES) {
-      await desplegar(page);
       await boton(page, nombre).click();
       await expect(page.locator('dialog:modal'), `${nombre}: diálogo modal`).toHaveCount(1);
       const problemas = new Set<string>();
@@ -129,19 +127,19 @@ for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '140'], [390
   });
 }
 
-test('R2-7 sessionStorage que no admite escritura: la predicción sigue bloqueada', async ({ page }) => {
+test('R2-7 sessionStorage que no admite escritura: la compuerta sigue y la ruta manda', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('cuota', 'QuotaExceededError');
     };
   });
   await abrir(page, ruta('referencias', 'copia', 'evaluacion'));
-  await page.evaluate(() => (location.hash = '#/caso/referencias?variante=copia&modo=presentacion'));
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
-  await expect(paso(page)).toHaveAttribute('max', '2');
+  await enPausa(page, 2);
+  await page.keyboard.press('ArrowRight');
+  await expect(paso(page)).toHaveValue('2');
   await page.evaluate(() => (location.hash = '#/'));
   await page.getByRole('link', { name: 'Referencias y copias de listas' }).click();
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
+  await expect(paso(page)).toHaveValue('0');
 });
 
 test('R2-9 el foco pasa a la vista nueva al navegar', async ({ page }) => {
@@ -157,22 +155,23 @@ test('R2-9 el foco pasa a la vista nueva al navegar', async ({ page }) => {
   await expect.poll(async () => (await enfocado(page)).cuerpo, { message: 'al volver al índice', timeout: 1500 }).toBe(false);
 });
 
-test('R1-3 / R2-8 los textos fijos concuerdan con el estado', async ({ page }) => {
-  const evidencia = capitulos.find((c) => c.id === 'tipos')!.variantes.find((v) => v.id === 'texto')!.prediccion.evidenciaVisible;
-  await abrir(page, ruta('tipos', 'texto', 'evaluacion'));
-  await expect(page.getByText(evidencia)).toBeVisible();
-  await paso(page).fill('0');
-  await expect.soft(page.getByText(evidencia), 'con la memoria vacía no se afirma que «unidades aparece»').toHaveCount(0);
-  await page.goto('about:blank');
+test('R1-3 / R2-8 los textos fijos concuerdan con el estado: en una columna, situación y datos solo al empezar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, ruta('referencias', 'alias'));
+  const situacion = capitulos.find((c) => c.id === 'referencias')!.situacion;
   await expect(page.getByText('Datos de entrada')).toBeVisible();
+  await expect(page.getByText(situacion)).toBeVisible();
   await expect.soft(page.getByRole('heading', { name: 'Datos previstos' })).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText('Datos de entrada')).toBeHidden();
+  await expect(page.getByText(situacion)).toBeHidden();
 });
 
 for (const caso of casos.filter((c) => c.excepcion)) {
   test(`R1-4 historial: la operación que falla se marca (${caso.nombre})`, async ({ page }) => {
-    await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
+    await abrir(page, ruta(caso.capitulo, caso.variante, 'presentacion'));
     await paso(page).fill(String(caso.pasos));
+    await abrirDetalles(page);
     const filas = region(page, 'Historial').getByRole('listitem');
     await expect(filas).toHaveCount(caso.pasos);
     const marca = /fall|error|excepci|no se (pudo|complet)/i;
@@ -223,44 +222,43 @@ test.describe('R3-1 fallo puntual del fragmento diferido', () => {
   }
 });
 
-/** S6: los cuatro apartados del paso se leen en la guía. */
-const guia = async (page: Page) => {
-  await boton(page, 'Guía de repaso').click();
-  const texto = await panel(page).innerText();
+/** Con T8 no hay guía: se lee lo visible del caso y, tras resolver, la Ayuda. */
+const leido = async (page: Page) => {
+  const caso = await page.locator('main').innerText();
+  await boton(page, 'Ayuda').click();
+  const ayuda = await panel(page).innerText();
   await cerrar(page);
-  return texto;
+  return `${caso}\n${ayuda}`;
 };
 
-test('R1-1 «Por qué» del entero no afirma algo falso de los decimales', async ({ page }) => {
+test('R1-1 ninguna frase del entero afirma algo falso de los decimales', async ({ page }) => {
   await abrir(page, ruta('indices', 'ultimo'));
   await sinPausa(page);
-  await paso(page).fill('2');
-  const texto = await guia(page);
-  expect(texto).toMatch(/entero|int/);
-  comprobarSinComillas(texto, -1);
+  for (const p of ['2', '3']) {
+    await paso(page).fill(p);
+    const texto = await leido(page);
+    expect(texto).toMatch(/entero|int|índice/);
+    comprobarSinComillas(texto, -1);
+  }
 });
 
-test('R1-2 con la lista vacía, la guía condiciona el último índice', async ({ page }) => {
+test('R1-2 con la lista vacía, lo que habla del último índice lo condiciona', async ({ page }) => {
   await abrir(page, ruta('indices', 'vacia'));
   await paso(page).fill('3');
-  const texto = await guia(page);
+  const texto = await leido(page);
   // Toda frase que use n - 1 debe decir desde qué longitud vale.
-  const frases = texto.split(/\n|(?<=\.)\s+/).filter((f) => /n\s*[-−]\s*1|longitud\s*[-−]\s*1/.test(f));
-  expect(frases.length, 'habla del último índice').toBeGreaterThan(0);
-  for (const frase of frases) expect(frase).toContain('n ≥ 1');
-  expect(texto).toMatch(/vacía no tiene índices válidos/i);
+  for (const frase of texto.split(/\n|(?<=\.)\s+/).filter((f) => /n\s*[-−]\s*1|longitud\s*[-−]\s*1/.test(f))) expect(frase).toContain('n ≥ 1');
+  expect(texto).toMatch(/no tiene elementos|vacía no tiene índices válidos/i);
 });
 
-// R1-6: el alcance superficial se explica al ejecutar L3, y en L2 si no hay pausa.
+// R1-6: el alcance superficial se explica una vez resuelto, al modificar la copia.
 test('R1-6 al modificar la copia se dice que copy() es superficial', async ({ page }) => {
   await abrir(page, ruta('referencias', 'copia'));
   await sinPausa(page);
-  for (const p of ['3', '2']) {
-    await paso(page).fill(p);
-    const texto = await guia(page);
-    expect.soft(texto, `L${p}`).toMatch(/superficial/);
-    expect.soft(texto, `L${p}`).toMatch(/objetos anidados/);
-  }
+  await paso(page).fill('3');
+  const texto = await leido(page);
+  expect.soft(texto).toMatch(/superficial/);
+  expect.soft(texto).toMatch(/objetos anidados/);
 });
 
 // R2-3 con S2: las dos variantes de cada índice ofrecen las mismas opciones, así que no delatan cuál es.
@@ -270,7 +268,8 @@ for (const [a, b] of [['alias', 'copia'], ['alias-fuera', 'copia-fuera']] as con
     for (const variante of [a, b]) {
       await page.goto('about:blank');
       await abrir(page, ruta('referencias', variante, 'evaluacion'));
-      textos.push((await page.getByRole('radiogroup', { name: 'Tu predicción' }).locator('label').allInnerTexts()).sort());
+      await enPausa(page, 2);
+      textos.push((await opciones(page).locator('label').allInnerTexts()).sort());
       await page.evaluate(() => sessionStorage.clear());
     }
     expect(textos[0]).toEqual(textos[1]);

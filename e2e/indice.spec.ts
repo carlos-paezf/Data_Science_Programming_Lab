@@ -1,8 +1,8 @@
-// Bloque C: índice sin resolver, paso cero, cada control, revelada errada y ensayo.
+// Índice sin resolver, paso cero, cada control, respuesta errada y la cadena de «siguiente».
 import type { Page } from '@playwright/test';
-import { capitulos } from '../src/content';
-import { abrir, BASES, boton, cerrar, combo, ejecutar, expect, modo, opciones, panel, paso, region, revelar, ruta, test } from './apoyo';
-import { evaluacion, INVITACIONES, OPCIONES_REF1, TITULOS, variante, VARIANTES } from './contrato';
+import { abrir, BASES, boton, cerrar, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, panel, paso, pregunta, principal, region, revelar, ruta, test } from './apoyo';
+import { textoOpcion } from './contenido';
+import { evaluacion, INDICES_EXPLICADOS, INVITACIONES, SIGUIENTE, SITUACIONES, TITULOS, variante, VARIANTES } from './contrato';
 
 for (const base of BASES) {
   test(`${base ? 'subruta' : 'raíz'}: el índice abre cada caso en un clic y no resuelve nada`, async ({ page }) => {
@@ -11,6 +11,7 @@ for (const base of BASES) {
       await expect(page.getByRole('link', { name: titulo, exact: true })).toBeVisible();
       await expect(page.getByText(INVITACIONES[id as keyof typeof INVITACIONES])).toBeVisible();
     }
+    await expect(page.getByText('Cada caso es independiente. Si empiezas con Python, prueba primero «Tipos de datos».')).toBeVisible();
     const texto = await page.locator('body').innerText();
     for (const trozo of ['"7"', '= ?', 'paradas[-1]', 'prueba = cupos', 'prueba[1] = 0']) expect.soft(texto, trozo).toContain(trozo);
     expect.soft(texto).not.toMatch(/777|[-−][23]\b|\[2, ?0, ?3\]|IndexError|ValueError/);
@@ -23,6 +24,7 @@ for (const base of BASES) {
       await page.getByRole('link', { name: titulo, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
       await expect(paso(page)).toHaveValue('0');
+      await expect(page, 'sin modo en la ruta, se entra en Estudiar').toHaveURL(/modo=exploracion&v=\d\d$/);
       await page.getByRole('link', { name: 'Volver al índice' }).click();
     }
   });
@@ -30,16 +32,19 @@ for (const base of BASES) {
 
 for (const v of VARIANTES) {
   test(`paso cero: ${v.nombre}`, async ({ page }) => {
-    await abrir(page, ruta(v.capitulo, v.variante));
+    await abrir(page, ruta(v.capitulo, v.variante, 'exploracion'));
+    await expect(page.getByText(SITUACIONES[v.capitulo])).toBeVisible();
     await expect(page.getByText('Datos de entrada')).toBeVisible();
-    await expect(page.getByText('En memoria')).toBeVisible();
+    await expect(pregunta(page)).toHaveText(v.consigna);
+    await expect(region(page, 'Explicación')).toContainText('Qué vas a lograr');
+    await expect(region(page, 'Explicación')).toContainText('Qué observar');
     await expect(region(page, 'Diagrama')).toContainText(/no (hay variables|existe ningún nombre)|vacía/i);
     await expect(region(page, 'Diagrama').locator('[data-nombre]')).toHaveCount(0);
-    await expect(page.locator('[aria-current]')).toHaveCount(0);
-    await expect(ejecutar(page)).toHaveText('Ejecutar línea 1');
+    await expect(page.locator('[data-linea][aria-current]')).toHaveCount(0);
+    await expect(principal(page)).toHaveText('Ejecutar línea 1');
     await ejecutar(page).click();
-    await expect(ejecutar(page)).toHaveText('Ejecutar línea 2');
     await expect(page.locator('[data-linea="L1"]')).toHaveAttribute('aria-current', 'step');
+    await expect(region(page, v.pausa === 1 ? 'Predicción' : 'Explicación')).toBeVisible();
   });
 }
 
@@ -48,7 +53,8 @@ test('cada control visible hace algo', async ({ page, context }) => {
   await abrir(page, ruta('referencias', 'alias'));
   await expect(boton(page, 'Avanzar')).toHaveCount(0);
   await expect(boton(page, 'Ampliar')).toHaveCount(0);
-  await expect(boton(page, 'Glosario')).toHaveCount(0);
+  await expect(boton(page, 'Guía de repaso')).toHaveCount(0);
+  await expect(combo(page, 'Capítulo')).toHaveCount(0);
   await expect(combo(page, 'Velocidad')).toBeHidden();
   await ejecutar(page).click();
   await expect(paso(page)).toHaveValue('1');
@@ -60,7 +66,7 @@ test('cada control visible hace algo', async ({ page, context }) => {
   await boton(page, 'Reproducir').click();
   await boton(page, 'Pausar').click();
   await expect(boton(page, 'Reproducir')).toBeVisible();
-  for (const nombre of ['Guía de repaso', 'Ayuda docente', 'Opciones']) {
+  for (const nombre of ['Ayuda', 'Ayuda docente', 'Opciones']) {
     await boton(page, nombre).click();
     await expect(panel(page)).toBeVisible();
     await cerrar(page);
@@ -76,23 +82,24 @@ test('cada control visible hace algo', async ({ page, context }) => {
   if (await panel(page).count()) await cerrar(page);
   const letra = () => page.locator('[data-linea="L1"] code').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   const antes = await letra();
+  await boton(page, 'Opciones').click();
   await combo(page, 'Tamaño de texto').selectOption('140');
+  await cerrar(page);
   expect(await letra()).toBeGreaterThan(antes);
-  await boton(page, 'Copiar enlace').click();
-  await expect(page.getByText('Enlace copiado')).toBeVisible();
-  await modo(page, 'Exploración').check();
-  await expect(region(page, 'Inspector')).toBeVisible();
+  await copiarEnlace(page);
+  await expect(page.getByText('Enlace copiado').first()).toBeVisible();
+  await modo(page, 'Estudiar').check();
+  if (await panel(page).count()) await cerrar(page);
+  await expect(page).toHaveURL(/modo=exploracion/);
   await combo(page, 'Variante').selectOption({ label: variante('referencias/copia').etiqueta });
   await expect(page.locator('[data-linea="L2"] code')).toHaveText('prueba = cupos.copy()');
-  await boton(page, 'Iniciar evaluación').click();
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
+  await iniciar(page);
   await page.getByRole('link', { name: 'Volver al índice' }).click();
   await expect(page.getByRole('link', { name: TITULOS.tipos })).toBeVisible();
 });
 
-test('bloqueada: sin guía ni ayuda; Opciones sin pausa en la predicción', async ({ page }) => {
+test('autoevaluación: sin ayuda docente; Opciones sin modo ni pausa en la predicción', async ({ page }) => {
   await abrir(page, evaluacion('referencias', '02'));
-  await expect(boton(page, 'Guía de repaso')).toHaveCount(0);
   await expect(boton(page, 'Ayuda docente')).toHaveCount(0);
   await boton(page, 'Opciones').click();
   await expect(page.getByRole('checkbox', { name: 'Pausar en la predicción' })).toHaveCount(0);
@@ -105,45 +112,102 @@ const orden = async (page: Page, textos: (string | RegExp)[]) => {
   return ys;
 };
 
-test('revelada errada: elección, respuesta, comprobación y alternativas plegadas (S11)', async ({ page }) => {
-  await abrir(page, evaluacion('referencias', '02'));
-  await opciones(page).getByRole('radio', { name: OPCIONES_REF1[0] }).check();
-  await revelar(page);
-  const ys = await orden(page, [/^Elegiste:/, /Respuesta:/, /Cómo comprobarlo/, 'Ver las demás alternativas']);
+test('respuesta errada: elección, juicio, respuesta, qué observar y el resto plegado', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  await ejecutar(page).click();
+  await ejecutar(page).click();
+  await elegir(page, textoOpcion('referencias', 'copia', false));
+  await boton(page, 'Comprobar mi respuesta').click();
+  const ys = await orden(page, [/^Elegiste:/, /No es correcta/, /Respuesta:/, /Qué observar:/, 'Ver más']);
   expect(ys).toEqual([...ys].sort((a, b) => a - b));
-  await expect(region(page, 'Predicción')).toContainText('No es correcta');
-  const resto = region(page, 'Predicción').locator('details').filter({ hasText: 'Ver las demás alternativas' });
+  const resto = region(page, 'Predicción').locator('details').filter({ hasText: 'Ver más' });
   await expect(resto).not.toHaveAttribute('open', '');
-  await expect(resto.getByText(OPCIONES_REF1[2]!)).toBeHidden();
   await resto.locator('summary').click();
-  await expect(resto.getByText(OPCIONES_REF1[2]!)).toBeVisible();
-  await boton(page, 'Comprobar paso a paso').click();
+  await expect(resto).toContainText(/error frecuente/i);
+  await expect(resto).toContainText(/regla/i);
+  await expect(resto).toContainText(/ejemplo/i);
+  await ejecutar(page).click();
   await expect(paso(page)).toHaveValue('3');
-  await boton(page, 'Nueva predicción').click();
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
+  await expect(region(page, 'Explicación')).toContainText('Qué ocurrió');
 });
 
-test('revelada sin elección: se omite «Elegiste»', async ({ page }) => {
-  await abrir(page, evaluacion('referencias', '02'));
+test('explicación sin responder: se dice, sin juicio', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  await ejecutar(page).click();
+  await ejecutar(page).click();
   await revelar(page);
+  await expect(region(page, 'Predicción')).toContainText('Viste la explicación sin responder.');
   await expect(region(page, 'Predicción').getByText(/^Elegiste:/)).toHaveCount(0);
   await expect(region(page, 'Predicción')).toContainText('Respuesta:');
 });
 
-for (const origen of ['fuera', 'vacia'] as const) {
-  test(`ensayo tras el fallo cambia de variante (${origen}); no en evaluación`, async ({ page }) => {
-    const ensayo = capitulos.find((c) => c.id === 'indices')!.variantes.find((v) => v.id === origen)!.ensayo!;
-    await abrir(page, ruta('indices', origen));
-    await expect(boton(page, ensayo.texto)).toHaveCount(0);
-    await paso(page).fill('3');
-    await boton(page, ensayo.texto).click();
-    await expect(page).toHaveURL(new RegExp(`modo=presentacion&v=${variante(`indices/${ensayo.varianteId}`).version}$`));
-    await expect(page.locator('[data-linea] code')).toHaveText(variante(`indices/${ensayo.varianteId}`).codigo);
-    await page.goto('about:blank');
-    await abrir(page, evaluacion('indices', variante(`indices/${origen}`).version));
-    await revelar(page);
-    await boton(page, 'Comprobar paso a paso').click();
-    await expect(paso(page)).toHaveValue('3');
-    await expect(boton(page, ensayo.texto)).toHaveCount(0);
-  });
+// C7: la cadena recorre todas las variantes del capítulo y termina en el índice.
+for (const [capitulo, primera] of [['tipos', 'texto'], ['indices', 'ultimo'], ['referencias', 'alias']] as const) {
+  for (const modoCaso of ['exploracion', 'presentacion'] as const) {
+    test(`«siguiente» recorre ${capitulo} hasta «Elegir otro caso» (${modoCaso})`, async ({ page }) => {
+      await abrir(page, ruta(capitulo, primera, modoCaso));
+      let v: string = primera;
+      const vistas = [v];
+      for (;;) {
+        const datos = variante(`${capitulo}/${v}`);
+        if (modoCaso === 'exploracion') {
+          for (let i = 0; i < datos.pausa; i += 1) await ejecutar(page).click();
+          await revelar(page);
+          while (await ejecutar(page).count()) await ejecutar(page).click();
+        } else await paso(page).fill(String(datos.lineas));
+        if (await boton(page, 'Ver la idea clave').count()) await boton(page, 'Ver la idea clave').click();
+        const siguiente = SIGUIENTE[`${capitulo}/${v}`];
+        if (!siguiente) break;
+        await expect(principal(page)).toHaveText(siguiente[1]);
+        // E1: la acción que cambia de ejercicio tiene que llevar 700 ms en pantalla.
+        await page.waitForTimeout(750);
+        await principal(page).click();
+        v = siguiente[0];
+        vistas.push(v);
+        const nueva = variante(`${capitulo}/${v}`);
+        await expect(page).toHaveURL(new RegExp(`modo=${modoCaso}&v=${nueva.version}$`));
+        await expect(page.locator('[data-linea] code')).toHaveText(nueva.codigo);
+        await expect(paso(page)).toHaveValue('0');
+        await expect(pregunta(page)).toBeFocused();
+        await expect(opciones(page)).toHaveCount(0);
+      }
+      expect(vistas.sort()).toEqual(VARIANTES.filter((x) => x.capitulo === capitulo).map((x) => x.variante).sort());
+      await expect(principal(page)).toHaveText('Elegir otro caso');
+      await page.waitForTimeout(750);
+      await principal(page).click();
+      await expect(page.getByRole('link', { name: TITULOS.tipos })).toBeVisible();
+    });
+  }
 }
+
+test('índices: la nota explica el índice y el rango queda a demanda', async ({ page }) => {
+  for (const [v, texto] of Object.entries(INDICES_EXPLICADOS)) {
+    await page.goto('about:blank');
+    await abrir(page, ruta('indices', v));
+    await paso(page).fill('2');
+    await expect(region(page, 'Diagrama').getByText(texto), 'no antes de L3').toHaveCount(0);
+    await paso(page).fill('3');
+    await expect(region(page, 'Diagrama').getByText(texto)).toBeVisible();
+    const rango = region(page, 'Diagrama').locator('details').filter({ hasText: 'Ver la comprobación del rango' });
+    await expect(rango).not.toHaveAttribute('open', '');
+    await rango.locator('summary').click();
+    await expect(rango).toContainText('La longitud n es la cantidad de elementos');
+  }
+});
+
+// Antes R3b-1 (selector de capítulo, retirado por T8): con teclado se llega al tercer caso desde el índice y se vuelve.
+test('con teclado se abre el tercer caso, se vuelve y se abre el segundo con foco visible', async ({ page }) => {
+  await page.goto('./');
+  for (const titulo of [TITULOS.referencias, TITULOS.indices]) {
+    const enlace = page.getByRole('link', { name: titulo, exact: true });
+    for (let i = 0; i < 12 && !(await enlace.evaluate((e) => e === document.activeElement)); i += 1) await page.keyboard.press('Tab');
+    await expect(enlace).toBeFocused();
+    expect(await enlace.evaluate((e) => parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(2);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+    const volver = page.getByRole('link', { name: 'Volver al índice' });
+    await volver.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: titulo, exact: true })).toBeVisible();
+  }
+});

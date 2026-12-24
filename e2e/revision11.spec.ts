@@ -1,8 +1,7 @@
 // Una regresión por hallazgo de docs/hallazgos.md, «DSP-1.1 · Ronda 1» (diseño §8). R1-02, R1-03, R1-04 y R2-3
 // son de texto y los cubren las pruebas unitarias.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, cursor, desplegar, ejecutar, expect, opciones, paso, region, revelar, ruta, sinPausa, tamano, test, VERSIONES } from './apoyo';
-import { auditar } from './auditoria';
+import { abrir, boton, copiarEnlace, cursor, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, tamano, test } from './apoyo';
 import { evaluacion, VARIANTES } from './contrato';
 
 const ANCHA = 'body, body button, body select, body input { font-family: Verdana, "DejaVu Sans", sans-serif !important }';
@@ -35,7 +34,7 @@ for (const modoCaso of ['presentacion', 'exploracion']) {
       // El enlace antiguo se admite y se normaliza.
       await abrir(page, `./#/caso/${v.capitulo}?variante=${v.variante}&modo=${modoCaso}`);
       await expect(page).toHaveURL(esperado);
-      await boton(page, 'Copiar enlace').click();
+      await copiarEnlace(page);
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(esperado);
       await page.reload();
       await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
@@ -70,7 +69,8 @@ for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta(capitulo, variante));
       const historia = [];
-      for (let p = 0; p <= lineas; p += 1) {
+      await page.keyboard.press('ArrowRight');
+      for (let p = 1; p <= lineas; p += 1) {
         await expect(paso(page)).toHaveValue(String(p));
         await dosFotogramas(page);
         await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
@@ -219,9 +219,10 @@ for (const [variante, celdaLeida] of [['ultimo', '2'], ['primero', '0']] as cons
     await fotogramasDeL3(page, async (t) => {
       const comprobado = await region(page, 'Diagrama').evaluate((r, indiceNegativo) => {
         const opacidad = (e: Element | null): number => (e ? parseFloat(getComputedStyle(e).opacity) * opacidad(e.parentElement) : 1);
-        const textos = [...r.querySelectorAll('p')].filter((p) => /se cumple|n \+ i/.test(p.textContent!) && !p.closest('.sr-only'));
-        return textos.length >= (indiceNegativo ? 2 : 1) && textos.every((p) => opacidad(p) >= 0.9);
-      }, variante === 'ultimo');
+        // La nota de §4 (`explicarIndice`); la comprobación del rango queda plegada.
+        const textos = [...r.querySelectorAll('p')].filter((p) => /El índice -?\d+ (señala|cuenta)/.test(p.textContent!) && !p.closest('.sr-only') && p.checkVisibility());
+        return textos.length >= (indiceNegativo ? 1 : 1) && textos.every((p) => opacidad(p) >= 0.9);
+      }, false);
       muestras.push({ t, m: await tinta(page, await page.screenshot({ clip }), 0), comprobado });
       expect.soft(await inmovil(page, quieto), `${t} ms: el diagrama no se mueve`).toEqual([]);
     });
@@ -272,17 +273,6 @@ test.describe('fuente ancha', () => {
     });
   }
 
-  // R3-7: la revelada de referencias en L3 cabe en el alto de proyección.
-  test('R3-7 referencias revelada en L3 con fuente ancha cabe a 1280×720', async ({ page }) => {
-    await abrir(page, evaluacion('referencias', '01'));
-    await page.addStyleTag({ content: ANCHA });
-    await revelar(page);
-    await boton(page, 'Comprobar paso a paso').click();
-    await dosFotogramas(page);
-    await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720);
-    expect(await auditar(page)).toEqual([]);
-  });
 });
 
 // R1-01: en referencias no hay una variable i.
@@ -290,9 +280,10 @@ for (const variante of ['alias', 'copia', 'alias-fuera', 'copia-fuera']) {
   test(`R1-01 la comprobación dice «índice» y no nombra i (${variante})`, async ({ page }) => {
     await abrir(page, ruta('referencias', variante));
     await paso(page).fill('3');
-    const comprobacion = region(page, 'Diagrama').getByText(/^\s*Comprobación/);
-    await expect(comprobacion).toContainText('índice');
-    await expect(comprobacion).not.toContainText(/(?<![\p{L}])i(?![\p{L}])/u);
+    await page.locator('summary').filter({ hasText: 'Ver la comprobación del rango' }).click();
+    const diagrama = region(page, 'Diagrama');
+    await expect(diagrama).toContainText('índice');
+    for (const t of await diagrama.locator('p:visible:not(.sr-only), details:visible').allInnerTexts()) expect(t).not.toMatch(/(?<![\p{L}])i(?![\p{L}])/u);
   });
 }
 
@@ -359,23 +350,24 @@ async function dobleClic(boton_: Locator, bajo: boolean) {
 
 for (const [ancho, alto] of VENTANAS) {
   // R2-4
-  test(`R2-4 doble clic en «Iniciar evaluación» deja el foco en la pregunta (${ancho}px)`, async ({ page }) => {
+  test(`R2-4 doble clic en «Autoevaluarme» deja el foco en la pregunta (${ancho}px)`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     for (const [capitulo, bajo] of [['tipos', false], ['tipos', true], ['referencias', false], ['referencias', true]] as const) {
       await page.goto('./');
       await page.evaluate(() => sessionStorage.clear());
       await page.goto('about:blank');
-      await abrir(page, ruta(capitulo));
-      await desplegar(page);
-      await dobleClic(boton(page, 'Iniciar evaluación'), bajo);
+      await abrir(page, ruta(capitulo, undefined, 'exploracion'));
+      await boton(page, 'Opciones').click();
+      await dobleClic(boton(page, 'Autoevaluarme'), bajo);
       await dosFotogramas(page);
-      await expect.soft(page.locator(':focus'), `${capitulo} ${bajo ? 'borde' : 'centro'}`).toHaveClass(/pregunta-prediccion/);
+      await expect.soft(pregunta(page), `${capitulo} ${bajo ? 'borde' : 'centro'}`).toBeFocused();
+      await expect.soft(page.locator('dialog:modal')).toHaveCount(0);
       await expect.soft(opciones(page).getByRole('radio', { checked: true })).toHaveCount(0);
     }
   });
 
   // R2-5
-  test(`R2-5 doble clic en «Confirmar revelación» no abre las alternativas (${ancho}px)`, async ({ page }) => {
+  test(`R2-5 doble clic en «Ver explicación» no abre «Ver más» ni ejecuta (${ancho}px)`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     for (const bajo of [false, true]) {
       await page.goto('about:blank');
@@ -383,17 +375,17 @@ for (const [ancho, alto] of VENTANAS) {
       await page.evaluate(() => sessionStorage.clear());
       await page.reload();
       await opciones(page).getByRole('radio').first().check();
-      await boton(page, 'Revelar respuesta').click();
-      await dobleClic(boton(page, 'Confirmar revelación'), bajo);
+      await dobleClic(boton(page, 'Ver explicación'), bajo);
       await dosFotogramas(page);
-      await expect(boton(page, 'Nueva predicción')).toBeVisible();
+      await expect(boton(page, 'Volver a intentar')).toBeVisible();
       await expect.soft(region(page, 'Predicción').locator('details'), bajo ? 'borde' : 'centro').not.toHaveAttribute('open', '');
       await expect.soft(page.locator('summary:focus')).toHaveCount(0);
+      await expect.soft(paso(page)).toHaveValue('1');
     }
   });
 
-  // R2-4/5, misma regla: el segundo clic de «Salir» no vuelve a entrar ni toca otro control.
-  test(`R2-4 doble clic en «Salir de la evaluación» no actúa sobre otro control (${ancho}px)`, async ({ page }) => {
+  // R2-4/5, misma regla: el segundo clic de «Volver a estudiar» no toca otro control.
+  test(`R2-4 doble clic en «Volver a estudiar» no actúa sobre otro control (${ancho}px)`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     for (const bajo of [false, true]) {
       await page.goto('about:blank');
@@ -401,70 +393,42 @@ for (const [ancho, alto] of VENTANAS) {
       await page.evaluate(() => sessionStorage.clear());
       await page.reload();
       await revelar(page);
-      await desplegar(page);
-      await dobleClic(boton(page, 'Salir de la evaluación'), bajo);
+      await dobleClic(boton(page, 'Volver a estudiar'), bajo);
       await dosFotogramas(page);
-      await expect.soft(page, bajo ? 'borde' : 'centro').toHaveURL(/modo=presentacion/);
+      await expect.soft(page, bajo ? 'borde' : 'centro').toHaveURL(/modo=exploracion/);
       await expect.soft(page.locator('dialog:modal')).toHaveCount(0);
       await expect.soft(page.locator('select:focus')).toHaveCount(0);
     }
   });
 }
 
-// R2-7: tras revelar, el foco va a la elección y su causa; sin elección, a la respuesta.
+// R2-7: tras ver o comprobar, el foco va a la elección y su causa; sin elección, a la respuesta.
 for (const capitulo of ['tipos', 'indices', 'referencias'] as const) {
   for (const elige of [true, false]) {
-    test(`R2-7 foco tras revelar ${elige ? 'con' : 'sin'} elección (${capitulo})`, async ({ page }) => {
+    test(`R2-7 foco tras resolver ${elige ? 'con' : 'sin'} elección (${capitulo})`, async ({ page }) => {
       await abrir(page, evaluacion(capitulo, '01'));
-      if (elige) await opciones(page).getByRole('radio').first().check();
-      await revelar(page);
-      await expect(page.locator(':focus')).toContainText(elige ? /^Elegiste:/ : /^Respuesta:/);
+      if (elige) {
+        await opciones(page).getByRole('radio').first().check();
+        await boton(page, 'Comprobar mi respuesta').click();
+      } else await revelar(page);
+      await expect(page.locator(':focus')).toContainText(elige ? /Elegiste:/ : /sin responder|Respuesta:/);
     });
   }
 }
 
-// R3-5: cerrar el enlace manual no pierde el foco.
+// R3-5: cerrar el diálogo con el campo manual no pierde el foco.
 for (const [ancho, alto] of [[390, 844], [320, 640], [1280, 720]] as const) {
-  for (const gesto of ['botón', 'Escape'] as const) {
-    test(`R3-5 foco tras cerrar el enlace manual con ${gesto} (${ancho}px)`, async ({ page }) => {
-      await page.addInitScript(() => {
-        Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });
-      });
-      await page.setViewportSize({ width: ancho, height: alto });
-      await abrir(page, ruta('tipos', 'texto'));
-      await desplegar(page);
-      await boton(page, 'Copiar enlace').click();
-      await expect(page.getByRole('textbox')).toBeVisible();
-      // Bajo 700 px se recoge el menú: el botón que abrió el enlace queda oculto.
-      await desplegar(page, false);
-      if (gesto === 'botón') await boton(page, 'Cerrar enlace').click();
-      else await page.keyboard.press('Escape');
-      await expect(page.getByRole('textbox')).toHaveCount(0);
-      expect(await sinFoco(page)).toBe(false);
+  test(`R3-5 foco tras cerrar el diálogo con el campo manual (${ancho}px)`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });
     });
-  }
-}
-
-// R3-6: el selector de variante muestra el índice completo.
-for (const t of ['100', '140']) {
-  test(`R3-6 a 320px al ${t} % el selector no recorta la variante elegida`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    for (const v of VARIANTES) {
-      await page.goto('about:blank');
-      await abrir(page, ruta(v.capitulo, v.variante));
-      await tamano(page, t);
-      await desplegar(page);
-      const falta = await page.getByRole('combobox', { name: 'Variante', exact: true }).evaluate((s: HTMLSelectElement) => {
-        // Ancho que pediría el mismo selector con solo la opción elegida.
-        const copia = s.cloneNode(false) as HTMLSelectElement;
-        copia.append(s.selectedOptions[0]!.cloneNode(true));
-        for (const [k, val] of [['width', 'max-content'], ['max-width', 'none'], ['min-width', '0'], ['position', 'absolute'], ['flex', 'none']] as const) copia.style.setProperty(k, val);
-        s.after(copia);
-        const pide = copia.getBoundingClientRect().width;
-        copia.remove();
-        return pide - s.getBoundingClientRect().width;
-      });
-      expect.soft(falta, `${v.nombre} «${v.etiqueta}»: píxeles que faltan (VERSIONES ${VERSIONES[v.nombre]})`).toBeLessThan(0.5);
-    }
+    await page.setViewportSize({ width: ancho, height: alto });
+    await abrir(page, ruta('tipos', 'texto'));
+    await copiarEnlace(page);
+    await expect(page.getByRole('textbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await expect(boton(page, 'Opciones')).toBeFocused();
+    expect(await sinFoco(page)).toBe(false);
   });
 }

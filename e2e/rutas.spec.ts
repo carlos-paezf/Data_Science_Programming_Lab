@@ -1,4 +1,4 @@
-import { BASES, boton, combo, expect, modo, paso, ruta, test } from './apoyo';
+import { abrir, BASES, boton, combo, copiarEnlace, expect, modo, paso, ruta, test } from './apoyo';
 
 for (const base of BASES) {
   test.describe(base ? 'subruta' : 'raíz', () => {
@@ -18,21 +18,22 @@ for (const base of BASES) {
 
     test('enlace directo, recarga, enlace copiado y valores predeterminados', async ({ page, context }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-      await page.goto(ruta('indices', 'fuera', 'exploracion', base));
+      await abrir(page, ruta('indices', 'fuera', 'presentacion', base));
       await expect(page.locator('[data-linea="L2"] code')).toHaveText('i = 3');
-      await expect(modo(page, 'Exploración')).toBeChecked();
       await paso(page).fill('2');
       await page.reload();
       await expect(page.locator('[data-linea="L2"] code')).toHaveText('i = 3');
+      // Presentación no guarda nada.
       await expect(paso(page)).toHaveValue('0');
-      await boton(page, 'Copiar enlace').click();
-      await expect(page.getByRole('status')).toContainText('Enlace copiado');
+      await copiarEnlace(page);
+      await expect(page.getByText('Enlace copiado').first()).toBeVisible();
       const copiado = await page.evaluate(() => navigator.clipboard.readText());
       expect(copiado).toBe(page.url());
       expect(new URL(copiado).pathname).toBe(`/${base}`);
       await page.goto(`./${base}#/caso/referencias`);
-      await expect(page).toHaveURL(/modo=presentacion&v=03$/);
-      await expect(modo(page, 'Presentación')).toBeChecked();
+      await expect(page).toHaveURL(/modo=exploracion&v=03$/);
+      await boton(page, 'Opciones').click();
+      await expect(modo(page, 'Estudiar')).toBeChecked();
     });
 
     for (const [nombre, hash, mensaje, conCapitulo] of [
@@ -70,18 +71,21 @@ for (const base of BASES) {
   });
 }
 
-test('sessionStorage corrupto o inaccesible: la aplicación continúa', async ({ page }) => {
+test('sessionStorage corrupto o inaccesible: la aplicación continúa; la clave anterior se borra', async ({ page }) => {
   await page.addInitScript(() => {
-    if (location.protocol.startsWith('http')) sessionStorage.setItem('dspl:evaluacion', '{corrupto');
+    if (location.protocol.startsWith('http')) {
+      sessionStorage.setItem('dspl:estudio', '{corrupto');
+      sessionStorage.setItem('dspl:evaluacion', '{corrupto');
+    }
   });
-  await page.goto(ruta('tipos', 'texto'));
-  await expect(paso(page)).toBeVisible();
+  await abrir(page, ruta('tipos', 'texto', 'exploracion'));
+  expect(await page.evaluate(() => sessionStorage.getItem('dspl:evaluacion'))).toBeNull();
   await page.addInitScript(() => {
     Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('denegado'); } });
   });
   await page.goto('about:blank');
-  await page.goto(ruta('tipos', 'texto', 'evaluacion'));
-  await expect(boton(page, 'Revelar respuesta')).toBeVisible();
+  await abrir(page, ruta('tipos', 'texto', 'evaluacion'));
+  await expect(boton(page, 'Volver a estudiar')).toBeVisible();
 });
 
 test('solo se cargan recursos del origen y la vista del caso se carga de forma diferida', async ({ page }) => {

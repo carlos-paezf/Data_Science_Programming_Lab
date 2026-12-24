@@ -1,7 +1,6 @@
 // Una regresión por hallazgo de la ronda 2 (docs/hallazgos.md), con su variante vecina.
 import type { Page, Route } from '@playwright/test';
-import { capitulos } from '../src/content';
-import { abrir, boton, casos, combo, ERRORES_DEL_ABORTO, expect, panel, paso, region, ruta, test, PANELES, desplegar, tamano, ejecutar, sinPausa, comprobarSinComillas } from './apoyo';
+import { abrir, boton, casos, combo, copiarEnlace, ERRORES_DEL_ABORTO, expect, panel, paso, pregunta, region, revelar, ruta, test, PANELES, tamano, ejecutar, sinPausa, comprobarSinComillas } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
 const reposar = async (page: Page) => {
@@ -15,23 +14,15 @@ const foco = (page: Page) =>
   });
 const FOCO_UTIL = { cuerpo: false, deshabilitado: false };
 
-// R1b-1: en la pausa solo están la pregunta y «Se ejecutó Ln. Observa el diagrama.», en las 11 variantes y en los dos modos.
+// R1b-1 con §5: en Presentación la pausa solo dice «Comenta tu respuesta…»; la de Estudiar la vigila fugas.spec.ts.
 for (const caso of casos) {
-  test(`R1b-1 la pausa de predicción no adelanta nada: ${caso.nombre}`, async ({ page }) => {
-    const capitulo = capitulos.find((c) => c.id === caso.capitulo)!;
-    const { pregunta, pausaTras } = capitulo.variantes.find((v) => v.id === caso.variante)!.prediccion;
-    for (const nombreModo of ['presentacion', 'exploracion']) {
-      await page.goto('about:blank');
-      await abrir(page, ruta(caso.capitulo, caso.variante, nombreModo));
-      await paso(page).fill(pausaTras.slice(1));
-      const texto = await region(page, 'Explicación').innerText();
-      expect(texto, nombreModo).toContain(pregunta);
-      // Literal completo de la decisión del director: además de la pregunta y el encabezado, nada más.
-      const literal = `Se ejecutó ${pausaTras}. Observa el diagrama.`;
-      expect(texto, nombreModo).toContain(literal);
-      const resto = texto.replace(pregunta, '').replace(literal, '').replace(/predicci[oó]n/i, '');
-      expect(resto.trim(), `${nombreModo}: texto añadido`).toBe('');
-    }
+  test(`R1b-1 la pausa de Presentación no adelanta nada: ${caso.nombre}`, async ({ page }) => {
+    await abrir(page, ruta(caso.capitulo, caso.variante, 'presentacion'));
+    await paso(page).fill(String(caso.pausa));
+    const literal = `Comenta tu respuesta antes de ejecutar la línea ${caso.pausa + 1}`;
+    const texto = await region(page, 'Predicción').innerText();
+    expect(texto).toContain(literal);
+    expect(texto.replace(literal, '').replace(/predicci[oó]n|\./gi, '').trim(), 'texto añadido').toBe('');
   });
 }
 
@@ -41,13 +32,10 @@ for (const [variante, i] of [['ultimo', -1], ['primero', 0], ['fuera', 3], ['vac
     await abrir(page, ruta('indices', variante));
     await sinPausa(page);
     await paso(page).fill('2');
-    comprobarSinComillas(await region(page, 'Explicación').innerText(), i);
-    // S6: el «Por qué» está en la guía y da la razón completa.
-    await boton(page, 'Guía de repaso').click();
-    const guia = await panel(page).innerText();
-    const porque = guia.slice(guia.indexOf('Por qué'), guia.indexOf('Qué cambió'));
-    expect(porque).toMatch(/d[ií]gitos.*entero|entero.*d[ií]gitos/i);
-    comprobarSinComillas(porque, i);
+    comprobarSinComillas(await page.locator('main').innerText(), i);
+    await paso(page).fill('3');
+    await boton(page, 'Ayuda').click();
+    comprobarSinComillas(await panel(page).innerText(), i);
   });
 }
 
@@ -71,8 +59,6 @@ for (const [capitulo, variante, p] of [['indices', 'fuera', 3], ['referencias', 
       await abrir(page, ruta(capitulo, variante));
       await tamano(page, valor);
       await paso(page).fill(String(p));
-      // Bajo 700 px las herramientas están tras el menú: se despliega antes de medir, para que lo único que cambie sea el panel.
-      await desplegar(page);
       await reposar(page);
       await page.evaluate(() => window.scrollTo(0, 0));
       const antes = await escena(page);
@@ -143,45 +129,42 @@ for (const variante of ['copia', 'copia-fuera']) {
           await reposar(page);
           await expect(page.locator('path[data-flecha="cupos"]')).toHaveCount(1);
           expect.soft(await flechasAjenas(page), `${valor} %, paso ${p}`).toEqual([]);
-          await desplegar(page);
-          await boton(page, 'Guía de repaso').click();
+          await boton(page, 'Ayuda').click();
           await reposar(page);
           expect.soft(await flechasAjenas(page), `${valor} %, paso ${p}, panel abierto`).toEqual([]);
           await page.keyboard.press('Escape');
-          await desplegar(page, false);
         }
       }
     });
   }
 }
 
-// R2b-3 con S3: entrar en evaluación es un gesto deliberado y deja un foco útil.
+// R2b-3 con S3: entrar en autoevaluación es un gesto deliberado y deja un foco útil.
 for (const [gesto, capitulo] of [['Enter', 'tipos'], ['Space', 'referencias'], ['clic', 'indices']] as const) {
-  test(`R2b-3 «Iniciar evaluación» con ${gesto} (${capitulo}) conserva un foco útil`, async ({ page }) => {
-    await abrir(page, ruta(capitulo));
-    if (gesto === 'clic') await boton(page, 'Iniciar evaluación').click();
+  test(`R2b-3 «Autoevaluarme» con ${gesto} (${capitulo}) conserva un foco útil`, async ({ page }) => {
+    await abrir(page, ruta(capitulo, undefined, 'exploracion'));
+    await boton(page, 'Opciones').click();
+    if (gesto === 'clic') await boton(page, 'Autoevaluarme').click();
     else {
-      await boton(page, 'Iniciar evaluación').focus();
+      await boton(page, 'Autoevaluarme').focus();
       await page.keyboard.press(gesto);
     }
-    await expect(boton(page, 'Revelar respuesta')).toBeVisible();
+    await expect(boton(page, 'Volver a estudiar')).toBeVisible();
     await reposar(page);
-    expect(await foco(page)).toEqual(FOCO_UTIL);
+    await expect(pregunta(page)).toBeFocused();
     await page.keyboard.press('Tab');
     expect(await foco(page), 'el recorrido con Tab continúa').toEqual(FOCO_UTIL);
   });
 }
 
-// R2b-4: recorrer variantes con flechas en evaluación no quita el foco del selector.
+// R2b-4: recorrer variantes con flechas en autoevaluación no quita el foco del selector.
 for (const capitulo of ['referencias', 'indices']) {
-  for (const estado of ['revelada', 'bloqueada']) {
+  for (const estado of ['respondida', 'pendiente']) {
     test(`R2b-4 dos ↓ en Variante con la predicción ${estado} (${capitulo})`, async ({ page }) => {
       // Versión 1: quedan dos por debajo.
       await abrir(page, ruta(capitulo, capitulo === 'referencias' ? 'alias-fuera' : 'ultimo', 'evaluacion'));
-      if (estado === 'revelada') {
-        await boton(page, 'Revelar respuesta').click();
-        await boton(page, 'Confirmar revelación').click();
-        await expect(boton(page, 'Nueva predicción')).toBeVisible();
+      if (estado === 'respondida') {
+        await revelar(page);
       }
       const selector = combo(page, 'Variante');
       await selector.focus();
@@ -195,35 +178,17 @@ for (const capitulo of ['referencias', 'indices']) {
   }
 }
 
-// R3b-1: lo mismo con el selector de capítulo, que sí cambia de vista.
-for (const [titulo, modoInicial] of [['presentación', 'presentacion'], ['evaluación bloqueada', 'evaluacion']] as const) {
-  test(`R3b-1 ↓ dos veces en Capítulo llega al tercero y vuelve (${titulo})`, async ({ page }) => {
-    await abrir(page, ruta('tipos', 'texto', modoInicial));
-    const selector = combo(page, 'Capítulo');
-    await selector.focus();
-    for (const [tecla, destino] of [['ArrowDown', 1], ['ArrowDown', 2], ['ArrowUp', 1]] as const) {
-      await page.keyboard.press(tecla);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(capitulos[destino]!.titulo);
-      await reposar(page);
-      await expect(selector).toBeFocused();
-      await expect(selector).toHaveValue(capitulos[destino]!.id);
-    }
-  });
-}
-
-// R2b-5: al volver al paso en que se reveló se anuncia el estado, no la revelación otra vez.
-// Revelar deja el cursor en el punto de la predicción: L1 en `tipos`, L2 en los otros capítulos.
+// R2b-5 con «al retroceder vuelve el texto de esa fase»: el anuncio es el del estado, igual cada vez que se vuelve.
 for (const [capitulo, variante, base, gesto] of [
   ['tipos', 'texto', 1, 'botones'],
   ['referencias', 'alias', 2, 'teclado'],
   ['indices', 'ultimo', 2, 'botones'],
 ] as const) {
-  test(`R2b-5 revelar, avanzar y retroceder (${capitulo}/${variante}, ${gesto})`, async ({ page }) => {
+  test(`R2b-5 responder, avanzar y retroceder (${capitulo}/${variante}, ${gesto})`, async ({ page }) => {
     await abrir(page, ruta(capitulo, variante, 'evaluacion'));
-    await boton(page, 'Revelar respuesta').click();
-    await boton(page, 'Confirmar revelación').click();
-    const anuncio = page.locator('main p[aria-live="polite"]');
-    await expect(anuncio).toContainText('Se reveló');
+    await expect(page.locator('input[type="range"]'), 'abre en p*').toHaveValue(String(base));
+    await revelar(page);
+    const anuncio = () => page.locator('main [aria-live="polite"]').first().innerText();
     const mover = async (nombre: 'Avanzar' | 'Retroceder') => {
       if (gesto === 'botones') await (nombre === 'Avanzar' ? ejecutar(page) : boton(page, nombre)).click();
       else {
@@ -231,18 +196,21 @@ for (const [capitulo, variante, base, gesto] of [
         await page.keyboard.press(nombre === 'Avanzar' ? 'ArrowRight' : 'ArrowLeft');
       }
     };
-    await expect(paso(page)).toHaveValue(String(base));
     await mover('Avanzar');
     await expect(paso(page)).toHaveValue(String(base + 1));
-    await expect(anuncio).toContainText(`Se ejecutó L${base + 1}`);
+    await expect.poll(anuncio).toContain(`línea ${base + 1}`);
     await mover('Retroceder');
-    await expect(paso(page)).toHaveValue(String(base));
-    await expect(anuncio).not.toContainText('Se reveló');
-    await expect(anuncio).toContainText(`Se ejecutó L${base}`);
+    await reposar(page);
+    const vuelta = await anuncio();
+    expect(vuelta).not.toContain(`línea ${base + 1}`);
+    await mover('Avanzar');
+    await mover('Retroceder');
+    await reposar(page);
+    expect(await anuncio()).toBe(vuelta);
   });
 }
 
-// R2b-7: el aviso temporal no queda encima de ningún control.
+// R2b-7: el aviso no queda encima de ningún control.
 for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '140'], [390, 844, '100'], [390, 844, '140']] as const) {
   for (const aviso of ['enlace', 'pantalla completa']) {
     test(`R2b-7 el aviso de ${aviso} no tapa controles (${ancho}px al ${valor} %)`, async ({ page }) => {
@@ -253,23 +221,21 @@ for (const [ancho, alto, valor] of [[1280, 720, '100'], [1280, 720, '140'], [390
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('tipos', 'texto'));
       await tamano(page, valor);
-      if (aviso === 'enlace') {
-        await desplegar(page);
-        await boton(page, 'Copiar enlace').click();
-      } else await page.keyboard.press('f');
-      const mensaje = page.getByText(aviso === 'enlace' ? 'Enlace copiado.' : /La pantalla completa no está disponible/).first();
+      if (aviso === 'enlace') await copiarEnlace(page);
+      else await page.keyboard.press('f');
+      const mensaje = page.getByText(aviso === 'enlace' ? 'Enlace copiado.' : /La pantalla completa no está disponible/).filter({ visible: true }).first();
       await expect(mensaje).toBeVisible();
       const tapados = await mensaje.evaluate((nodo) => {
-        const controles = [...document.querySelectorAll<HTMLElement>('select, button, .modos label, input[type="range"], a.volver')];
+        // Con el diálogo abierto, los controles que cuentan son los suyos.
+        const raiz: ParentNode = nodo.closest('dialog') ?? document;
+        const controles = [...raiz.querySelectorAll<HTMLElement>('select, button, input, a.volver, summary')];
         const fallos: string[] = [];
         for (const c of controles) {
-          if (!c.checkVisibility()) continue;
+          if (!c.checkVisibility() || c.contains(nodo)) continue;
           c.scrollIntoView({ block: 'nearest' });
           const a = c.getBoundingClientRect();
           const b = nodo.getBoundingClientRect();
-          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) {
-            fallos.push((c.closest('label')?.querySelector('span') ?? c).textContent!.trim());
-          }
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) fallos.push(c.textContent!.trim());
         }
         return fallos;
       });
@@ -319,35 +285,20 @@ test.describe('R3b-2 fallo de carga en segundo plano', () => {
   });
 });
 
-// Un doble clic no encadena «Revelar» con su confirmación.
+// Un doble o triple clic en «Ver explicación» no ejecuta la línea siguiente.
 for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
-  test(`doble y triple clic en «Revelar respuesta» no revelan (${ancho}px)`, async ({ page }) => {
+  test(`doble y triple clic en «Ver explicación» no cruzan a la línea siguiente (${ancho}px)`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     for (const clics of [2, 3]) {
       await page.goto('about:blank');
       await abrir(page, ruta('tipos', 'texto', 'evaluacion'));
-      await boton(page, 'Revelar respuesta').click({ clickCount: clics, delay: 20 });
+      await boton(page, 'Ver explicación').click({ clickCount: clics, delay: 20 });
       await reposar(page);
-      await expect(region(page, 'Predicción').getByText('Justificación:')).toHaveCount(0);
-      await expect(paso(page)).toHaveAttribute('max', '1');
+      await expect(paso(page)).toHaveValue('1');
+      await page.evaluate(() => sessionStorage.clear());
     }
   });
 }
-
-test('«Cerrar enlace» cierra la alternativa manual y devuelve el foco', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });
-  });
-  for (const modoCaso of ['presentacion', 'evaluacion']) {
-    await page.goto('about:blank');
-    await abrir(page, ruta('tipos', 'texto', modoCaso));
-    await boton(page, 'Copiar enlace').click();
-    await expect(page.getByRole('textbox')).toBeVisible();
-    await boton(page, 'Cerrar enlace').click();
-    await expect(page.getByRole('textbox')).toHaveCount(0);
-    await expect(boton(page, 'Copiar enlace')).toBeFocused();
-  }
-});
 
 // Decisión 7: con un panel abierto, los atajos de la simulación no actúan y la reproducción se detiene.
 // El cursor se lee por CSS: lo que queda detrás de un diálogo modal está inerte.
@@ -376,8 +327,8 @@ for (const [capitulo, variante] of [['referencias', 'alias'], ['indices', 'ultim
       }
       await paso(page).fill('2');
       await boton(page, nombre).click();
-      // Sobre «Cerrar panel», Espacio cierra el panel y nada más.
-      await boton(page, 'Cerrar panel').focus();
+      // Sobre el botón de cerrar, Espacio cierra el panel y nada más.
+      await panel(page).getByRole('button', { name: /^Cerrar/ }).focus();
       await page.keyboard.press('Space');
       await expect(panel(page)).toHaveCount(0);
       await page.clock.runFor(4000);

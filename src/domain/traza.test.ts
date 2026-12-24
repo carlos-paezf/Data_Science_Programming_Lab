@@ -47,7 +47,8 @@ describe('matriz de resultados', () => {
   });
 
   it('cuenta 6 impresiones y 5 excepciones', () => {
-    const finales = matriz.map(([c, v]) => final(c, v));
+    // La cuenta es de los tres casos publicados; la fila de un caso nuevo no la cambia.
+    const finales = matriz.filter(([c]) => ['tipos', 'indices', 'referencias'].includes(c)).map(([c, v]) => final(c, v));
     expect(finales.filter((e) => e.salida.length === 1)).toHaveLength(6);
     expect(finales.map((e) => e.excepcion?.clase).filter(Boolean).sort()).toEqual([
       'IndexError', 'IndexError', 'IndexError', 'IndexError', 'ValueError',
@@ -228,10 +229,10 @@ describe('frase causal', () => {
   });
 
   it('usa los valores del estado, también en los fallos', () => {
-    expect(frases('tipos', 'invalido')[1]).toBe("int() no admite «x» en '7x', así que L2 se detiene y no se crea resultado.");
+    expect(frases('tipos', 'invalido')[1]).toBe("int() no admite «x» en '7x', así que la línea 2 se detiene y no se crea resultado.");
     expect(frases('indices', 'vacia')[0]).toBe('Los corchetes crean la lista A, sin elementos, y paradas queda apuntando a ella.');
     expect(frases('indices', 'ultimo')[2]).toBe("El índice -1 cuenta desde el final: destino recibe 'Duitama', de la posición 2.");
-    expect(frases('indices', 'fuera')[2]).toBe('El índice 3 no existe en 3 elementos, así que no se crea destino.');
+    expect(frases('indices', 'fuera')[2]).toBe('Una lista de 3 elementos no tiene índice 3, así que no se crea destino.');
     expect(frases('referencias', 'alias')[2]).toBe('Como cupos y prueba comparten la lista A, la posición 1 pasa de 1 a 0 para ambos.');
     expect(frases('referencias', 'copia')[2]).toBe('Solo prueba apunta a la lista B: allí la posición 1 pasa de 1 a 0 y la lista A no cambia.');
     expect(frases('referencias', 'copia')[3]).toBe('print(cupos) lee la lista A, así que la salida muestra [2, 1, 3].');

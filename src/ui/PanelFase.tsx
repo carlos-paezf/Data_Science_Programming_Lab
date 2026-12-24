@@ -1,0 +1,72 @@
+import type { AccionSesion, Estado, Fase, Operacion, Principal, Sesion } from '../domain';
+import type { Capitulo, Variante } from '../content';
+import PanelCierre from './PanelCierre';
+import PanelPregunta from './PanelPregunta';
+import PanelRespuesta from './PanelRespuesta';
+
+interface Props {
+  fase: Fase;
+  capitulo: Capitulo;
+  variante: Variante;
+  sesion: Sesion;
+  estado: Estado;
+  operacion: Operacion | null;
+  principal: Principal;
+  /** La comparación ya se puede abrir: se avisa de lo que mostrará. */
+  comparable: boolean;
+  despachar(a: AccionSesion): void;
+}
+
+/** Lo que aparecerá en memoria con la primera sentencia, sin adelantar valores derivados. */
+function primerCambio(v: Variante) {
+  const i = v.instrucciones[0]!;
+  if (i.op === 'asignar-lista') return `Al ejecutar la línea 1, en memoria aparecerá una lista y el nombre ${i.nombre}, con una flecha hasta ella.`;
+  if (i.op === 'asignar-literal') return `Al ejecutar la línea 1, en memoria aparecerá el nombre ${i.nombre} con su valor y su tipo.`;
+  return 'Ejecuta la línea 1 y mira qué aparece en memoria.';
+}
+
+export default function PanelFase({ fase, capitulo, variante, sesion, estado, operacion, principal, comparable, despachar }: Props) {
+  const prediccion = fase === 'pregunta' || fase === 'respuesta';
+  const frase = operacion?.narracion.frase ?? '';
+  const reintentar = () => despachar({ tipo: 'reintentar' });
+  return (
+    <section className={prediccion ? 'panel-fase prediccion' : 'panel-fase explicacion'} aria-label={prediccion ? 'Predicción' : 'Explicación'} data-fase={fase}>
+      {fase === 'inicio' && (
+        <>
+          <h2>Qué vas a lograr</h2>
+          <p>{capitulo.objetivo}</p>
+          <h3>Qué observar</h3>
+          <p>{primerCambio(variante)}</p>
+        </>
+      )}
+      {fase === 'avance' && (
+        <>
+          <h2>Qué ocurrió</h2>
+          <p className="frase">{frase}</p>
+          <p className="secundario">Sigue: ejecutar la línea {sesion.cursor + 1}.</p>
+        </>
+      )}
+      {fase === 'pregunta' && <PanelPregunta prediccion={variante.prediccion} sesion={sesion} despachar={despachar} />}
+      {fase === 'respuesta' && (
+        <PanelRespuesta
+          prediccion={variante.prediccion}
+          ampliacion={capitulo.ampliacion}
+          sesion={sesion}
+          ejecutado={operacion && { linea: Number(operacion.sentencia.slice(1)), frase }}
+          onReintentar={reintentar}
+        />
+      )}
+      {fase === 'cierre' && (
+        <PanelCierre
+          variante={variante}
+          frase={frase}
+          excepcion={Boolean(estado.excepcion)}
+          onReintentar={sesion.modo !== 'presentacion' && sesion.resolucion !== 'pendiente' ? reintentar : null}
+          conEnlace={principal.tipo !== 'otro-caso'}
+          proyeccion={sesion.modo === 'presentacion'}
+        />
+      )}
+      {comparable && <p className="secundario nota-comparar">Al comparar verás el resultado de los dos programas.</p>}
+    </section>
+  );
+}

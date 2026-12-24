@@ -1,7 +1,7 @@
 // Proyección, tamaños de texto, contraste, solapes, recortes, movimiento reducido y capturas.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { abrir, boton, casos, expect, paso, ruta, test, vigilarContexto, tamano, desplegar, ejecutar, PANELES, panel } from './apoyo';
+import { abrir, boton, casos, expect, paso, ruta, test, vigilarContexto, tamano, ejecutar, PANELES, panel, revelar, reposar } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
 const RESOLUCIONES = [
@@ -31,7 +31,7 @@ const ESTADOS = [
   { nombre: 'inicial', url: ruta('referencias', 'alias'), p: 0 },
   { nombre: 'escritura', url: ruta('referencias', 'copia'), p: 3 },
   { nombre: 'error', url: ruta('indices', 'fuera'), p: 3 },
-  { nombre: 'evaluacion-bloqueada', url: ruta('referencias', 'alias', 'evaluacion'), p: null },
+  { nombre: 'evaluacion-pendiente', url: ruta('referencias', 'alias', 'evaluacion'), p: null },
 ] as const;
 
 for (const [ancho, alto] of RESOLUCIONES) {
@@ -77,23 +77,31 @@ for (const valor of ['85', '100', '115', '140']) {
   }
 }
 
-// S8: consigna, código, diagrama, explicación.
-test('390 px: orden consigna, código, diagrama, explicación; los controles fijos no tapan el final', async ({ page }) => {
+// Orden único (§5): pregunta, código, memoria, panel, detalles y barra.
+test('390 px: orden pregunta, código, diagrama, panel, detalles; en la barra solo quedan fijos tres controles', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await abrir(page, ruta('referencias', 'alias', 'exploracion'));
-  const consigna = (await page.getByText(/prueba recibe cupos\./).boundingBox())!.y;
+  await abrir(page, ruta('referencias', 'alias'));
   await paso(page).fill('3');
   const arriba = async (n: string) => (await page.getByRole('region', { name: n, exact: true }).boundingBox())!.y;
-  expect(consigna).toBeLessThan(await arriba('Código'));
-  expect(await arriba('Código')).toBeLessThan(await arriba('Diagrama'));
-  expect(await arriba('Diagrama')).toBeLessThan(await arriba('Explicación'));
+  const ys = [await arriba('Pregunta'), await arriba('Código'), await arriba('Diagrama'), await arriba('Explicación'), (await page.locator('summary').filter({ hasText: /^Ver detalles/ }).boundingBox())!.y];
+  expect(ys).toEqual([...ys].sort((a, b) => a - b));
+  // Fijo es lo que sigue en el mismo punto de la ventana al desplazar; el resto va en el flujo.
+  const posiciones = async (y: number) => {
+    await page.evaluate((v) => window.scrollTo(0, v), y);
+    return page.locator('button:visible, input[type="range"]:visible').evaluateAll((els) =>
+      els.map((e) => ({ nombre: e.textContent!.trim() || e.getAttribute('aria-label'), y: e.getBoundingClientRect().top })),
+    );
+  };
+  const antes = await posiciones(0);
+  const despues = await posiciones(60);
+  expect(await page.evaluate(() => scrollY), 'la página tiene algo que desplazar').toBe(60);
+  const fijos = antes.filter((c, i) => c.y >= 0 && c.y < 844 && Math.abs(despues[i]!.y - c.y) < 1).map((c) => c.nombre);
+  expect(fijos).toEqual(['Retroceder', 'Ejecutar línea 4']);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const [final, barra] = await page.evaluate(() => [
-    Math.max(...[...document.querySelectorAll('.exploracion > *')].map((e) => e.getBoundingClientRect().bottom)),
-    document.querySelector('.controles')!.getBoundingClientRect().top,
-  ]);
-  expect(final).toBeLessThanOrEqual(barra! + 1);
-  expect(barra, 'la barra deja al menos la mitad de la pantalla').toBeGreaterThan(844 / 2);
+  const tope = (await boton(page, 'Retroceder').boundingBox())!.y;
+  const ultimo = (await page.locator('summary').filter({ hasText: /^Ver detalles/ }).boundingBox())!;
+  expect(ultimo.y + ultimo.height, 'lo último no queda bajo la barra').toBeLessThanOrEqual(tope + 1);
+  expect(tope, 'la barra deja al menos la mitad de la pantalla').toBeGreaterThan(844 / 2);
 });
 
 test('foco visible con contraste 3:1', async ({ page }) => {
@@ -137,7 +145,8 @@ test('movimiento reducido: sin animaciones y con la misma información', async (
 });
 
 test('rendimiento en navegador: respuesta a un salto', async ({ page }) => {
-  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  // Presentación: sin compuerta, el salto 1↔4 se aplica.
+  await abrir(page, ruta('referencias', 'copia'));
   const muestras = await page.evaluate(async () => {
     const control = document.querySelector<HTMLInputElement>('input[aria-label="Paso"]')!;
     const fijar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -159,34 +168,30 @@ test('rendimiento en navegador: respuesta a un salto', async ({ page }) => {
   expect(p95).toBeLessThan(200);
 });
 
-/** Evaluación revelada y panel abierto, a dos anchos y dos tamaños de texto. */
+/** Autoevaluación respondida y diálogos abiertos, a dos anchos y dos tamaños de texto. */
 for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
   for (const valor of ['100', '140']) {
-    test(`revelada y panel abierto ${ancho}×${alto} al ${valor} %`, async ({ page }) => {
+    test(`respuesta y diálogos abiertos ${ancho}×${alto} al ${valor} %`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('referencias', 'copia', 'evaluacion'));
       await tamano(page, valor);
-      await boton(page, 'Revelar respuesta').click();
-      await boton(page, 'Confirmar revelación').click();
+      await revelar(page);
       await terminarAnimaciones(page);
-      expect.soft(await auditar(page), 'revelada').toEqual([]);
+      expect.soft(await auditar(page), 'respuesta').toEqual([]);
       await page.goto('about:blank');
       await abrir(page, ruta('referencias', 'copia'));
       await tamano(page, valor);
       await paso(page).fill('3');
       for (const nombre of PANELES) {
-        await desplegar(page);
         await boton(page, nombre).click();
         await terminarAnimaciones(page);
-        const fallos = await page.evaluate(() => {
-          const cerrar = [...document.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Cerrar panel' && b.checkVisibility())!;
-          const panel = cerrar.closest('aside, dialog, [role="dialog"]')!;
-          const r = panel.getBoundingClientRect();
+        const fallos = await page.locator('dialog:modal').evaluate((dialogo) => {
+          const r = dialogo.getBoundingClientRect();
           return [
-            r.left < -1 || r.right > innerWidth + 1 ? 'panel fuera de la ventana' : '',
-            panel.scrollWidth > panel.clientWidth + 1 ? 'panel con desplazamiento horizontal' : '',
-            ...[...panel.querySelectorAll('*')]
-              .filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
+            r.left < -1 || r.right > innerWidth + 1 ? 'diálogo fuera de la ventana' : '',
+            dialogo.scrollWidth > dialogo.clientWidth + 1 ? 'diálogo con desplazamiento horizontal' : '',
+            ...[...dialogo.querySelectorAll('*')]
+              .filter((e) => e.checkVisibility() && !e.closest('.sr-only') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
               .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12)
               .map((e) => `fuente menor de 12px: ${e.textContent}`),
           ].filter(Boolean);
@@ -194,7 +199,6 @@ for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
         expect.soft(fallos, nombre).toEqual([]);
         await page.keyboard.press('Escape');
         await expect(panel(page)).toHaveCount(0);
-        await desplegar(page, false);
       }
     });
   }
@@ -228,32 +232,47 @@ test('capturas de escenas', async ({ page }) => {
     await paso(page).fill(String(p));
     await capturar(`${nombre}-1280`);
   }
+  const enPausa = async () => {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+  };
   await ir(ruta('indices', 'ultimo', 'evaluacion'));
-  await boton(page, 'Revelar respuesta').click();
-  await boton(page, 'Confirmar revelación').click();
-  await expect(boton(page, 'Nueva predicción')).toBeVisible();
-  await capturar('indices-ultimo-revelada-1280');
+  await enPausa();
+  await revelar(page);
+  await capturar('indices-ultimo-respuesta-1280');
   await ir(ruta('indices', 'vacia'));
-  await boton(page, 'Guía de repaso').click();
-  await expect(boton(page, 'Cerrar panel')).toBeVisible();
-  await capturar('guia-1280');
+  await boton(page, 'Ayuda').click();
+  await capturar('ayuda-1280');
   await page.setViewportSize({ width: 390, height: 844 });
   await ir(ruta('referencias', 'copia'));
   await paso(page).fill('3');
   await capturar('copia-p3-390');
-  // Predicción bloqueada con la flecha de `paradas` (R1c-1): a 1280 px con texto al 115 % y a 390 px.
-  for (const [nombre, ancho, alto, valor] of [
-    ['indices-ultimo-bloqueada-1280-115', 1280, 720, '115'],
-    ['indices-ultimo-bloqueada-390', 390, 844, '100'],
-  ] as const) {
-    await page.setViewportSize({ width: ancho, height: alto });
-    await ir(ruta('indices', 'ultimo', 'evaluacion'));
-    await tamano(page, valor);
-    await paso(page).fill('2');
-    await terminarAnimaciones(page);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    // En el teléfono el diagrama queda bajo la cabecera: se desplaza hasta él.
-    if (ancho < 700) await page.locator('[aria-label="Diagrama"]').evaluate((e) => e.scrollIntoView({ block: 'start' }));
-    await page.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
-  }
+  await ir(ruta('referencias', 'alias', 'exploracion'));
+  await enPausa();
+  await capturar('alias-pregunta-390');
+  // Pregunta pendiente con la flecha de `paradas`: a 1280 px con texto al 115 %.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await ir(ruta('indices', 'ultimo', 'evaluacion'));
+  await tamano(page, '115');
+  await enPausa();
+  await capturar('indices-ultimo-pendiente-1280-115');
 });
+
+// Evidencia de la publicación: las mismas escenas clave en la raíz y bajo la subruta.
+for (const base of ['', 'cursos/dsp/']) {
+  const nombreBase = base ? 'subruta' : 'raiz';
+  test(`capturas de la ${nombreBase}`, { tag: '@critico' }, async ({ page }) => {
+    mkdirSync(CAPTURAS, { recursive: true });
+    for (const [ancho, alto] of [[1280, 720], [390, 844]] as const) {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await page.goto(`./${base}`);
+      await page.screenshot({ path: `${CAPTURAS}/${nombreBase}-indice-${ancho}.png` });
+      await abrir(page, ruta('referencias', 'alias', 'exploracion', base));
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await reposar(page);
+      await page.screenshot({ path: `${CAPTURAS}/${nombreBase}-pregunta-${ancho}.png` });
+      await page.evaluate(() => sessionStorage.clear());
+    }
+  });
+}

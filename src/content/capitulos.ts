@@ -1,7 +1,7 @@
 import { congelar } from '../domain/congelar';
 import type { Instruccion, SentenciaId } from '../domain/tipos';
 import { codigo, literal } from './codigo';
-import type { Capitulo, Opcion, Prediccion, Variante } from './tipos';
+import type { Capitulo, Opcion, Prediccion, Termino, Transferencia, Variante } from './tipos';
 
 // Los resultados de la ejecución no se escriben aquí: los calcula el motor desde `instrucciones`.
 // `prediccion` sí declara respuesta y `esperado`; las pruebas los contrastan con la traza.
@@ -70,22 +70,20 @@ function preguntas(programa: readonly Instruccion[]): { consigna: string; pregun
   if (lectura)
     return {
       consigna: `¿Qué ocurre al consultar ${lectura.lista}[${dato.valor}] en ${lista.elementos.length ? 'esta lista' : 'una lista sin elementos'}?`,
-      pregunta: `Con ${dato.nombre} = ${dato.valor}, ¿qué celda leerá ${lectura.id}, si lee alguna? Explica cómo lo sabes.`,
+      pregunta: `Con ${dato.nombre} = ${dato.valor}, ¿qué celda leerá la línea ${lectura.id.slice(1)}, si lee alguna?`,
     };
   const vinculo = de(programa, 'compartir') ?? de(programa, 'copiar')!;
   const escritura = de(programa, 'escribir-indice')!;
   const recibe = `${vinculo.origen}${vinculo.op === 'copiar' ? '.copy()' : ''}`;
-  const existe = escritura.indice < lista.elementos.length;
   return {
-    consigna: `${vinculo.destino} recibe ${recibe}. ¿Qué pasará con ${lista.nombre} al ejecutar ${codigo(escritura)}?`,
-    pregunta:
-      `Si ejecutamos la línea ${escritura.id.slice(1)}, ¿cambiará ${lista.nombre}? ` +
-      (existe ? 'Explica qué objeto alcanza la escritura.' : 'Explica qué objeto y qué posición busca la escritura.'),
+    consigna: `Con ${vinculo.destino} = ${recibe}, ¿cambia ${lista.nombre} al ejecutar ${codigo(escritura)}?`,
+    // Igual en todas las variantes: un matiz distinto delataría cuáles se detienen.
+    pregunta: `Si ejecutamos la línea ${escritura.id.slice(1)}, ¿cambiará ${lista.nombre}? Elige el resultado y su razón.`,
   };
 }
 
 function variante(
-  v: Pick<Variante, 'id' | 'version' | 'etiqueta' | 'proposito' | 'instrucciones' | 'ensayo' | 'comparacion'> & {
+  v: Pick<Variante, 'id' | 'version' | 'etiqueta' | 'proposito' | 'instrucciones' | 'comparacion' | 'cierre' | 'transferencia'> & {
     prediccion: Omit<Prediccion, 'pregunta'>;
   },
 ): Variante {
@@ -108,6 +106,17 @@ function variante(
   };
 }
 
+/** En `codigo`, `___` es el hueco que completa la opción correcta. */
+function reto(t: Omit<Transferencia, 'opciones'> & { opciones: readonly OpcionDef[] }): Transferencia {
+  return { ...t, opciones: opciones(t.opciones) };
+}
+
+/** Último eslabón de la cadena de un capítulo: `siguiente` null. */
+const cierre = (idea: string, siguiente: string | null = null, texto = ''): Variante['cierre'] => ({
+  idea,
+  siguiente: siguiente === null ? null : { varianteId: siguiente, texto },
+});
+
 // ---------- tipos ----------
 
 const programaTipos = (unidades: string, convertir: boolean): Instruccion[] => [
@@ -121,11 +130,11 @@ const programaTipos = (unidades: string, convertir: boolean): Instruccion[] => [
 const baseTipos = {
   pausaTras: 'L1',
   pistas: [
-    'Mira cómo está escrito el valor de unidades en L1.',
-    'Lee L2 de dentro hacia fuera.',
+    'Mira cómo está escrito el valor de unidades en la línea 1.',
+    'Fíjate en qué operaciones hace la línea 2 y en qué orden.',
     'Fíjate en el tipo de dato que recibe cada operación.',
   ],
-  evidenciaVisible: 'En memoria, unidades aparece con su valor y su tipo. L2 muestra la operación exacta.',
+  evidenciaVisible: 'En memoria, unidades aparece con su valor y su tipo. La línea 2 muestra la operación exacta.',
 } as const;
 
 const COMPROBAR_TIPOS = 'Ejecuta la línea 2 y mira qué aparece en memoria, con qué valor y de qué tipo.';
@@ -136,6 +145,18 @@ const R_777 = 'resultado recibe "777", de tipo str';
 const R_21 = 'resultado recibe "21", de tipo str';
 const R_7X = 'resultado recibe "7x7x7x", de tipo str';
 const R_ERROR = 'resultado no se crea: hay ValueError';
+
+const RETO_CONVERTIR = reto({
+  situacion: 'Una impresora de etiquetas recibe como texto el número de páginas de un documento.',
+  codigo: ['paginas = "12"', 'print(___)'],
+  pregunta: '¿Qué expresión imprime 24, el doble como número?',
+  opciones: [
+    ['paginas * 2', 'Repite el texto: paginas sigue siendo str.'],
+    ['int(paginas) * 2', 'Primero convierte el texto en el entero 12 y después lo duplica.', true],
+    ['int(paginas * 2)', 'Repite el texto antes de convertir: el número queda en 1212, no en 24.'],
+  ],
+  esperado: '24',
+});
 
 const variantesTipos: Variante[] = [
   variante({
@@ -148,13 +169,25 @@ const variantesTipos: Variante[] = [
       ...baseTipos,
       comprobacion: COMPROBAR_TIPOS,
       opciones: [
-        [R_INT, 'L2 no llama a int(): unidades sigue siendo texto y * no calcula un producto con él.'],
+        [R_INT, 'Esta opción supone que Python convierte solo el texto en número. Sin int(), unidades sigue siendo texto.'],
         [R_777, 'unidades es texto, y un texto por 3 se repite tres veces.', true],
-        [R_21, 'Con un texto a la izquierda, * no calcula: repite sus caracteres.'],
-        [R_ERROR, 'Multiplicar un texto por un entero es válido y aquí nada intenta convertirlo.'],
+        [R_21, 'Esta opción supone que * calcula con los dígitos de un texto. Con un texto, * repite sus caracteres.'],
+        [R_ERROR, 'Esta opción supone que un texto no se puede multiplicar. Por un entero sí es válido: se repite.'],
       ],
       justificacion: 'unidades es texto. Texto por entero repite el texto. Una cadena de dígitos no se convierte sola.',
       esperado: { salida: '777', excepcion: null, listas: 0 },
+    }),
+    cierre: cierre('El mismo signo * hace cosas distintas según el tipo: con un texto, repite sus caracteres.', 'entero', 'Probar con int()'),
+    transferencia: reto({
+      situacion: 'Una impresora de etiquetas recibe como texto el número de páginas de un documento.',
+      codigo: ['paginas = "12"', 'print(paginas * 2)'],
+      pregunta: '¿Qué imprime este programa?',
+      opciones: [
+        ['24', 'Esta opción supone que * calcula con un texto. paginas está entre comillas: es str.'],
+        ['1212', 'Un texto por 2 se repite dos veces.', true],
+        ['14', 'Esta opción supone que se suma 2. El signo * aplicado a un texto lo repite.'],
+      ],
+      esperado: '1212',
     }),
   }),
   variante({
@@ -167,14 +200,16 @@ const variantesTipos: Variante[] = [
       ...baseTipos,
       comprobacion: COMPROBAR_TIPOS,
       opciones: [
-        [R_777, 'int() actúa antes que *: al multiplicar ya hay un entero, no un texto.'],
-        [R_21, 'El producto de dos enteros es un entero y nada lo convierte de nuevo en texto.'],
+        [R_777, 'Esta opción supone que * recibe el texto. int() actúa antes: al multiplicar ya hay un entero.'],
+        [R_21, 'Esta opción supone que el resultado vuelve a ser texto. Dos enteros dan un entero.'],
         [R_INT, 'int() convierte "7" en 7 y después 7 * 3 da 21.', true],
-        [R_ERROR, 'El texto "7" contiene solo un dígito, así que int() puede convertirlo.'],
+        [R_ERROR, 'Esta opción supone que int() no puede convertir un texto. "7" solo tiene un dígito, así que sí puede.'],
       ],
       justificacion: 'int(unidades) produce un entero. Entero por entero calcula el producto.',
       esperado: { salida: '21', excepcion: null, listas: 0 },
     }),
+    cierre: cierre('int() convierte el texto en un número antes del cálculo. Así * sí multiplica.', 'invalido', 'Probar con "7x"'),
+    transferencia: RETO_CONVERTIR,
   }),
   variante({
     id: 'invalido',
@@ -187,12 +222,24 @@ const variantesTipos: Variante[] = [
       comprobacion: 'Ejecuta la línea 2, mira la excepción y comprueba que resultado no aparece en memoria.',
       opciones: [
         [R_ERROR, 'La x no forma parte de un entero: int() falla y resultado no se crea.', true],
-        [R_INT, 'int() no descarta la x para quedarse con el 7: exige que todo el texto sea un entero.'],
-        [R_7X, 'int() se evalúa antes que *, así que el texto nunca llega a repetirse.'],
-        [R_21, 'No llega a haber producto: int() falla antes, y L2 tampoco convierte nada a texto.'],
+        [R_INT, 'Esta opción supone que int() descarta la x y deja el 7. Exige que todo el texto sea un entero.'],
+        [R_7X, 'Esta opción supone que * actúa primero. int() va antes, así que el texto nunca llega a repetirse.'],
+        [R_21, 'Esta opción supone que llega a haber un producto. int() falla antes, y la línea 2 no convierte nada a texto.'],
       ],
       justificacion: 'La x impide convertir el texto a entero. La sentencia falla y el programa se detiene.',
       esperado: { salida: null, excepcion: 'ValueError', listas: 0 },
+    }),
+    cierre: cierre('int() solo convierte un texto si todo él representa un entero. Revisa el dato antes de convertirlo.'),
+    transferencia: reto({
+      situacion: 'Un formulario entrega como texto la edad de cada persona.',
+      codigo: ['edad = ___', 'print(int(edad))'],
+      pregunta: '¿Con qué valor se imprime un número sin error?',
+      opciones: [
+        ['"20 años"', 'Esta opción supone que int() toma solo los dígitos. Exige que todo el texto sea un entero.'],
+        ['"veinte"', 'Esta opción supone que int() entiende números escritos con letras. No los convierte.'],
+        ['"20"', 'Todo el texto representa un entero, así que int() lo convierte.', true],
+      ],
+      esperado: '20',
     }),
   }),
 ];
@@ -211,17 +258,17 @@ const PARADAS = ['Tunja', 'Paipa', 'Duitama'];
 const baseIndices = {
   pausaTras: 'L2',
   pistas: [
-    'La primera posición tiene índice 0. Los índices negativos cuentan desde el final.',
     'Cuenta cuántos elementos tiene paradas.',
-    'Comprueba si i cumple -n <= i < n, donde n es la longitud.',
+    'La primera posición tiene índice 0. Los índices negativos cuentan desde el final.',
+    'Compara el número que guarda i con las posiciones que tiene la lista.',
   ],
   evidenciaVisible: 'El diagrama muestra la lista con la posición de cada celda, desde 0, y el valor de i.',
 } as const;
 
-const CELDA_TUNJA = 'La celda de "Tunja", en la posición 0';
-const CELDA_PAIPA = 'La celda de "Paipa", en la posición 1';
-const CELDA_DUITAMA = 'La celda de "Duitama", en la posición 2';
-const NINGUNA = 'Ninguna: L3 lanza IndexError y termina';
+const CELDA_TUNJA = 'La primera celda, la de "Tunja"';
+const CELDA_PAIPA = 'La segunda celda, la de "Paipa"';
+const CELDA_DUITAMA = 'La tercera celda, la de "Duitama"';
+const NINGUNA = 'Ninguna: Python lanza IndexError';
 
 const variantesIndices: Variante[] = [
   variante({
@@ -234,13 +281,25 @@ const variantesIndices: Variante[] = [
       ...baseIndices,
       comprobacion: 'Ejecuta la línea 3 y mira qué celda se resalta y qué recibe destino.',
       opciones: [
-        [CELDA_TUNJA, 'Tunja está en la posición 0; el índice -1 cuenta desde el final.'],
-        [CELDA_PAIPA, 'Paipa está en la posición 1; -1 señala el último elemento, no el penúltimo.'],
+        [CELDA_TUNJA, 'Esta opción supone que -1 señala el comienzo. Los negativos cuentan desde el final.'],
+        [CELDA_PAIPA, 'Esta opción supone que -1 es el penúltimo. -1 señala el último elemento.'],
         [CELDA_DUITAMA, '-1 es válido y señala la posición 3 + (-1) = 2, donde está Duitama.', true],
-        [NINGUNA, 'Un índice negativo es válido mientras no sea menor que -3.'],
+        [NINGUNA, 'Esta opción supone que un índice negativo no es válido. Lo es mientras no sea menor que -3.'],
       ],
-      justificacion: '-1 cumple -3 <= i < 3. La posición es 3 + (-1) = 2.',
+      justificacion: 'Los índices negativos cuentan desde el final: -1 señala la última celda, que es la de la posición 2.',
       esperado: { salida: 'Duitama', excepcion: null, listas: 1 },
+    }),
+    cierre: cierre('Un índice negativo cuenta desde el final: -1 señala el último elemento.', 'fuera', 'Probar con el índice 3'),
+    transferencia: reto({
+      situacion: 'Las cinco respuestas de una encuesta quedaron guardadas en una lista.',
+      codigo: ['respuestas = [3, 5, 4, 2, 1]', 'print(respuestas[-1])'],
+      pregunta: '¿Qué imprime este programa?',
+      opciones: [
+        ['3', 'Esta opción supone que -1 señala el comienzo. Los negativos cuentan desde el final.'],
+        ['1', 'El índice -1 señala la última respuesta.', true],
+        ['2', 'Esta opción supone que -1 es la penúltima. -1 señala la última.'],
+      ],
+      esperado: '1',
     }),
   }),
   variante({
@@ -254,12 +313,24 @@ const variantesIndices: Variante[] = [
       comprobacion: 'Ejecuta la línea 3 y mira qué celda se resalta y qué recibe destino.',
       opciones: [
         [CELDA_TUNJA, 'El índice 0 señala la primera posición, donde está Tunja.', true],
-        [CELDA_PAIPA, 'Paipa está en la posición 1 y el conteo empieza en 0.'],
-        [CELDA_DUITAMA, 'Duitama es el último elemento; desde el final se llega con -1, no con 0.'],
-        [NINGUNA, 'La lista tiene tres elementos, así que la posición 0 existe.'],
+        [CELDA_PAIPA, 'Esta opción supone que el conteo empieza en 1. Empieza en 0; Paipa está en la posición 1.'],
+        [CELDA_DUITAMA, 'Esta opción supone que 0 señala el final. Al último elemento se llega desde el final con -1.'],
+        [NINGUNA, 'Esta opción supone que la posición 0 no existe. La lista tiene tres elementos, así que sí existe.'],
       ],
-      justificacion: '0 cumple -3 <= i < 3 y señala la primera celda.',
+      justificacion: 'El conteo empieza en 0, así que el índice 0 señala la primera celda.',
       esperado: { salida: 'Tunja', excepcion: null, listas: 1 },
+    }),
+    cierre: cierre('El conteo de posiciones empieza en 0: el primer elemento está en el índice 0.'),
+    transferencia: reto({
+      situacion: 'Las cinco respuestas de una encuesta quedaron guardadas en una lista.',
+      codigo: ['respuestas = [2, 4, 5, 3, 1]', 'print(respuestas[0])'],
+      pregunta: '¿Qué imprime este programa?',
+      opciones: [
+        ['4', 'Esta opción supone que el conteo empieza en 1. Empieza en 0.'],
+        ['2', 'El índice 0 señala la primera respuesta.', true],
+        ['1', 'Esta opción supone que 0 señala el final. Desde el final se cuenta con negativos.'],
+      ],
+      esperado: '2',
     }),
   }),
   variante({
@@ -268,18 +339,29 @@ const variantesIndices: Variante[] = [
     etiqueta: 'Índice 3',
     proposito: 'Comparar un índice con la longitud de la lista.',
     instrucciones: programaIndices(PARADAS, 3),
-    ensayo: { varianteId: 'ultimo', texto: 'Probar con el índice -1' },
     prediccion: prediccion({
       ...baseIndices,
       comprobacion: 'Ejecuta la línea 3 y mira la comprobación del índice y si aparece destino.',
       opciones: [
-        [CELDA_TUNJA, 'Al pasarse del final, Python no vuelve a empezar por la posición 0.'],
-        [CELDA_PAIPA, 'Paipa está en la posición 1 y Python no traslada el índice 3 a otra posición.'],
-        [CELDA_DUITAMA, 'Hay 3 elementos, pero Duitama está en la posición 2: la longitud no es el último índice.'],
+        [CELDA_TUNJA, 'Esta opción supone que al pasarse del final Python vuelve a la posición 0. No lo hace.'],
+        [CELDA_PAIPA, 'Esta opción supone que Python cambia el índice 3 por otra posición. No lo ajusta.'],
+        [CELDA_DUITAMA, 'Esta opción supone que la longitud es el último índice. Hay 3 elementos y Duitama está en la posición 2.'],
         [NINGUNA, 'Los índices válidos van de -3 a 2, y 3 queda fuera.', true],
       ],
       justificacion: 'La longitud es 3 y los índices válidos van de -3 a 2.',
       esperado: { salida: null, excepcion: 'IndexError', listas: 1 },
+    }),
+    cierre: cierre('El último índice es uno menos que la longitud: pasarse de él detiene el programa.', 'vacia', 'Probar con la lista vacía'),
+    transferencia: reto({
+      situacion: 'Las cinco respuestas de una encuesta quedaron guardadas en una lista.',
+      codigo: ['respuestas = [3, 5, 4, 2, 1]', 'print(respuestas[___])'],
+      pregunta: '¿Cuál es el mayor índice válido para respuestas?',
+      opciones: [
+        ['5', 'Esta opción supone que la longitud es el último índice. El conteo empieza en 0.'],
+        ['4', 'Hay cinco elementos, en las posiciones 0 a 4.', true],
+        ['3', 'Ese índice existe, pero no es el mayor: falta la última posición.'],
+      ],
+      esperado: '1',
     }),
   }),
   variante({
@@ -288,19 +370,30 @@ const variantesIndices: Variante[] = [
     etiqueta: 'Lista vacía, índice -1',
     proposito: 'Consultar una posición en una lista sin elementos.',
     instrucciones: programaIndices([], -1),
-    ensayo: { varianteId: 'ultimo', texto: 'Probar con una lista de tres paradas' },
     prediccion: prediccion({
       ...baseIndices,
       evidenciaVisible: 'El diagrama muestra la lista sin elementos y el valor de i.',
       comprobacion: 'Ejecuta la línea 3 y mira la comprobación del índice y si aparece destino.',
       opciones: [
-        ['Ninguna: destino recibe una cadena vacía', 'Si no hay elemento, Python no entrega un texto de reemplazo.'],
-        [NINGUNA, 'La lista tiene 0 elementos, así que ningún índice existe, tampoco -1.', true],
-        ['Ninguna: destino recibe el valor None', 'Leer una posición inexistente no devuelve None: lanza una excepción.'],
-        ['Ninguna: destino recibe el valor de i', 'i solo indica qué posición buscar; no pasa a ser el elemento leído.'],
+        ['Ninguna: destino recibe una cadena vacía', 'Esta opción supone que Python entrega un texto de reemplazo. Si no hay elemento, no entrega nada.'],
+        ['Ninguna: el programa lanza un IndexError', 'La lista tiene 0 elementos, así que ningún índice existe, tampoco -1.', true],
+        ['Ninguna: destino recibe el valor None', 'Esta opción supone que leer una posición inexistente devuelve None. Python detiene el programa.'],
+        ['Ninguna: destino recibe el valor de i', 'Esta opción supone que destino recibe el número i. i solo indica qué posición buscar.'],
       ],
-      justificacion: 'Con n = 0 la condición -n <= i < n no se cumple para ningún entero.',
+      justificacion: 'Sin elementos no hay posiciones: ningún índice sirve, tampoco -1.',
       esperado: { salida: null, excepcion: 'IndexError', listas: 1 },
+    }),
+    cierre: cierre('Una lista sin elementos no tiene ningún índice válido.', 'primero', 'Probar con tres paradas y el índice 0'),
+    transferencia: reto({
+      situacion: 'Una encuesta puede llegar sin respuestas.',
+      codigo: ['respuestas = ___', 'print(respuestas[-1])'],
+      pregunta: '¿Con qué lista se puede leer el índice -1 sin error?',
+      opciones: [
+        ['[]', 'Esta opción supone que -1 siempre existe. Sin elementos no hay último.'],
+        ['[4]', 'Con un elemento, el índice -1 lo señala.', true],
+        ['Ninguna de las dos', 'Esta opción supone que un índice negativo nunca sirve en listas cortas. Basta un elemento.'],
+      ],
+      esperado: '4',
     }),
   }),
 ];
@@ -317,22 +410,35 @@ const programaReferencias = (copiar: boolean, indice: number): Instruccion[] => 
 const baseReferencias = {
   pausaTras: 'L2',
   pistas: [
-    'Sigue la flecha de cada nombre.',
-    'Comprueba a qué lista llega la flecha de prueba antes de L3.',
-    'Comprueba que el índice de L3 exista en esa lista.',
+    'Sigue las dos flechas. ¿Dónde termina cada una?',
+    'Mira a qué lista llega la flecha de prueba antes de la línea 3.',
+    'Compara el índice de la línea 3 con las posiciones de esa lista.',
   ],
   evidenciaVisible: 'El diagrama muestra la flecha de cada nombre hasta su lista.',
 } as const;
 
 // Las variantes con el mismo índice comparten los cuatro textos; cambian el orden y las explicaciones.
-const SI_COMPARTEN = 'Sí, cupos quedará en [2, 0, 3]: los dos nombres llegan al objeto que cambia';
-const NO_OTRO_OBJETO = 'No, cupos seguirá en [2, 1, 3]: la escritura llega a un objeto distinto';
+const SI_COMPARTEN = 'Sí, cupos quedará en [2, 0, 3]: los dos nombres llegan a la lista que cambia';
+const NO_OTRA_LISTA = 'No, cupos seguirá en [2, 1, 3]: la escritura llega a una lista distinta';
 const NO_SOLO_NOMBRE = 'No, cupos seguirá en [2, 1, 3]: la escritura solo afecta al nombre prueba';
-const NINGUNA_LISTA = 'Ninguna lista cambia: L3 se detiene con IndexError, pues no hay posición 1';
+const NINGUNA_LISTA = 'Ninguna lista cambia: se detiene con IndexError, pues no hay posición 1';
 const SI_ULTIMO = 'Sí, cupos cambia: el 0 reemplaza a su último elemento, el 3';
 const SI_AGREGA = 'Sí, cupos recibe un 0 como nuevo elemento al final';
-const NO_SE_DETIENE = 'No, L3 se detiene con IndexError y ninguna lista cambia';
-const NO_IGNORA = 'No, Python ignora esa escritura y continúa con L4';
+const NO_SE_DETIENE = 'No, se detiene con IndexError y ninguna lista cambia';
+const NO_IGNORA = 'No, Python ignora esa escritura y continúa con la línea 4';
+
+const RETO_REEMPLAZAR = reto({
+  situacion: 'Un sensor de temperatura guardó tres lecturas y hay que corregir una.',
+  codigo: ['lecturas = [18, 21, 19]', 'lecturas[2] = 0', 'print(lecturas)'],
+  pregunta: '¿Qué imprime este programa?',
+  opciones: [
+    ['Nada: se detiene con IndexError', 'Esta opción supone que con tres elementos no existe el 2. Las posiciones son 0, 1 y 2.'],
+    ['[18, 21, 0]', 'La posición 2 existe y es la última: el 0 reemplaza al 19.', true],
+    ['[18, 21, 19, 0]', 'Esta opción supone que asignar por índice agrega elementos. Solo reemplaza.'],
+    ['[18, 0, 19]', 'Esta opción supone que el conteo empieza en 1. Empieza en 0.'],
+  ],
+  esperado: '[18, 21, 0]',
+});
 
 const variantesReferencias: Variante[] = [
   variante({
@@ -346,13 +452,25 @@ const variantesReferencias: Variante[] = [
       ...baseReferencias,
       comprobacion: 'Ejecuta la línea 3 y mira qué lista recibe el 0.',
       opciones: [
-        [NO_SOLO_NOMBRE, 'La escritura no cambia el nombre prueba, sino la lista a la que llega, que es la de cupos.'],
-        [NINGUNA_LISTA, 'La lista tiene tres elementos, así que la posición 1 existe.'],
-        [SI_COMPARTEN, 'prueba = cupos no copia: L3 escribe en la lista A, a la que llegan los dos nombres.', true],
-        [NO_OTRO_OBJETO, 'No hay otro objeto: con la asignación directa sigue existiendo una sola lista.'],
+        [NO_SOLO_NOMBRE, 'Esta opción supone que escribir con prueba solo afecta a ese nombre. Cambia la lista, que también es la de cupos.'],
+        [NINGUNA_LISTA, 'Esta opción supone que la posición 1 no existe. La lista tiene tres elementos: 0, 1 y 2.'],
+        [SI_COMPARTEN, 'Ambos nombres apuntan a la misma lista. Al reemplazar el segundo valor mediante prueba, también ves el cambio desde cupos.', true],
+        [NO_OTRA_LISTA, 'Esta opción supone que hay una segunda lista. Asignar no copia: sigue existiendo una sola.'],
       ],
-      justificacion: 'La asignación añade un nombre para la lista A. L3 cambia A, y cupos llega a A.',
+      justificacion: 'La asignación añade un nombre para la lista A. La línea 3 cambia A, y cupos llega a A.',
       esperado: { salida: '[2, 0, 3]', excepcion: null, listas: 1 },
+    }),
+    cierre: cierre('Asignar una lista no la copia: con cualquiera de los dos nombres cambias los mismos datos.', 'alias-fuera', 'Probar con el índice 3'),
+    transferencia: reto({
+      situacion: 'Las lecturas de un sensor de temperatura se ajustan con otro nombre.',
+      codigo: ['lecturas = [18, 21, 19]', 'ajuste = lecturas', 'ajuste[0] = 0', 'print(lecturas)'],
+      pregunta: '¿Qué imprime print(lecturas)?',
+      opciones: [
+        ['[18, 21, 19]', 'Esta opción supone que ajuste es una copia. Asignar no copia la lista.'],
+        ['[0, 21, 19]', 'Los dos nombres llegan a la misma lista y cambia la primera posición.', true],
+        ['[18, 0, 19]', 'Esta opción supone que el índice 0 es el segundo valor. Es el primero.'],
+      ],
+      esperado: '[0, 21, 19]',
     }),
   }),
   variante({
@@ -366,13 +484,25 @@ const variantesReferencias: Variante[] = [
       ...baseReferencias,
       comprobacion: 'Ejecuta la línea 3 y mira qué lista recibe el 0.',
       opciones: [
-        [SI_COMPARTEN, 'Los dos nombres no llegan al mismo objeto: copy() creó otra lista para prueba.'],
-        [NO_OTRO_OBJETO, 'copy() creó la lista B: L3 escribe allí y cupos sigue llegando a la lista A.', true],
-        [NO_SOLO_NOMBRE, 'La escritura sí cambia un objeto, la lista B; cupos no cambia porque llega a otra lista.'],
-        [NINGUNA_LISTA, 'La copia tiene tres elementos, así que la posición 1 existe.'],
+        [SI_COMPARTEN, 'Esta opción supone que los dos nombres llegan a la misma lista. copy() creó otra para prueba.'],
+        [NO_OTRA_LISTA, 'copy() creó la lista B: la línea 3 escribe allí y cupos sigue llegando a la lista A.', true],
+        [NO_SOLO_NOMBRE, 'El resultado es cierto, pero la razón es otra: el 0 no cambia el nombre prueba, sino la lista B, a la que llega.'],
+        [NINGUNA_LISTA, 'Esta opción supone que la copia no tiene posición 1. Tiene tres elementos, como cupos.'],
       ],
-      justificacion: 'copy() es superficial: crea otro contenedor, sin copiar objetos anidados. L3 cambia solo B.',
+      justificacion: 'copy() crea una segunda lista, B, y prueba llega a ella. La línea 3 cambia solo B.',
       esperado: { salida: '[2, 1, 3]', excepcion: null, listas: 2 },
+    }),
+    cierre: cierre('copy() crea otra lista: reemplazar un elemento en la copia no cambia la original.', 'copia-fuera', 'Probar con copy() y el índice 3'),
+    transferencia: reto({
+      situacion: 'Las lecturas de un sensor de temperatura se ajustan en una copia.',
+      codigo: ['lecturas = [18, 21, 19]', 'ajuste = lecturas.copy()', 'ajuste[0] = 0', 'print(lecturas)'],
+      pregunta: '¿Qué imprime print(lecturas)?',
+      opciones: [
+        ['[0, 21, 19]', 'Esta opción supone que ajuste llega a la misma lista. copy() creó otra.'],
+        ['[18, 0, 19]', 'Esta opción supone que cambia la original y en el segundo valor. La escritura va a la copia.'],
+        ['[18, 21, 19]', 'La escritura cambia la copia; la lista original queda igual.', true],
+      ],
+      esperado: '[18, 21, 19]',
     }),
   }),
   variante({
@@ -381,18 +511,21 @@ const variantesReferencias: Variante[] = [
     etiqueta: 'Asignación directa, índice 3',
     proposito: 'Comprobar el índice antes de escribir tras una asignación directa.',
     instrucciones: programaReferencias(false, 3),
+    comparacion: { con: 'copia-fuera', texto: 'Comparar con copy()' },
     prediccion: prediccion({
       ...baseReferencias,
       comprobacion: 'Ejecuta la línea 3 y mira la comprobación del índice y si cambia alguna lista.',
       opciones: [
-        [SI_AGREGA, 'Asignar por índice no añade elementos, aunque los dos nombres lleguen a la misma lista.'],
-        [NO_SE_DETIENE, 'La lista A tiene las posiciones 0, 1 y 2: la 3 no existe y L3 falla sin escribir.', true],
-        [SI_ULTIMO, 'El último elemento está en la posición 2, no en la 3, y Python no ajusta el índice.'],
-        [NO_IGNORA, 'Python no pasa por alto un índice inexistente: lanza IndexError y se detiene.'],
+        [SI_AGREGA, 'Esta opción supone que asignar por índice agrega elementos. No agrega, aunque los dos nombres compartan lista.'],
+        [NO_SE_DETIENE, 'La lista A tiene las posiciones 0, 1 y 2: la 3 no existe y la línea 3 falla sin escribir.', true],
+        [SI_ULTIMO, 'Esta opción supone que 3 señala el último elemento. El último está en la posición 2 y Python no ajusta el índice.'],
+        [NO_IGNORA, 'Esta opción supone que Python salta una escritura imposible. Lanza IndexError y detiene el programa.'],
       ],
-      justificacion: 'La longitud es 3 y el último índice es 2. L3 falla sin cambiar nada y L4 no se ejecuta.',
+      justificacion: 'La longitud es 3 y el último índice es 2. La línea 3 falla sin cambiar nada y la línea 4 no se ejecuta.',
       esperado: { salida: null, excepcion: 'IndexError', listas: 1 },
     }),
+    cierre: cierre('Asignar por índice solo reemplaza elementos que ya existen; no agrega otros.', 'copia', 'Probar con copy() y el índice 1'),
+    transferencia: RETO_REEMPLAZAR,
   }),
   variante({
     id: 'copia-fuera',
@@ -400,28 +533,69 @@ const variantesReferencias: Variante[] = [
     etiqueta: 'Copia con copy(), índice 3',
     proposito: 'Comprobar el índice antes de escribir tras usar copy().',
     instrucciones: programaReferencias(true, 3),
+    comparacion: { con: 'alias-fuera', texto: 'Comparar con asignación' },
     prediccion: prediccion({
       ...baseReferencias,
       comprobacion: 'Ejecuta la línea 3 y mira la comprobación del índice y si cambia alguna lista.',
       opciones: [
-        [NO_SE_DETIENE, 'La copia tiene tres elementos, como cupos: la posición 3 no existe y L3 falla.', true],
-        [NO_IGNORA, 'La excepción detiene el programa aunque la escritura fuera sobre la copia: L4 no se ejecuta.'],
-        [SI_ULTIMO, 'prueba llega a una copia y, además, el último elemento está en la posición 2, no en la 3.'],
-        [SI_AGREGA, 'Escribir en la posición 3 no añade un elemento, y prueba ni siquiera llega a la lista de cupos.'],
+        [NO_SE_DETIENE, 'La copia tiene tres elementos, como cupos: la posición 3 no existe y la línea 3 falla.', true],
+        [NO_IGNORA, 'Esta opción supone que un fallo sobre la copia no detiene el programa. Sí lo detiene: la línea 4 no se ejecuta.'],
+        [SI_ULTIMO, 'Esta opción supone que prueba cambia cupos y que 3 es la última posición. prueba llega a una copia y el último índice es 2.'],
+        [SI_AGREGA, 'Esta opción supone que se agrega un elemento a cupos. Escribir así no agrega, y prueba llega a otra lista.'],
       ],
-      justificacion: 'El índice 3 no existe en la copia. L3 falla sin cambiar ninguna lista y L4 no se ejecuta.',
+      justificacion: 'El índice 3 no existe en la copia. La línea 3 falla sin cambiar ninguna lista y la línea 4 no se ejecuta.',
       esperado: { salida: null, excepcion: 'IndexError', listas: 2 },
+    }),
+    cierre: cierre('La copia tiene las mismas posiciones que la original: si un índice no existe en una, tampoco en la otra.'),
+    transferencia: reto({
+      situacion: 'Se corrige una lectura de un sensor en una copia.',
+      codigo: ['lecturas = [18, 21, 19]', 'ajuste = lecturas.copy()', 'ajuste[2] = 0', 'print(ajuste)'],
+      pregunta: '¿Qué imprime print(ajuste)?',
+      opciones: [
+        ['[18, 21, 19]', 'Esta opción supone que la copia no se puede cambiar. Es otra lista y admite cambios.'],
+        ['[18, 0, 19]', 'Esta opción supone que el conteo empieza en 1. El índice 2 señala el tercer valor.'],
+        ['[18, 21, 0]', 'La copia tiene tres elementos: la posición 2 existe y es la última.', true],
+      ],
+      esperado: '[18, 21, 0]',
     }),
   }),
 ];
+
+const variable = (ejemplo: string): Termino => ({
+  termino: 'variable',
+  definicion: `Una variable es un nombre que permite consultar un valor. Aquí, ${ejemplo}.`,
+});
+const LISTA: Termino = { termino: 'lista', definicion: 'Grupo ordenado de elementos. Se escribe entre corchetes.' };
+const INDICE: Termino = {
+  termino: 'índice',
+  definicion: 'Número que indica una posición de la lista. El conteo empieza en 0 y los negativos cuentan desde el final.',
+};
+const INDEX_ERROR: Termino = {
+  termino: 'IndexError',
+  definicion: 'Aviso con el que Python detiene el programa cuando se usa un índice que la lista no tiene.',
+};
+
+const TEMA = 'Fundamentos de Python';
 
 export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
   {
     id: 'tipos',
     titulo: 'Tipos de datos',
-    invitacion: '¿Qué hace el asterisco cuando el dato llega como texto?',
+    tema: TEMA,
+    situacion: 'Un archivo de inventario trae como texto las unidades de cada lote. Hay tres lotes.',
+    invitacion: '¿Qué cambia si se convierte el dato antes de multiplicar?',
+    terminos: [
+      { termino: 'unidades', definicion: 'Cantidad de productos de un lote. En el programa, es el nombre que permite consultar ese dato.' },
+      { termino: 'resultado', definicion: 'Nombre que la línea 2 quiere dar a lo que calcula.' },
+      variable('unidades permite ver la cantidad de un lote'),
+      { termino: 'texto (str)', definicion: 'Caracteres escritos entre comillas, simples o dobles. Pueden incluir dígitos. Python llama str a este tipo.' },
+      { termino: 'entero (int)', definicion: 'Número sin parte decimal, como 4 o -2. Python llama int a este tipo.' },
+      { termino: '*', definicion: 'Operador. Lo que hace depende del tipo de los valores que une.' },
+      { termino: 'int()', definicion: 'Función que intenta crear un número entero con el texto que recibe.', enCodigo: 'int(' },
+      { termino: 'ValueError', definicion: 'Aviso con el que Python detiene el programa cuando una operación recibe un valor que no puede usar.' },
+    ],
     conceptos: ['Tipo de un valor', 'Conversión explícita'],
-    objetivo: 'Predecir el tipo y el valor de una operación a partir del tipo de sus operandos.',
+    objetivo: 'Predecir el tipo y el valor de un resultado según el tipo de los datos que se operan.',
     variantePredeterminada: 'texto',
     variantes: variantesTipos,
     ampliacion: {
@@ -430,16 +604,27 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       ejemplo: '"5" * 2 da "55". int("5") * 2 da 10.',
     },
     ayudaDocente: [
-      'Muestre L1 y pregunte qué distingue a "7" de 7.',
-      'Pida la predicción antes de ejecutar L2.',
-      'Compare «Texto "7"» con «int() con "7"»: ¿qué cambia en L2?',
-      'Cierre con «int() con "7x"»: pregunte qué nombres habrá en memoria después de L2.',
+      'Muestra la línea 1 y pregunta qué distingue a "7" de 7.',
+      'Pide la predicción antes de ejecutar la línea 2.',
+      'Compara «Texto "7"» con «int() con "7"»: ¿qué cambia en la línea 2?',
+      'Cierra con «int() con "7x"»: pregunta qué nombres habrá en memoria después de la línea 2.',
     ],
   },
   {
     id: 'indices',
     titulo: 'Índices de una lista',
-    invitacion: '¿Qué parada selecciona el índice -1?',
+    tema: TEMA,
+    situacion: 'Una ruta registra sus paradas en orden. A veces la lista llega sin paradas.',
+    invitacion: '¿Qué ocurre al pedir una posición de la lista, exista o no?',
+    terminos: [
+      { termino: 'paradas', definicion: 'Lugares de una ruta, en orden. En el programa, es el nombre de la lista que los guarda.' },
+      { termino: 'i', definicion: 'Nombre que guarda el número de la posición que se quiere consultar.' },
+      { termino: 'destino', definicion: 'Nombre que la línea 3 quiere dar a la parada consultada.' },
+      LISTA,
+      INDICE,
+      { termino: 'longitud', definicion: 'Cantidad de elementos de la lista.' },
+      INDEX_ERROR,
+    ],
     conceptos: ['Índice positivo y negativo', 'Longitud de una lista'],
     objetivo: 'Decidir si un índice es válido y qué celda selecciona.',
     variantePredeterminada: 'ultimo',
@@ -451,17 +636,28 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
     },
     ayudaDocente: [
       'Cuenten en voz alta los elementos y sus posiciones, desde 0.',
-      'Deténgase tras L2 y pida predecir qué hará L3.',
-      'Pregunte cuál es el último índice válido y compárelo con la longitud.',
-      'Compare con «Lista vacía, índice -1»: ¿cuántas posiciones hay para consultar?',
+      'Detente tras la línea 2 y pide predecir qué hará la línea 3.',
+      'Pregunta cuál es el último índice válido y compáralo con la longitud.',
+      'Compara con «Lista vacía, índice -1»: ¿cuántas posiciones hay para consultar?',
     ],
   },
   {
     id: 'referencias',
     titulo: 'Referencias y copias de listas',
-    invitacion: '¿Modificar la prueba cambia los cupos originales?',
+    tema: TEMA,
+    situacion: 'Una agenda de laboratorio guarda los cupos de cada turno. Se ensaya un ajuste con otro nombre.',
+    invitacion: '¿Cambiará la agenda original al ajustar la prueba?',
+    terminos: [
+      { termino: 'cupos', definicion: 'Lugares disponibles en cada turno. En el programa, es un nombre que permite consultarlos.' },
+      { termino: 'prueba', definicion: 'Nombre que el programa usa para ensayar un ajuste.' },
+      variable('cupos permite ver los lugares disponibles por turno'),
+      LISTA,
+      INDICE,
+      { termino: 'copy()', definicion: 'Método que crea una copia superficial: una lista nueva con los mismos elementos.', enCodigo: '.copy()' },
+      INDEX_ERROR,
+    ],
     conceptos: ['Referencia compartida', 'Copia superficial'],
-    objetivo: 'Distinguir compartir una lista de copiarla y predecir el efecto de una escritura.',
+    objetivo: 'Distinguir entre compartir una lista y copiarla, y predecir qué cambia al reemplazar un elemento.',
     variantePredeterminada: 'alias',
     variantes: variantesReferencias,
     ampliacion: {
@@ -470,10 +666,10 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       ejemplo: 'Si a = [[1]] y b = a.copy(), entonces b[0] y a[0] son la misma lista interior.',
     },
     ayudaDocente: [
-      'Antes de L2 pregunte cuántas listas habrá.',
-      'Siga las flechas de cupos y prueba.',
-      'Ejecute L3, retroceda un paso y vuelva a avanzar.',
-      'Compare «Asignación directa» con «Copia con copy()» y pregunte cuándo usaría cada una.',
+      'Antes de la línea 2 pregunta cuántas listas habrá.',
+      'Sigue las flechas de cupos y prueba.',
+      'Ejecuta la línea 3, retrocede un paso y vuelve a avanzar.',
+      'Compara «Asignación directa» con «Copia con copy()» y pregunta cuándo usarían cada una.',
     ],
   },
 ]);

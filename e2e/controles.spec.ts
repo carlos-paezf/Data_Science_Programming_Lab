@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir as abrirCaso, boton, cerrar, combo, cursor, expect, lineaActiva, modo, panel, paso, region, ruta, test, ejecutar, sinPausa, velocidad } from './apoyo';
+import { abrir as abrirCaso, abrirDetalles, boton, cerrar, combo, copiarEnlace, cursor, ejecutar, expect, lineaActiva, modo, panel, paso, ponerModo, region, ruta, sinPausa, test, velocidad } from './apoyo';
 
 /** Adelanta el reloj en tramos hasta el siguiente paso; los tiempos exactos se comprueban en movimiento.spec.ts. */
 async function siguiente(page: Page) {
@@ -23,9 +23,9 @@ test('reproducir, pausa en la predicción, continuar, final y «Repetir»', asyn
   await siguiente(page);
   await siguiente(page);
   await expect(boton(page, 'Reproducir')).toBeVisible();
-  const explicacion = region(page, 'Explicación');
-  await expect(explicacion).toContainText('Predicción');
-  await expect(explicacion).toContainText('¿cambiará cupos?');
+  const prediccion = region(page, 'Predicción');
+  await expect(prediccion).toContainText('Comenta tu respuesta antes de ejecutar la línea 3');
+  await expect(page.locator('.pregunta-vigente')).toContainText('¿cambiará cupos?');
   await expect(page.getByRole('radiogroup', { name: 'Tu predicción' })).toHaveCount(0);
   await page.clock.runFor(20_000);
   expect(await cursor(page), 'no avanza solo tras la pausa').toBe(2);
@@ -62,7 +62,7 @@ test('cambiar variante o modo durante la reproducción la detiene y no quedan te
   expect(await cursor(page)).toBe(0);
   await boton(page, 'Reproducir').click();
   await siguiente(page);
-  await modo(page, 'Exploración').check();
+  await ponerModo(page, 'Estudiar');
   await expect(boton(page, 'Reproducir')).toBeVisible();
   await page.clock.runFor(10_000);
   expect(await cursor(page)).toBe(1);
@@ -86,11 +86,13 @@ test('cambiar la velocidad entre reproducciones cambia el ritmo desde ese moment
   await expect(paso(page)).toHaveValue('2');
 });
 
-test('cambiar de capítulo durante la reproducción: empieza en 0, detenido y sin temporizadores', async ({ page }) => {
+test('salir al índice durante la reproducción y abrir otro caso: empieza en 0, detenido y sin temporizadores', async ({ page }) => {
   await abrirConReloj(page, ruta('indices', 'ultimo'));
   await boton(page, 'Reproducir').click();
   await siguiente(page);
-  await combo(page, 'Capítulo').selectOption({ label: 'Referencias y copias de listas' });
+  await page.getByRole('link', { name: 'Volver al índice' }).click();
+  await page.getByRole('link', { name: 'Referencias y copias de listas' }).click();
+  await page.clock.runFor(1000);
   await expect(page.locator('[data-linea="L1"] code')).toHaveText('cupos = [2, 1, 3]');
   await expect(paso(page)).toHaveValue('0');
   await expect(boton(page, 'Reproducir')).toBeVisible();
@@ -118,34 +120,30 @@ test('teclado: Espacio, flechas, R, F y Esc', async ({ page }) => {
   await page.keyboard.press('f');
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
 
-  const abrir = boton(page, 'Guía de repaso');
-  await abrir.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Cerrar panel' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Cerrar panel' })).toHaveCount(0);
-  await expect(abrir).toBeFocused();
+  for (const nombre of ['Ayuda', 'Ayuda docente', 'Opciones']) {
+    const abridor = boton(page, nombre);
+    await abridor.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel(page).locator(':focus'), `${nombre}: el foco entra`).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toHaveCount(0);
+    await expect(abridor).toBeFocused();
+  }
 });
 
 test('teclado: sin efecto en controles de formulario ni con modificadores; Espacio activa el botón una vez', async ({ page }) => {
   await abrirCaso(page, ruta('indices', 'ultimo'));
   await page.keyboard.press('ArrowRight');
-  for (const control of [combo(page, 'Variante'), combo(page, 'Tamaño de texto'), modo(page, 'Presentación')]) {
-    await control.focus();
-    await page.keyboard.press('r');
-    await page.keyboard.press('f');
-    expect(await cursor(page)).toBe(1);
-    await expect(boton(page, 'Reproducir')).toBeVisible();
-  }
-  // En «Capítulo» la «r» elegiría «Referencias…» de forma nativa: se prueba con la «f», que no empieza ningún título.
-  await combo(page, 'Capítulo').focus();
+  await combo(page, 'Variante').focus();
+  // La «r» y la «f» no eligen ninguna variante: solo importa que no actúen como atajos.
+  await page.keyboard.press('r');
   await page.keyboard.press('f');
   expect(await cursor(page)).toBe(1);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Índices de una lista');
+  await expect(boton(page, 'Reproducir')).toBeVisible();
   expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   // Los controles de «Opciones» tampoco disparan atajos.
   await boton(page, 'Opciones').click();
-  for (const control of [combo(page, 'Velocidad'), page.getByRole('checkbox', { name: 'Pausar en la predicción' })]) {
+  for (const control of [combo(page, 'Velocidad'), combo(page, 'Tamaño de texto'), modo(page, 'Presentación'), page.getByRole('checkbox', { name: 'Pausar en la predicción' })]) {
     await control.focus();
     await page.keyboard.press('r');
     await page.keyboard.press('f');
@@ -174,7 +172,7 @@ test('todos los controles se alcanzan con Tab y muestran foco visible', async ({
   await page.keyboard.press('ArrowRight');
   const vistos = new Set<string>();
   const sinFoco: string[] = [];
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < 40; i += 1) {
     await page.keyboard.press('Tab');
     const f = await page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
@@ -189,37 +187,41 @@ test('todos los controles se alcanzan con Tab y muestran foco visible', async ({
   }
   expect(sinFoco).toEqual([]);
   expect([...vistos]).toEqual(
-    expect.arrayContaining(['Volver al índice', 'Capítulo', 'Variante', 'Iniciar evaluación', 'Guía de repaso', 'Ayuda docente', 'Tamaño de texto', 'Copiar enlace', 'Opciones', 'Reiniciar', 'Retroceder', 'Ejecutar línea 2', 'Paso']),
+    expect.arrayContaining(['Volver al índice', 'Variante', 'Ayuda', 'Opciones', '¿Qué significa «cupos»?', 'Reiniciar', 'Retroceder', 'Ejecutar línea 2', 'Paso']),
   );
 });
 
-test('paneles: Exploración muestra historial hasta el cursor; Presentación los abre bajo demanda', async ({ page }) => {
-  await page.goto(ruta('referencias', 'alias', 'exploracion'));
+test('detalles a demanda en las tres vistas; la ayuda docente es la del capítulo', async ({ page }) => {
+  await abrirCaso(page, ruta('referencias', 'alias', 'presentacion'));
   await paso(page).fill('3');
+  await expect(region(page, 'Inspector')).toBeHidden();
+  await abrirDetalles(page);
   await expect(region(page, 'Historial').getByRole('listitem')).toHaveCount(3);
   await expect(region(page, 'Antes y después')).toContainText('[2, 0, 3]');
   await expect(region(page, 'Antes y después')).toContainText('[2, 1, 3]');
-  await modo(page, 'Presentación').check();
-  await expect(region(page, 'Inspector')).toHaveCount(0);
-  await boton(page, 'Guía de repaso').click();
   await expect(region(page, 'Inspector')).toBeVisible();
-  // El panel es modal: se cierra antes de abrir el siguiente.
-  await page.keyboard.press('Escape');
-  await expect(region(page, 'Inspector')).toHaveCount(0);
   await boton(page, 'Ayuda docente').click();
-  // La ayuda es la del capítulo abierto; su texto cambió en 1.1.
   for (const linea of capitulos.find((c) => c.id === 'referencias')!.ayudaDocente) await expect(panel(page)).toContainText(linea);
+  await cerrar(page);
+  await ponerModo(page, 'Estudiar');
+  await expect(boton(page, 'Ayuda docente')).toHaveCount(0);
+  await abrirDetalles(page);
+  await expect(region(page, 'Historial').getByRole('listitem')).toHaveCount(3);
 });
 
-test('portapapeles y pantalla completa no disponibles: aviso y enlace seleccionable', async ({ page }) => {
+test('portapapeles y pantalla completa no disponibles: campo manual en el diálogo y aviso fuera de la pregunta', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } });
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('no'));
   });
-  await page.goto(ruta('tipos', 'entero'));
-  await boton(page, 'Copiar enlace').click();
-  await expect(page.getByRole('textbox')).toHaveValue(/#\/caso\/tipos\?modo=presentacion&v=03$/);
+  await abrirCaso(page, ruta('tipos', 'entero'));
+  await copiarEnlace(page);
+  await expect(panel(page).getByRole('textbox')).toHaveValue(/#\/caso\/tipos\?modo=presentacion&v=03$/);
+  await cerrar(page);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.keyboard.press('f');
-  await expect(page.getByText(/pantalla completa no está disponible/).first()).toBeVisible();
+  const aviso = page.getByText(/pantalla completa no está disponible/).filter({ visible: true }).first();
+  await expect(aviso).toContainText('F11');
+  const [a, p] = [(await aviso.boundingBox())!, (await page.locator('.pregunta-vigente').boundingBox())!];
+  expect(a.y >= p.y + p.height || a.y + a.height <= p.y, 'el aviso no cae sobre la pregunta').toBe(true);
 });

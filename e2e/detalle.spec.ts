@@ -1,5 +1,5 @@
 // El dibujo de cada transformación contra valores escritos aquí, no tomados del motor.
-import { casos, expect, paso, ruta, test, abrir, boton, panel } from './apoyo';
+import { casos, expect, paso, ruta, test, abrir, region, sinPausa } from './apoyo';
 
 test('repetición: tres bloques y el resultado', async ({ page }) => {
   await abrir(page, ruta('tipos', 'texto'));
@@ -69,14 +69,16 @@ const ROTULOS: Record<string, string[][]> = {
   'referencias/alias-fuera': [cupos, alias, escribe],
   'referencias/copia-fuera': [cupos, copia, escribe],
 };
-const LECTURAS: Record<string, string> = {
-  'indices/ultimo': 'Se leyó la posición 2 de la lista A con el índice -1.',
-  'indices/primero': 'Se leyó la posición 0 de la lista A con el índice 0.',
+const LECTURAS: Record<string, RegExp> = {
+  'indices/ultimo': /índice -1 cuenta desde el final.*posición 2/,
+  'indices/primero': /índice 0 señala la posición 0/,
 };
 
 for (const caso of casos) {
   test(`rótulos «lee», «nuevo», «mismo objeto» y «copia de A»: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante));
+    // En la pausa (fase de pregunta) no se rotula la relación: C1 se comprueba en fugas.spec.ts.
+    await sinPausa(page);
     const esperado = ROTULOS[caso.nombre]!;
     expect(esperado).toHaveLength(caso.pasos);
     for (const [i, rotulos] of esperado.entries()) {
@@ -97,9 +99,7 @@ for (const caso of casos) {
     const frase = LECTURAS[caso.nombre];
     if (frase) {
       await paso(page).fill('3');
-      // S6: los cuatro apartados del paso están en la guía.
-      await boton(page, 'Guía de repaso').click();
-      await expect(panel(page)).toContainText(frase);
+      await expect(region(page, 'Explicación')).toContainText(frase);
     }
   });
 }

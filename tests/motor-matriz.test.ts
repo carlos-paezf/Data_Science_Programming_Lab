@@ -14,7 +14,8 @@ const plano = (e: Estado) => ({
 it('contenido y matriz tienen exactamente las mismas variantes', () => {
   const contenido = capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`));
   expect([...contenido].sort()).toEqual(casos.map((c) => c.nombre).sort());
-  expect(matriz).toHaveLength(11);
+  // Las once publicadas siguen todas; un caso nuevo añade sus filas.
+  expect(matriz.filter((m) => ['tipos', 'indices', 'referencias'].includes(m.capitulo))).toHaveLength(11);
 });
 
 describe.each(casos)('$nombre', (caso) => {

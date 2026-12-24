@@ -7,9 +7,10 @@ describe('analizarRuta', () => {
     expect(analizarRuta(hash)).toEqual({ tipo: 'indice' });
   });
 
+  // T1: sin `modo` se entra a Estudiar.
   it('usa los valores predeterminados', () => {
     expect(analizarRuta('#/caso/indices')).toEqual({
-      tipo: 'caso', capituloId: 'indices', varianteId: 'ultimo', modo: 'presentacion', versionExplicita: false,
+      tipo: 'caso', capituloId: 'indices', varianteId: 'ultimo', modo: 'exploracion', versionExplicita: false,
     });
   });
 

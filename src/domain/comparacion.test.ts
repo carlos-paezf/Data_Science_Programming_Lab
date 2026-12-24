@@ -6,8 +6,9 @@ import { comparacionDisponible, crearSesion, lineasDe, reducir, type Sesion } fr
 import { estadoEn, generarTraza, indicesNegativosVisibles, trazarPrograma } from './traza';
 import type { Instruccion, Traza } from './tipos';
 
+// T1: en Presentación no hay compuerta y se puede saltar a cualquier paso.
 const en = (variante: string, paso: number): Sesion =>
-  reducir(crearSesion({ capituloId: 'referencias', varianteId: variante }), { tipo: 'saltar', paso });
+  reducir(crearSesion({ capituloId: 'referencias', varianteId: variante, modo: 'presentacion' }), { tipo: 'saltar', paso });
 const foto = (t: Traza, p: number) => {
   const e = estadoEn(t, p);
   return {
@@ -77,6 +78,16 @@ describe.each(['alias', 'copia'])('comparación desde %s', (v) => {
   });
 });
 
+// T10
+describe.each(['alias-fuera', 'copia-fuera'])('comparación con índice 3 desde %s', (v) => {
+  it('compara las dos de índice 3, con la asignación a la izquierda, y acaba en la excepción', () => {
+    const c = crearComparacion(en(v, 3));
+    expect([c.izquierda.varianteId, c.derecha.varianteId]).toEqual(['alias-fuera', 'copia-fuera']);
+    expect(reducirComparacion(c, { tipo: 'saltar', paso: 99 }).cursor).toBe(3);
+    expect(ambos(reducirComparacion(c, { tipo: 'volver-a-l2' }))).toEqual(TABLA[2]);
+  });
+});
+
 describe('disponibilidad y líneas', () => {
   it('exige comparación, cursor 3 o más, sin reproducir y fuera de evaluación', () => {
     expect(comparacionDisponible(en('alias', 2))).toBe(false);
@@ -84,13 +95,16 @@ describe('disponibilidad y líneas', () => {
     expect(comparacionDisponible(en('copia', 4))).toBe(true);
     expect(comparacionDisponible({ ...en('copia', 3), reproduciendo: true })).toBe(false);
     expect(comparacionDisponible({ ...en('alias', 3), modo: 'exploracion' })).toBe(true);
-    expect(comparacionDisponible({ ...en('alias', 3), modo: 'evaluacion', evaluacion: 'revelada' })).toBe(false);
-    expect(comparacionDisponible(en('alias-fuera', 3))).toBe(false);
-    expect(() => crearComparacion(en('alias-fuera', 3))).toThrow(ConfiguracionInvalida);
+    expect(comparacionDisponible({ ...en('alias', 3), modo: 'evaluacion', resolucion: 'comprobada' })).toBe(false);
+    // T10: las cuatro de referencias se comparan; las demás, no.
+    expect(comparacionDisponible(en('alias-fuera', 3))).toBe(true);
+    const sin = crearSesion({ capituloId: 'indices', modo: 'presentacion' });
+    expect(comparacionDisponible({ ...sin, cursor: 3 })).toBe(false);
+    expect(() => crearComparacion(sin)).toThrow(ConfiguracionInvalida);
   });
 
   it('cuenta las líneas del programa y ningún salto pasa de la excepción', () => {
-    const s = crearSesion({ capituloId: 'indices', varianteId: 'fuera' });
+    const s = crearSesion({ capituloId: 'indices', varianteId: 'fuera', modo: 'presentacion' });
     expect(lineasDe(s)).toBe(4);
     expect(reducir(s, { tipo: 'saltar', paso: lineasDe(s) }).cursor).toBe(3);
     expect(lineasDe(crearSesion({ capituloId: 'tipos' }))).toBe(3);
