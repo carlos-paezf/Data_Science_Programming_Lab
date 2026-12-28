@@ -1,7 +1,11 @@
 import { congelar } from '../domain/congelar';
+import { ConfiguracionInvalida } from '../domain/errores';
 import type { Instruccion, SentenciaId } from '../domain/tipos';
 import { codigo, literal } from './codigo';
-import type { Capitulo, Opcion, Prediccion, Termino, Transferencia, Variante } from './tipos';
+import { coordenadas } from './coordenadas';
+import { demoras } from './demoras';
+import { promedio } from './promedio';
+import type { Capitulo, ComparacionDef, Opcion, Prediccion, Termino, Transferencia, Variante } from './tipos';
 
 // Los resultados de la ejecución no se escriben aquí: los calcula el motor desde `instrucciones`.
 // `prediccion` sí declara respuesta y `esperado`; las pruebas los contrastan con la traza.
@@ -31,7 +35,7 @@ function anotacion(i: Instruccion): string {
     case 'asignar-lista':
       return `Crea una lista y la nombra ${i.nombre}.`;
     case 'repetir':
-      return `Opera ${i.origen} por ${i.veces}.`;
+      return `Calcula ${i.origen} * ${i.veces}.`;
     case 'convertir-multiplicar':
       return `Aplica int() a ${i.origen} y multiplica.`;
     case 'leer-indice':
@@ -44,6 +48,9 @@ function anotacion(i: Instruccion): string {
       return `Escribe en el índice ${i.indice} de ${i.lista}.`;
     case 'imprimir':
       return `Muestra ${i.nombre}.`;
+    default:
+      // Los casos con estas instrucciones escriben sus anotaciones en su propio archivo.
+      throw new ConfiguracionInvalida(`Sin anotación para ${i.op}`);
   }
 }
 
@@ -163,7 +170,7 @@ const variantesTipos: Variante[] = [
     id: 'texto',
     version: '01',
     etiqueta: 'Texto "7"',
-    proposito: 'Observar qué hace el operador * según el tipo del dato que recibe.',
+    proposito: 'Observar qué hace el signo * según el tipo del dato que recibe.',
     instrucciones: programaTipos('7', false),
     prediccion: prediccion({
       ...baseTipos,
@@ -226,7 +233,7 @@ const variantesTipos: Variante[] = [
         [R_7X, 'Esta opción supone que * actúa primero. int() va antes, así que el texto nunca llega a repetirse.'],
         [R_21, 'Esta opción supone que llega a haber un producto. int() falla antes, y la línea 2 no convierte nada a texto.'],
       ],
-      justificacion: 'La x impide convertir el texto a entero. La sentencia falla y el programa se detiene.',
+      justificacion: 'La x impide convertir el texto a entero. La línea falla y el programa se detiene.',
       esperado: { salida: null, excepcion: 'ValueError', listas: 0 },
     }),
     cierre: cierre('int() solo convierte un texto si todo él representa un entero. Revisa el dato antes de convertirlo.'),
@@ -377,7 +384,7 @@ const variantesIndices: Variante[] = [
       opciones: [
         ['Ninguna: destino recibe una cadena vacía', 'Esta opción supone que Python entrega un texto de reemplazo. Si no hay elemento, no entrega nada.'],
         ['Ninguna: el programa lanza un IndexError', 'La lista tiene 0 elementos, así que ningún índice existe, tampoco -1.', true],
-        ['Ninguna: destino recibe el valor None', 'Esta opción supone que leer una posición inexistente devuelve None. Python detiene el programa.'],
+        ['Ninguna: destino recibe el valor None', 'Esta opción supone que leer una posición inexistente entrega None. Python detiene el programa.'],
         ['Ninguna: destino recibe el valor de i', 'Esta opción supone que destino recibe el número i. i solo indica qué posición buscar.'],
       ],
       justificacion: 'Sin elementos no hay posiciones: ningún índice sirve, tampoco -1.',
@@ -477,7 +484,7 @@ const variantesReferencias: Variante[] = [
     id: 'copia',
     version: '02',
     etiqueta: 'Copia con copy(), índice 1',
-    proposito: 'Seguir una escritura hecha sobre lo que devuelve copy().',
+    proposito: 'Seguir una escritura hecha sobre la lista que crea copy().',
     instrucciones: programaReferencias(true, 1),
     comparacion: { con: 'alias', texto: 'Comparar con asignación' },
     prediccion: prediccion({
@@ -561,19 +568,52 @@ const variantesReferencias: Variante[] = [
   }),
 ];
 
+/** La asignación directa va siempre a la izquierda. */
+const comparacionReferencias = (directa: string, copia: string): ComparacionDef => ({
+  variantes: [directa, copia],
+  rotulos: ['Asignación directa', 'Copia superficial'],
+  rotulosCodigo: ['asignación', 'copia'],
+  nombre: 'Comparación de asignación y copia',
+  filas: ['cupos'],
+  desde: 'L3',
+  retorno: 'L2',
+  textoRetorno: 'Volver a la línea 2',
+});
+
 const variable = (ejemplo: string): Termino => ({
   termino: 'variable',
-  definicion: `Una variable es un nombre que permite consultar un valor. Aquí, ${ejemplo}.`,
+  definicion: `Una variable es un nombre que permite consultar un valor: se dice que apunta a él. Aquí, ${ejemplo}.`,
 });
-const LISTA: Termino = { termino: 'lista', definicion: 'Grupo ordenado de elementos. Se escribe entre corchetes.' };
+const LISTA: Termino = { termino: 'lista', definicion: 'Grupo ordenado de elementos. Se escribe entre corchetes [ ]. En el dibujo, cada elemento ocupa una celda (una casilla).' };
 const INDICE: Termino = {
   termino: 'índice',
-  definicion: 'Número que indica una posición de la lista. El conteo empieza en 0 y los negativos cuentan desde el final.',
+  definicion: 'Número que indica una posición de la lista. El conteo empieza en 0 y los negativos cuentan desde el final. Va entre corchetes [ ].',
+};
+const PRINT: Termino = {
+  termino: 'print()',
+  definicion: 'Orden que muestra en el cuadro «Salida» lo que recibe entre paréntesis ( ).',
+  enCodigo: 'print(',
+};
+const EXCEPCION: Termino = {
+  termino: 'excepción',
+  definicion: 'Aviso de error de Python. Cuando aparece, el programa ya no sigue con las líneas que faltan. Se dice que el programa la lanza.',
 };
 const INDEX_ERROR: Termino = {
   termino: 'IndexError',
-  definicion: 'Aviso con el que Python detiene el programa cuando se usa un índice que la lista no tiene.',
+  definicion: 'Excepción que aparece cuando se usa un índice que la lista no tiene.',
 };
+
+const TIPO: Termino = { termino: 'tipo', definicion: 'La clase de un dato, como texto o número entero. Decide qué se puede hacer con él.' };
+const LIST: Termino = { termino: 'list', definicion: 'Nombre que Python da al tipo de una lista.' };
+
+const EJECUTAR: Termino = { termino: 'ejecutar', definicion: 'Hacer que Python cumpla lo que dice una línea del programa.' };
+const MEMORIA: Termino = { termino: 'memoria', definicion: 'Donde Python guarda los datos mientras el programa funciona. El dibujo la muestra.' };
+const IGUAL: Termino = { termino: '=', definicion: 'El signo de asignar: deja en lo de la izquierda lo que resulta a la derecha. A la izquierda va un nombre o una posición.' };
+const REFERENCIA: Termino = { termino: 'referencia', definicion: 'El camino de un nombre hasta su dato. En el dibujo es la flecha.' };
+const COMILLAS: Termino = { termino: 'comillas', definicion: 'Signos, " o \', que delimitan un texto: marcan dónde empieza y dónde acaba.' };
+const CONVERSION: Termino = { termino: 'conversión explícita', definicion: 'Convertir un dato porque el programa lo pide, con una orden como int(). Python no lo hace solo.' };
+const EXPRESION: Termino = { termino: 'expresión', definicion: 'Una parte de una línea que da un resultado, como 2 * 3.' };
+const COPIA: Termino = { termino: 'copia superficial', definicion: 'copy() crea otra lista, otro contenedor de elementos. Es superficial: los objetos anidados, como listas dentro de la lista, no se duplican.' };
 
 const TEMA = 'Fundamentos de Python';
 
@@ -588,14 +628,24 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       { termino: 'unidades', definicion: 'Cantidad de productos de un lote. En el programa, es el nombre que permite consultar ese dato.' },
       { termino: 'resultado', definicion: 'Nombre que la línea 2 quiere dar a lo que calcula.' },
       variable('unidades permite ver la cantidad de un lote'),
-      { termino: 'texto (str)', definicion: 'Caracteres escritos entre comillas, simples o dobles. Pueden incluir dígitos. Python llama str a este tipo.' },
-      { termino: 'entero (int)', definicion: 'Número sin parte decimal, como 4 o -2. Python llama int a este tipo.' },
-      { termino: '*', definicion: 'Operador. Lo que hace depende del tipo de los valores que une.' },
-      { termino: 'int()', definicion: 'Función que intenta crear un número entero con el texto que recibe.', enCodigo: 'int(' },
-      { termino: 'ValueError', definicion: 'Aviso con el que Python detiene el programa cuando una operación recibe un valor que no puede usar.' },
+      { termino: 'texto (str)', definicion: 'Caracteres escritos entre comillas, simples o dobles. Pueden incluir dígitos (las cifras del 0 al 9). En Python este tipo es str.' },
+      { termino: 'entero (int)', definicion: 'Número sin parte decimal, como 4 o -2, escrito con dígitos (las cifras del 0 al 9). En Python este tipo es int.' },
+      TIPO,
+      { termino: 'cadena', definicion: 'Otro nombre para un texto. Una cadena vacía, "", no tiene ningún carácter.' },
+      { termino: '*', definicion: 'Signo. Lo que hace depende del tipo de los valores que une.' },
+      { termino: 'int()', definicion: 'Orden que intenta crear un número entero con el texto que recibe.', enCodigo: 'int(' },
+      PRINT,
+      EXCEPCION,
+      { termino: 'ValueError', definicion: 'Excepción que aparece cuando una operación recibe un valor que no puede usar.' },
+      IGUAL,
+      EJECUTAR,
+      MEMORIA,
+      COMILLAS,
+      CONVERSION,
+      EXPRESION,
     ],
     conceptos: ['Tipo de un valor', 'Conversión explícita'],
-    objetivo: 'Predecir el tipo y el valor de un resultado según el tipo de los datos que se operan.',
+    objetivo: 'Predecir el tipo y el valor de un resultado según el tipo de los datos que se usan.',
     variantePredeterminada: 'texto',
     variantes: variantesTipos,
     ampliacion: {
@@ -620,18 +670,32 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       { termino: 'paradas', definicion: 'Lugares de una ruta, en orden. En el programa, es el nombre de la lista que los guarda.' },
       { termino: 'i', definicion: 'Nombre que guarda el número de la posición que se quiere consultar.' },
       { termino: 'destino', definicion: 'Nombre que la línea 3 quiere dar a la parada consultada.' },
+      { termino: 'None', definicion: 'Valor especial de Python que significa «no hay un valor». No es el número 0. Su tipo es NoneType.' },
+      INDEX_ERROR,
       LISTA,
       INDICE,
       { termino: 'longitud', definicion: 'Cantidad de elementos de la lista.' },
-      INDEX_ERROR,
+      { termino: 'variable', definicion: 'Un nombre que el programa da a un dato y que permite consultarlo después. Se dice que apunta a ese dato.' },
+      TIPO,
+      { termino: 'entero (int)', definicion: 'Número sin parte decimal, como 4 o -2, escrito con dígitos (las cifras del 0 al 9). En Python este tipo es int.' },
+      { termino: 'cadena (str)', definicion: 'Texto escrito entre comillas. Una cadena vacía, "", no tiene caracteres. En Python este tipo es str.' },
+      LIST,
+      PRINT,
+      EXCEPCION,
+      IGUAL,
+      EJECUTAR,
+      MEMORIA,
+      COMILLAS,
+      { termino: '-', definicion: 'Entre dos números, los resta. Delante de n o de un número, indica que es menor que cero.' },
+      { termino: '+', definicion: 'Signo que suma dos números.' },
     ],
     conceptos: ['Índice positivo y negativo', 'Longitud de una lista'],
     objetivo: 'Decidir si un índice es válido y qué celda selecciona.',
     variantePredeterminada: 'ultimo',
     variantes: variantesIndices,
     ampliacion: {
-      regla: 'Un índice es válido si -n <= i < n. Si es negativo y válido, la posición es n + i.',
-      errorFrecuente: 'Confundir n con el último índice (n - 1 si n ≥ 1). La vacía no tiene índices válidos.',
+      regla: 'Un índice es válido si está entre -n y n - 1, ambos incluidos, donde n es la cantidad de elementos. Si es negativo, se cuenta desde el final: -1 es el último.',
+      errorFrecuente: 'Confundir la longitud n con el último índice: el último índice es la longitud menos uno, n - 1.',
       ejemplo: 'En ["a", "b"], los índices válidos son -2, -1, 0 y 1.',
     },
     ayudaDocente: [
@@ -653,13 +717,24 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       variable('cupos permite ver los lugares disponibles por turno'),
       LISTA,
       INDICE,
-      { termino: 'copy()', definicion: 'Método que crea una copia superficial: una lista nueva con los mismos elementos.', enCodigo: '.copy()' },
+      { termino: 'copy()', definicion: 'Orden que crea una copia superficial: una lista nueva con los mismos elementos.', enCodigo: '.copy()' },
+      TIPO,
+      LIST,
+      PRINT,
+      EXCEPCION,
       INDEX_ERROR,
+      COPIA,
+      IGUAL,
+      EJECUTAR,
+      MEMORIA,
+      REFERENCIA,
+      { termino: 'longitud', definicion: 'Cantidad de elementos de la lista.' },
     ],
     conceptos: ['Referencia compartida', 'Copia superficial'],
     objetivo: 'Distinguir entre compartir una lista y copiarla, y predecir qué cambia al reemplazar un elemento.',
     variantePredeterminada: 'alias',
     variantes: variantesReferencias,
+    comparaciones: [comparacionReferencias('alias', 'copia'), comparacionReferencias('alias-fuera', 'copia-fuera')],
     ampliacion: {
       regla: 'Asignar una lista no la copia. copy() crea otro contenedor, pero no copia los objetos anidados.',
       errorFrecuente: 'Creer que un nombre nuevo implica una lista nueva.',
@@ -672,4 +747,7 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       'Compara «Asignación directa» con «Copia con copy()» y pregunta cuándo usarían cada una.',
     ],
   },
+  coordenadas,
+  demoras,
+  promedio,
 ]);

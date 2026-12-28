@@ -1,8 +1,9 @@
 // Enlaces con versión (sin cambios de formato), sesión guardada de §3 y entrada deliberada en autoevaluación.
 import type { Browser, Page } from '@playwright/test';
-import { abrir, BASES, boton, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, paso, pregunta, region, revelar, ruta, test, vigilarContexto } from './apoyo';
+import { abrir, BASES, boton, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, paso, pregunta, region, revelar, ruta, test, vigilarContexto, esperarCodigo } from './apoyo';
 import { textoOpcion } from './contenido';
-import { casaCadaUna, evaluacion, OPCIONES_REF1, OPCIONES_REF3, OPCIONES_VACIA, variante, VARIANTES, type Variante } from './contrato';
+import { casaCadaUna, evaluacion, OPCIONES_REF1, OPCIONES_REF3, OPCIONES_VACIA, TITULOS, variante, VARIANTES, type Variante } from './contrato';
+import { varianteDe } from './contenido';
 
 const textosDeOpciones = async (page: Page) => (await opciones(page).locator('label').allInnerTexts()).map((t) => t.trim()).sort();
 const irAPausa = async (page: Page, v: Variante) => {
@@ -12,7 +13,7 @@ const irAPausa = async (page: Page, v: Variante) => {
 
 async function sinResponder(page: Page, v: Variante) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(v.titulo);
-  await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
+  await esperarCodigo(page, v.codigo);
   await expect(page.getByText(`Autoevaluación · ${v.neutra}`)).toBeVisible();
   await expect(pregunta(page)).toHaveText(v.pregunta);
   await expect(paso(page), 'abre en p*').toHaveValue(String(v.pausa));
@@ -39,13 +40,17 @@ for (const base of BASES) {
       else if (v.capitulo === 'indices') {
         expect(textos.filter((t) => /^Ninguna.*IndexError/.test(t))).toHaveLength(1);
         expect(textos.filter((t) => !t.startsWith('Ninguna'))).toHaveLength(3);
-      } else {
+      } else if (v.capitulo === 'tipos') {
         expect(textos.filter((t) => t.includes('ValueError'))).toHaveLength(1);
         expect(textos.filter((t) => t.includes('tipo str'))).toHaveLength(2);
         expect(textos.filter((t) => t.includes('tipo int'))).toHaveLength(1);
+      } else {
+        // Formas nuevas: las opciones del programa de esta variante, en su orden.
+        expect(textos).toEqual(varianteDe(v.capitulo, v.variante).prediccion.opciones.map((o) => o.texto).sort());
       }
-      expect(new Set(textos).size).toBe(4);
-      expect(textos).toHaveLength(4);
+      const cuantas = varianteDe(v.capitulo, v.variante).prediccion.opciones.length;
+      expect(new Set(textos).size).toBe(cuantas);
+      expect(textos).toHaveLength(cuantas);
 
       await copiarEnlace(page);
       await expect(page.getByText('Enlace copiado')).toBeVisible();
@@ -65,7 +70,7 @@ for (const base of BASES) {
 }
 
 test('las versiones van intercaladas y el selector de autoevaluación se ordena por versión', async ({ page }) => {
-  for (const capitulo of ['tipos', 'indices', 'referencias'] as const) {
+  for (const capitulo of Object.keys(TITULOS) as (keyof typeof TITULOS)[]) {
     const delCapitulo = VARIANTES.filter((v) => v.capitulo === capitulo).sort((a, b) => a.version.localeCompare(b.version));
     await page.goto('about:blank');
     await abrir(page, evaluacion(capitulo, '01'));
@@ -73,7 +78,7 @@ test('las versiones van intercaladas y el selector de autoevaluación se ordena 
     for (const v of delCapitulo) {
       await combo(page, 'Variante').selectOption({ label: v.neutra });
       await expect(page).toHaveURL(new RegExp(`modo=evaluacion&v=${v.version}$`));
-      await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
+      await esperarCodigo(page, v.codigo);
       await expect(opciones(page).getByRole('radio', { checked: true })).toHaveCount(0);
     }
   }
@@ -176,7 +181,7 @@ test('v también vale fuera de la autoevaluación', async ({ page }) => {
   for (const m of ['presentacion', 'exploracion']) {
     await page.goto('about:blank');
     await abrir(page, `./#/caso/referencias?modo=${m}&v=02`);
-    await expect(page.locator('[data-linea] code')).toHaveText(copia.codigo);
+    await esperarCodigo(page, copia.codigo);
     await expect(page).toHaveURL(new RegExp(`modo=${m}&v=02$`));
   }
 });

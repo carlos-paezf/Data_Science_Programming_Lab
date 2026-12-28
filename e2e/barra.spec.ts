@@ -11,6 +11,8 @@ conBarra.use({ bypassCSP: true, viewport: { width: 320, height: 640 } });
 
 for (const t of ['100', '140']) {
   conBarra(`320px al ${t} %, fuente ancha y barra visible: el selector no recorta la variante y la cabecera no desborda`, async ({ page }) => {
+    // Recorre las 22 variantes en una sola página.
+    conBarra.slow();
     await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } }));
     for (const v of VARIANTES) {
       await page.goto('about:blank');

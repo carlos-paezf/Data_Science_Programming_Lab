@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { capitulos } from '../src/content';
-import { ConfiguracionInvalida, estadoEn, generarTraza } from '../src/domain';
+import { ConfiguracionInvalida, estadoEn, generarTraza, trazarPrograma } from '../src/domain';
 import { casos } from './apoyo';
 
 function objetos(raiz: unknown, vistos = new Set<object>()): Set<object> {
@@ -20,11 +20,13 @@ describe.each(casos)('$nombre', ({ capitulo, variante }) => {
   });
 
   it('es determinista y no usa reloj ni azar', () => {
+    // `generarTraza` memoriza: el determinismo se mide ejecutando de nuevo el programa.
+    const { instrucciones } = capitulos.find((c) => c.id === capitulo)!.variantes.find((v) => v.id === variante)!;
     const esperado = JSON.stringify(generarTraza(capitulo, variante));
     const azar = vi.spyOn(Math, 'random').mockImplementation(() => { throw new Error('Math.random en el motor'); });
     const reloj = vi.spyOn(Date, 'now').mockImplementation(() => { throw new Error('Date.now en el motor'); });
     try {
-      expect(JSON.stringify(generarTraza(capitulo, variante))).toBe(esperado);
+      expect(JSON.stringify(trazarPrograma(capitulo, variante, instrucciones))).toBe(esperado);
     } finally {
       azar.mockRestore();
       reloj.mockRestore();

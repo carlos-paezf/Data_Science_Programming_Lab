@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de la ronda 3 (docs/hallazgos.md), con su variante vecina.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, copiarEnlace, expect, panel, paso, ruta, test, tamano, PANELES } from './apoyo';
+import { abrir, boton, copiarEnlace, expect, panel, paso, ruta, sinPausa, test, tamano, PANELES } from './apoyo';
 
 /** Columnas (celdas o etiqueta `i`) sobre las que cae la punta de la flecha de `paradas`. */
 const puntaSobre = (page: Page) =>
@@ -121,3 +121,45 @@ test('R3c-1 Atrás a otro capítulo con el campo manual abierto', async ({ page 
   await comprobarTrasAtras(page, capitulos[0]!.titulo);
   await expect(page.getByRole('textbox')).toHaveCount(0);
 });
+
+// R3c-1, todas las vías: la aplicación y la vista escuchan la misma dirección, y React puede pintar entre una y
+// otra. Desde cualquier diálogo, hacia cualquier vista, el foco acaba en el título de la vista de destino.
+/** Cambia la dirección sin añadir una entrada: Atrás sigue yendo al destino. */
+const sinEntrada = (page: Page, url: string) => page.evaluate((u) => location.replace(u), url);
+const DIALOGOS: ReadonlyArray<readonly [string, (page: Page) => Promise<void>]> = [
+  ...PANELES.map((n) => [n, async (page: Page) => {
+    if (n === 'Ayuda docente') await sinEntrada(page, ruta('referencias', 'alias', 'presentacion'));
+    await boton(page, n).click();
+  }] as const),
+  ['el campo manual', copiarEnlace],
+  ['la comparación', async (page) => {
+    await sinEntrada(page, ruta('referencias', 'alias'));
+    await sinPausa(page);
+    await paso(page).fill('3');
+    await boton(page, 'Comparar con copy()').click();
+  }],
+];
+const DESTINOS = [['tipos', '#/caso/tipos'], ['demoras', '#/caso/demoras'], ['promedio', '#/caso/promedio'], ['el índice', '#/']] as const;
+
+for (const [dialogo, abrirlo] of DIALOGOS) {
+  for (const [destino, fragmento] of DESTINOS) {
+    for (const via of ['Atrás', 'dirección escrita'] as const) {
+      test(`R3c-1 con ${dialogo} abierto, ${via} a ${destino}: el foco va al título`, async ({ page }) => {
+        await sinPortapapelesNiPantalla(page);
+        await page.goto('./#/');
+        if (fragmento !== '#/') await page.evaluate((h) => (location.hash = h), fragmento);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const titulo = await page.getByRole('heading', { level: 1 }).textContent();
+        await page.evaluate(() => (location.hash = '#/caso/referencias'));
+        await expect(paso(page)).toBeVisible();
+        await abrirlo(page);
+        await expect(panel(page)).toBeVisible();
+        if (via === 'Atrás') await page.goBack();
+        else await page.evaluate((h) => (location.hash = h), fragmento);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo!);
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      });
+    }
+  }
+}

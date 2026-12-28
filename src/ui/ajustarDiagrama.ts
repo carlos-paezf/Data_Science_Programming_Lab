@@ -5,14 +5,25 @@
 export function ajustarDiagrama(marco: HTMLElement, base: HTMLElement) {
   // Para medir se deshace la disposición: el marco guarda su alto mientras tanto. Si se encogiera, la página
   // (o el diálogo) perdería desplazamiento a mitad de la medida y subiría sola.
-  marco.style.minHeight = `${marco.offsetHeight}px`;
+  // `offsetHeight` redondea: un píxel de más evita que la página se acorte por una fracción y suba.
+  marco.style.minHeight = `${marco.offsetHeight + 1}px`;
   disponer(marco, base);
   marco.style.minHeight = '';
 }
 
 function disponer(marco: HTMLElement, base: HTMLElement) {
   base.style.setProperty('--z', '1');
-  base.classList.remove('apilado', 'dos-filas', 'fantasma-abajo', 'vertical');
+  base.classList.remove('apilado', 'dos-filas', 'fantasma-abajo', 'vertical', 'largo');
+  // Las formas compuestas se miden como un bloque: no dependen del paso porque todos sus sitios están reservados.
+  const estructura = base.querySelector<HTMLElement>(':scope > .estructura');
+  if (estructura) {
+    // Dentro de su marco («Fuera», la función) una etiqueta tiene menos que el lienzo entero.
+    if (anchoDeEtiqueta(base) > base.clientWidth - MARCO) base.classList.add('largo');
+    const necesario = estructura.offsetWidth;
+    if (necesario > base.clientWidth + 0.5) base.classList.add('apilado');
+    else ampliar(marco, base, necesario);
+    return;
+  }
   const nombres = base.querySelector<HTMLElement>('.nombres');
   if (!nombres) return;
   const listas = base.querySelector<HTMLElement>('.listas');
@@ -21,6 +32,8 @@ function disponer(marco: HTMLElement, base: HTMLElement) {
   const necesario = nombres.offsetWidth + (listas ? listas.offsetWidth + separacion : 0);
   if (necesario > ancho + 0.5) {
     base.classList.add('apilado');
+    // Apilada, una etiqueta de escalar dispone de todo el panel; si aun así no cabe, su valor baja.
+    if (anchoDeEtiqueta(base) > marco.clientWidth) base.classList.add('largo');
     // Si los nombres no caben en una fila, se reservan dos desde el principio: lo de debajo no se mueve.
     const estiloBase = getComputedStyle(base);
     if (parseFloat(estiloBase.getPropertyValue('--fila-nombres')) * parseFloat(estiloBase.fontSize) > ancho) base.classList.add('dos-filas');
@@ -31,17 +44,33 @@ function disponer(marco: HTMLElement, base: HTMLElement) {
     }
     return;
   }
-  // Solo en dos columnas y fuera de la comparación sobra sitio para ampliar.
+  ampliar(marco, base, necesario);
+}
+
+const MARCO = 36;
+
+/** Lo que mediría en un renglón la etiqueta más ancha del capítulo, en píxeles. */
+function anchoDeEtiqueta(base: HTMLElement): number {
+  const estilo = getComputedStyle(base);
+  return parseFloat(estilo.getPropertyValue('--etiqueta') || '0') * parseFloat(estilo.fontSize);
+}
+
+/** Solo en dos columnas y fuera de la comparación sobra sitio para ampliar. */
+function ampliar(marco: HTMLElement, base: HTMLElement, necesario: number) {
+  const ancho = base.clientWidth;
   const rejilla = marco.parentElement;
   if (!rejilla?.classList.contains('rejilla') || getComputedStyle(marco).gridColumnStart !== '2') return;
   const caso = rejilla.closest<HTMLElement>('.caso')!;
   const pregunta = rejilla.querySelector<HTMLElement>('.zona-pregunta');
-  const definicion = pregunta?.querySelector<HTMLElement>('.definicion');
-  // Alto libre: la ventana menos lo que no cambia con el paso. Una definición abierta no cuenta.
+  // Alto libre: la ventana menos lo que no cambia con el paso. Ni una definición abierta ni los renglones de
+  // «Más términos» cuentan: la pregunta se mide como si estuvieran cerrados (la escala no interviene en ello).
+  pregunta?.classList.add('como-cerrada');
+  const altoPregunta = pregunta?.offsetHeight ?? 0;
+  pregunta?.classList.remove('como-cerrada');
   let alto =
     window.innerHeight -
     (rejilla.getBoundingClientRect().top + window.scrollY) -
-    ((pregunta?.offsetHeight ?? 0) - (definicion?.offsetHeight ?? 0)) -
+    altoPregunta -
     (caso.querySelector<HTMLElement>('.pie-controles')?.offsetHeight ?? 0) -
     3 * (parseFloat(getComputedStyle(rejilla).rowGap) || 0);
   const estilo = getComputedStyle(marco);

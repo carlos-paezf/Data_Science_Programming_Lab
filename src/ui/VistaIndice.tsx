@@ -1,43 +1,50 @@
 import { capitulos, type Capitulo } from '../content';
-import { codigo, literal } from '../content/codigo';
-import type { Instruccion } from '../domain';
 import { ACERCA } from './acerca';
+import { vistaPrevia } from './vistaPrevia';
 
-/** Vista previa sin resolver, sacada de las instrucciones de la variante predeterminada. */
+/** Vista previa sin resolver, sacada de la variante predeterminada. Cada forma conserva su disposición. */
 function VistaPrevia({ capitulo }: { capitulo: Capitulo }) {
   const programa = capitulo.variantes.find((v) => v.id === capitulo.variantePredeterminada)!.instrucciones;
-  const de = <Op extends Instruccion['op']>(op: Op) => programa.find((i): i is Extract<Instruccion, { op: Op }> => i.op === op);
-  const dato = de('asignar-literal');
-  const repeticion = de('repetir');
-  if (dato && repeticion)
+  const {
+    forma,
+    previa: { celdas, codigo, incognita },
+  } = vistaPrevia(programa);
+  const fin = incognita && <code>= ?</code>;
+  if (!celdas && forma !== 'diccionario')
     return (
       <p className="previa">
-        <code>{literal(dato.valor)}</code> <code>*</code> <code>{repeticion.veces}</code> <code>= ?</code>
+        {codigo.map((c, i) => (
+          <code key={i}>{c}</code>
+        ))}
+        {fin}
       </p>
     );
-  const lista = de('asignar-lista');
-  const lectura = de('leer-indice');
-  if (dato && lista && lectura)
-    return (
-      <div className="previa">
+  // En el diccionario, cada entrada en su renglón y la consulta al final.
+  const sueltos = forma === 'diccionario' ? codigo.slice(0, -1) : [];
+  const pie = codigo.slice(sueltos.length);
+  return (
+    <div className="previa">
+      {celdas && (
         <ol className="previa-celdas">
-          {lista.elementos.map((e, i) => (
+          {celdas.map((e, i) => (
             <li key={i}>
-              <code>{literal(e)}</code>
+              <code>{e}</code>
               <span>{i}</span>
             </li>
           ))}
         </ol>
-        <code>{lectura.lista}[{dato.valor}]</code>
-      </div>
-    );
-  const vinculo = de('compartir');
-  const escritura = de('escribir-indice');
-  return (
-    <p className="previa">
-      {vinculo && <code>{codigo(vinculo)}</code>}
-      {escritura && <code>{codigo(escritura)}</code>}
-    </p>
+      )}
+      {sueltos.map((c, i) => (
+        <code key={i}>{c}</code>
+      ))}
+      {forma === 'lectura' ? (
+        <code>{pie[0]}</code>
+      ) : (
+        <p className="previa-codigo">
+          <code>{pie[0]}</code> {fin}
+        </p>
+      )}
+    </div>
   );
 }
 

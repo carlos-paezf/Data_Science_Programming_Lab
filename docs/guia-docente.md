@@ -1,4 +1,4 @@
-# Guía docente · DSP-1.2
+# Guía docente · DSP-2
 
 No proyectes esta guía durante una predicción: contiene las respuestas.
 
@@ -16,7 +16,7 @@ El estudiante no necesita tu aprobación en ningún momento: puede responder, pe
 
 1. Abre un caso y elige «Presentación» en «Opciones».
 2. Lee la consigna en voz alta y pide anticipar el primer cambio.
-3. Pulsa «Ejecutar línea 1» y sigue línea por línea. El botón siempre nombra la próxima.
+3. Pulsa «Ejecutar línea 1» y sigue paso a paso. El botón siempre nombra la próxima línea.
 4. En la pausa aparece la pregunta. Recoge respuestas y pide justificarlas con lo que se ve.
 5. Ejecuta la línea clave. «Retroceder» permite repetirla.
 6. Cambia de caso con «Variante».
@@ -32,7 +32,7 @@ El estudiante no necesita tu aprobación en ningún momento: puede responder, pe
 | «Ayuda docente» | Propósito de la variante y sugerencias. Solo en Presentación |
 | «Opciones» | Vista, tamaño de texto, velocidad, pausa en la predicción, enlace, pantalla completa y atajos |
 
-Teclado: `Espacio` reproduce o pausa, `→` ejecuta la línea siguiente, `←` retrocede, `R` reinicia, `F` alterna la pantalla
+Teclado: `Espacio` reproduce o pausa, `→` ejecuta el paso siguiente, `←` retrocede, `R` reinicia, `F` alterna la pantalla
 completa y `Esc` cierra. Si el foco está en un selector, el deslizador o una casilla, los atajos no actúan.
 Los índices negativos de las celdas aparecen solo desde que se ejecuta la línea 3.
 
@@ -79,14 +79,57 @@ Pausa después de la línea 2. Las cuatro variantes parten de `cupos = [2, 1, 3]
 **Matices:** compartir puede ser intencional. `copy()` es superficial: crea otro contenedor, pero no copia los objetos
 anidados.
 
+## Sedes en un plano
+
+Pausa después de la línea 1. Las consultas parten de `sedes = {"N": (4, 7), "S": (2, 9)}`.
+Pregunta de la pausa: «¿Qué dato llegará a valor, o en qué línea se detendrá el programa?».
+
+| Variante | Respuesta | Qué contrastar |
+|---|---|---|
+| Sede "S", posición 1 | `valor` recibe 9 | Primero la clave, después el índice |
+| Sede "E", posición 1 | `KeyError` en la línea 2; no se crean `punto` ni `valor` | Frente a "S": falta la clave |
+| Sede "N", posición 1 | `valor` recibe 7 | Cambia la clave, no el índice |
+| Sede "S", posición 2 | `IndexError` en la línea 3; existe `punto`, no `valor` | Falta la posición, no la clave |
+| Sede "S", posición 0 | `valor` recibe 2 | Cambia el índice, no la clave |
+
+Para conversar: ¿qué señala la clave? ¿Qué señala el índice? ¿En qué línea falla cada versión con error y qué nombres quedan?
+
+## Retrasos en minutos
+
+`retrasos = [12, 8, 10, 15]`, salvo en «Sin registros».
+
+| Variante | Pausa | Pregunta | Respuesta | Qué contrastar |
+|---|---|---|---|---|
+| Regla: más de 10 | Tercera vez en la línea 3 | ¿Qué ocurre con el 10 y cómo continúa el recorrido? | Se omite el 10 y se examina el 15; imprime `[12, 15]` | El límite queda fuera de `>` |
+| Regla: 10 o más | Tercera vez en la línea 3 | La misma | Se agrega el 10; imprime `[12, 10, 15]` | `>=` incluye el límite |
+| Sin registros | Línea 2 | Si no hay registros, ¿qué se ejecutará a continuación? | El ciclo no da vueltas; imprime `[]` | Ciclo sin vueltas frente a condición falsa |
+
+Para conversar: ¿cuánto vale `minutos` en cada vuelta? ¿Cambia `retrasos`? ¿Una condición falsa termina el ciclo?
+
+## Notas de un grupo
+
+Pausa en la línea 6, al llamar la función. Pregunta: «¿Qué devolverá la función y por qué?».
+
+| Variante | Respuesta | Qué contrastar |
+|---|---|---|
+| Tres notas, `[3, 4, 5]` | Devuelve `4.0` (línea 4) | `return` entrega el valor; `print()` lo muestra |
+| Sin notas, `[]` | Devuelve `None` (línea 3) | No hay dato: no es cero |
+| Una nota de cero, `[0]` | Devuelve `0.0` (línea 4) | La lista tiene un elemento, aunque valga 0 |
+
+Para conversar: ¿a qué lista llega `datos`? ¿Qué nombres existen dentro y fuera de la función? ¿Qué pasa después de `return`?
+
 ## Comparación
 
-En las cuatro variantes, desde que se ejecuta la línea 3 y con la reproducción detenida, aparece «Comparar con copy()» o
+En las cuatro variantes de referencias, desde que se ejecuta la línea 3 y con la reproducción detenida, aparece «Comparar con copy()» o
 «Comparar con asignación».
 
 Se abre un cuadro con un solo listado (la línea 2 muestra las dos versiones) y dos escenas: «Asignación directa» y «Copia
 superficial». Tiene «Volver a la línea 2», «Retroceder», «Ejecutar línea N» y «Cerrar comparación»; también sirven `←`, `→` y
 `Esc`. Al cerrar, la variante y la línea en la que estabas no cambian. En el índice 3 se ve la última memoria válida: la línea 4 no se ejecuta.
+
+En «Retrasos en minutos», las reglas `>` y `>=` se comparan desde la línea 4 de la tercera vuelta («Comparar con >=» o
+«Comparar con >»). Los dos lados avanzan por la misma línea y vuelta; el que no ejecuta un momento se queda donde estaba.
+«Volver a la tercera entrega» regresa al punto de la pregunta.
 
 ## Demostración de tres minutos
 
@@ -121,6 +164,14 @@ respuesta ni selección, y la dirección no nombra la variante. Esta tabla es so
 | 03 | int() con "7" | Índice 3 | Asignación directa, índice 1 |
 | 04 | | Índice 0 | Copia con copy(), índice 3 |
 
+| Versión | Sedes (`coordenadas`) | Retrasos (`demoras`) | Notas (`promedio`) |
+|---|---|---|---|
+| 01 | "S", posición 1 | Más de 10 | Tres notas |
+| 02 | "N", posición 1 | 10 o más | Sin notas |
+| 03 | "S", posición 0 | Sin registros | Una nota de cero |
+| 04 | "E", posición 1 | | |
+| 05 | "S", posición 2 | | |
+
 El estudiante elige, pulsa «Comprobar mi respuesta» y lee por qué. Puede volver a intentarlo o pulsar «Volver a estudiar», que lo devuelve a donde estaba.
 La aplicación no envía respuestas: indica por qué medio quieres recibir la justificación.
 
@@ -135,16 +186,30 @@ el JavaScript descargado. El avance de cada capítulo se guarda en la pestaña; 
 - Si desde el fondo o en la videollamada no se lee, sube «Tamaño de texto» a 115 o 140 %; puede aparecer desplazamiento
   vertical.
 - «Pantalla completa» está en «Opciones» (o tecla `F`).
-- En un teléfono, si el cambio no cabe en pantalla, la barra ofrece «Ver qué cambió».
+- En un teléfono, en sedes, retrasos y notas la página se desplaza lo mínimo para mostrar lo que cambia. En los demás
+  casos, si el cambio no cabe, la barra ofrece «Ver qué cambió».
 - Antes de la clase, comparte pantalla en una prueba y revisa la lectura desde otro equipo.
 
-## Nota para DSP-2: línea, paso y ocurrencia
+## Línea, paso y visita
 
-Cuando una línea se repita (por ejemplo, en un ciclo), habrá que distinguir:
+- **Línea:** identifica la sentencia del programa (línea 3).
+- **Paso:** el orden de ejecución (paso 8).
+- **Vuelta:** la pasada del ciclo en la que va.
 
-- **Línea:** identifica la sentencia del programa (L3).
-- **Paso:** el orden de ejecución (el quinto paso).
-- **Ocurrencia:** la n-ésima vez que se ejecuta esa línea (L3, segunda vez).
+En un programa sin bloques, línea y paso coinciden. Con ciclos y funciones, una línea se visita varias veces y el botón
+puede decir «Volver a la línea 6».
 
-Hoy línea y paso coinciden y la ocurrencia siempre es la primera, porque ninguna línea se repite. El contador, el
-deslizador, el botón «Ejecutar línea N» y la comparación usan esa coincidencia, que habrá que separar.
+## Secuencia opcional de 120 minutos
+
+Es una sugerencia; ajústala. Fecha de referencia, solo como orientación: martes 2 de marzo de 2027. La asistencia es
+opcional y en «Estudiar» no hay reloj: cada persona puede recorrer los casos a su ritmo, antes o después. No hay
+actividades calificables.
+
+| Minutos | Momento | Qué hacer | Qué contrastar |
+|---|---|---|---|
+| 10 | Inicio | Abre el índice y explica qué es predecir antes de ejecutar | Línea frente a paso |
+| 45 | Contexto y dos casos | Sedes en un plano y Retrasos en minutos, en «Presentación» | Clave frente a índice; `>` frente a `>=` |
+| 10 | Pausa | | |
+| 35 | Tercer caso y práctica | Notas de un grupo; después cada quien elige un caso en «Estudiar» y prueba el reto | Sin notas frente a nota de cero |
+| 10 | Reserva | Preguntas pendientes o una variante que faltó | |
+| 10 | Cierre | Cada quien dice, si quiere, una idea que cambió su predicción | Qué dato cambió y qué no |

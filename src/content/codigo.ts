@@ -23,5 +23,29 @@ export function codigo(i: Instruccion): string {
       return `${i.lista}[${i.indice}] = ${i.valor}`;
     case 'imprimir':
       return `print(${i.nombre})`;
+    case 'asignar-diccionario': {
+      const tupla = (v: readonly number[]) => `(${v.join(', ')}${v.length === 1 ? ',' : ''})`;
+      return `${i.nombre} = {${i.entradas.map((e) => `${literal(e.clave)}: ${tupla(e.valores)}`).join(', ')}}`;
+    }
+    case 'leer-clave':
+      return `${i.destino} = ${i.diccionario}[${literal(i.clave)}]`;
+    case 'leer-posicion':
+      return `${i.destino} = ${i.tupla}[${i.indice}]`;
+    case 'para':
+      return `for ${i.variable} in ${i.lista}:`;
+    case 'si':
+      return i.condicion.clase === 'vacia'
+        ? `if not ${i.condicion.nombre}:`
+        : `if ${i.condicion.nombre} ${i.condicion.operador} ${i.condicion.umbral}:`;
+    case 'agregar':
+      return `${i.lista}.append(${i.elemento})`;
+    case 'definir':
+      return `def ${i.funcion}(${i.parametro}):`;
+    case 'devolver-none':
+      return 'return None';
+    case 'devolver-media':
+      return `return sum(${i.lista}) / len(${i.lista})`;
+    case 'llamar':
+      return `${i.destino} = ${i.funcion}(${i.argumento})`;
   }
 }

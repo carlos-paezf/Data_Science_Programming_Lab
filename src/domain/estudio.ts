@@ -1,14 +1,16 @@
 // De aquí salen lo visible y lo anunciado en cada estado de la sesión.
 import { buscar } from '../content/buscar';
-import type { Sesion } from './sesion';
+import { esLineal } from './programa';
+import { lineasDe, type Sesion } from './sesion';
 import type { Detalle } from './tipos';
-import { generarTraza, puntoPrediccion } from './traza';
+import { generarTraza, operacionEn, puntoPrediccion, siguienteDe } from './traza';
 
 export type Fase = 'inicio' | 'avance' | 'pregunta' | 'respuesta' | 'cierre';
 
 /** La única acción principal de cada estado. */
 export type Principal =
-  | { readonly tipo: 'avanzar'; readonly linea: number }
+  /** `vuelve`: el paso no ejecuta la línea, regresa a ella a recibir el valor. */
+  | { readonly tipo: 'avanzar'; readonly linea: number; readonly vuelve: boolean }
   | { readonly tipo: 'comprobar'; readonly falta: boolean } // falta: no hay opción elegida
   | { readonly tipo: 'siguiente'; readonly varianteId: string; readonly texto: string }
   | { readonly tipo: 'otro-caso' };
@@ -32,9 +34,20 @@ export function principalDe(s: Sesion): Principal {
     if (evaluacion && s.opcionElegida !== null) return { tipo: 'comprobar', falta: false };
     if (s.cursor === p) return { tipo: 'comprobar', falta: s.opcionElegida === null };
   }
-  if (s.cursor < total(s)) return { tipo: 'avanzar', linea: s.cursor + 1 };
+  const proxima = siguienteDe(generarTraza(s.capituloId, s.varianteId), s.cursor);
+  if (proxima) return { tipo: 'avanzar', linea: Number(proxima.sentencia.slice(1)), vuelve: proxima.didactico };
   const { siguiente } = buscar(s.capituloId, s.varianteId).variante.cierre;
   return siguiente ? { tipo: 'siguiente', ...siguiente } : { tipo: 'otro-caso' };
+}
+
+/** Dónde está la ejecución. Nunca dice cuántos pasos habrá. */
+export function contadorDe(s: Sesion): string {
+  const operacion = operacionEn(generarTraza(s.capituloId, s.varianteId), s.cursor);
+  if (!operacion) return `Sin ejecutar · ${lineasDe(s)} líneas`;
+  const linea = operacion.sentencia.slice(1);
+  if (esLineal(buscar(s.capituloId, s.varianteId).variante.instrucciones)) return `Línea ${linea} de ${lineasDe(s)}`;
+  const vuelta = operacion.vuelta === null ? '' : ` · vuelta ${operacion.vuelta}`;
+  return `Paso ${s.cursor} · línea ${linea}${vuelta}`;
 }
 
 export type DetalleIndice = Extract<Detalle, { clase: 'leer-indice' | 'escribir-indice' }>;

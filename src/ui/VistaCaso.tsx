@@ -1,23 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  comparacionDisponible, estadoEn, faseDe, generarTraza, indicesNegativosVisibles, limite, lineasDe, operacionEn, principalDe, puntoPrediccion,
+  comparacionDisponible, contadorDe, decisionEn, estadoEn, faseDe, generarTraza, indicesNegativosVisibles, limite, operacionEn, principalDe, puntoPrediccion,
+  recorridoVisible, resuelta as estaResuelta, siguienteDe,
   type AccionSesion, type Sesion,
 } from '../domain';
 import { capitulos, listado } from '../content';
 import { AyudaCaso, AyudaDocente } from './Ayuda';
 import Barra from './Barra';
 import Cabecera, { type Cajon } from './Cabecera';
-import Codigo from './Codigo';
+import Codigo, { visibles } from './Codigo';
 import Comparador from './Comparador';
 import { describirEstado } from './descripcion';
 import Detalles from './Detalles';
+import { ANTES_DE_NAVEGAR } from '../app/foco';
 import Dialogo from './Dialogo';
 import { esTactil, usarGuardaDoble } from './doble';
 import Escenario from './Escenario';
 import Opciones from './Opciones';
 import PanelFase from './PanelFase';
+import { formaDe } from './medidas';
 import { esperaTrasPaso, PRIMER_PASO_MS } from './ritmo';
+import { deltaDeDesplazamiento } from './desplazamiento';
 import { mostrarConLoMinimo, todoALaVista, useAlaVista, useMedida } from './useAlaVista';
 import ZonaPregunta from './ZonaPregunta';
 
@@ -35,7 +39,65 @@ let tamanoRecordado = 100;
 const ESPERA_CAMBIO_MS = 700;
 
 const todos = (selector: string) => Array.from(document.querySelectorAll(selector));
-const DATOS_CAMBIADOS = '.caso > main .escenario :is(.celda.cambio, .celda.fantasma, .nombre.nuevo, .salida.cambio, .excepcion)';
+const DATOS_CAMBIADOS =
+  '.caso > main .escenario :is(.celda.cambio, .celda.fantasma, .nombre.nuevo, .devuelto.cambio, .senal.cambio, .salida.cambio, .excepcion)';
+/** Lo que el paso lee o cambia, según las marcas del diagrama. */
+const MARCAS_DEL_PASO =
+  '.caso > main .escenario :is(.lee, .nuevo, .cambio, .rotulo-lee, .rotulo-cambio, .celda.fantasma, .excepcion)';
+
+/**
+ * Mide con la maqueta final: las entradas escalan su caja y la medida saldría encogida. Las animaciones se llevan
+ * a su final y vuelven a su instante en la misma tarea, así que no se pinta nada intermedio ni se espera.
+ */
+function enMaquetaFinal<T>(medir: () => T): T {
+  const animaciones = (document.getAnimations?.() ?? []).flatMap((a) => {
+    const fin = a.effect?.getComputedTiming().endTime;
+    return typeof fin === 'number' && Number.isFinite(fin) ? [{ a, fin, antes: a.currentTime ?? 0 }] : [];
+  });
+  for (const { a, fin } of animaciones) a.currentTime = fin;
+  const medida = medir();
+  for (const { a, antes } of animaciones) a.currentTime = antes;
+  return medida;
+}
+
+/**
+ * R13: en una columna, tras un paso dado por la persona, el único desplazamiento de la página. Paso corriente:
+ * lo marcado en el diagrama y, si cabe, la línea activa. Llegada a la pausa pendiente: la pregunta y la línea
+ * y, si caben, las marcas. Sale solo de lo ya dibujado, así que no anticipa nada.
+ */
+function mostrarLoDelPaso(enPausa: boolean) {
+  const escenario = document.querySelector('.caso > main .rejilla > .escenario');
+  const barra = document.querySelector('.caso .barra');
+  if (!escenario || !barra || getComputedStyle(escenario).gridColumnStart === '2') return;
+  const tramos = (elementos: Element[]) =>
+    elementos
+      .filter((e) => e.checkVisibility({ visibilityProperty: true }))
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.height > 1)
+      .map((r) => ({ arriba: r.top, abajo: r.bottom }));
+  const delta = enMaquetaFinal(() => {
+    const marcas = tramos(todos(MARCAS_DEL_PASO));
+    const linea = tramos(todos('.caso > main .codigo li.activa'));
+    const consigna = enPausa ? [...tramos(todos('.caso > main .pregunta-vigente')), ...linea] : marcas;
+    return deltaDeDesplazamiento(consigna, enPausa ? marcas : linea, barra.getBoundingClientRect().top);
+  });
+  if (delta) window.scrollBy(0, delta);
+}
+
+/**
+ * En las formas que suelen caber enteras la página solo se mueve al retroceder, y solo si el borde de la
+ * ventana dejó a medias una marca: lo justo para verla entera.
+ */
+function completarMarcaCortada() {
+  const escenario = document.querySelector('.caso > main .rejilla > .escenario');
+  if (!escenario || getComputedStyle(escenario).gridColumnStart === '2') return;
+  const cortadas = enMaquetaFinal(() =>
+    todos(MARCAS_DEL_PASO)
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.height > 1 && r.top < -1 && r.bottom > 0),
+  );
+  if (cortadas.length) window.scrollBy(0, Math.min(...cortadas.map((r) => r.top)) - 4);
+}
 
 export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const { capituloId, varianteId, cursor, modo, reproduciendo, velocidad } = sesion;
@@ -52,13 +114,12 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const principal = principalDe(sesion);
   const punto = puntoPrediccion(capituloId, varianteId);
   const total = traza.pasos.length;
-  const programa = lineasDe(sesion);
   const maximo = limite(sesion);
   const alFinal = total > 0 && cursor >= total;
   const evaluacion = modo === 'evaluacion';
   // La predicción sigue sin resolver: no se cuentan cosas ni se anticipan cambios.
   const pendiente = cursor <= punto && (modo === 'presentacion' || sesion.resolucion === 'pendiente');
-  const resuelta = modo === 'presentacion' ? cursor > punto : sesion.resolucion !== 'pendiente';
+  const resuelta = estaResuelta(sesion);
   const enPausa = fase === 'pregunta';
   const negativos = indicesNegativosVisibles(traza, cursor);
   const comparable = variante.comparacion !== undefined && comparacionDisponible(sesion);
@@ -90,7 +151,13 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const clavePaso = `${capituloId}/${varianteId}/${cursor}`;
   const animar = animado === clavePaso && !cajon && !comparando;
 
+  /** El último cambio de paso lo pidió la persona: no la reproducción. */
+  const pasoDado = useRef(false);
+
+  const cursorPintado = useRef(cursor);
+
   const enviar = (a: AccionSesion) => {
+    pasoDado.current = a.tipo === 'avanzar' || a.tipo === 'retroceder' || a.tipo === 'saltar';
     if (a.tipo === 'avanzar' || a.tipo === 'tic') {
       if (cursor < maximo) {
         const clave = `${capituloId}/${varianteId}/${cursor + 1}`;
@@ -120,6 +187,19 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   };
 
   useLayoutEffect(() => {
+    // Un paso que no movió el cursor (más allá de la pausa) no deja nada pendiente para la acción siguiente.
+    const movido = cursorPintado.current !== cursor;
+    const atras = cursor < cursorPintado.current;
+    cursorPintado.current = cursor;
+    const dado = pasoDado.current;
+    pasoDado.current = false;
+    if (!dado || !movido) return;
+    // Solo las formas cuyo diagrama no cabe entero junto a la pregunta y el código.
+    if (['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))) mostrarLoDelPaso(fase === 'pregunta');
+    else if (atras) completarMarcaCortada();
+  }, [sesion]);
+
+  useLayoutEffect(() => {
     // El botón de comparar desaparece al retroceder: su foco pasa al diagrama que lo contenía.
     if (compararConFoco.current) {
       compararConFoco.current = false;
@@ -140,9 +220,13 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   // Atrás o una dirección nueva cierran cualquier diálogo, también si el ejercicio es el mismo. Los cambios
   // hechos dentro de la página reescriben la dirección sin este aviso. El foco va al título: el control que
   // abrió el diálogo puede no existir en la vista de destino.
+  // Se cierra con el aviso previo de la aplicación (ver `ANTES_DE_NAVEGAR`). El título se enfoca después, en
+  // `hashchange`, con la vista nueva; si esta vista se desmonta, lo enfoca `FocoDeVista`.
   useEffect(() => {
-    const alNavegar = () => {
+    let habiaDialogo = false;
+    const antesDeNavegar = () => {
       const dialogo = document.querySelector<HTMLDialogElement>('dialog.cajon');
+      habiaDialogo = dialogo !== null;
       if (!dialogo) return;
       abridor.current = null;
       dialogo.close();
@@ -152,10 +236,16 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         setMensaje(null);
         setEnlaceManual(false);
       });
-      document.querySelector<HTMLElement>('h1')?.focus();
     };
-    window.addEventListener('hashchange', alNavegar);
-    return () => window.removeEventListener('hashchange', alNavegar);
+    const despuesDeNavegar = () => {
+      if (habiaDialogo) document.querySelector<HTMLElement>('h1')?.focus();
+    };
+    window.addEventListener(ANTES_DE_NAVEGAR, antesDeNavegar);
+    window.addEventListener('hashchange', despuesDeNavegar);
+    return () => {
+      window.removeEventListener(ANTES_DE_NAVEGAR, antesDeNavegar);
+      window.removeEventListener('hashchange', despuesDeNavegar);
+    };
   }, []);
 
   useEffect(() => {
@@ -249,7 +339,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             },
           }
         : principal.tipo === 'avanzar'
-          ? { tipo: 'avanzar', texto: `Ejecutar línea ${principal.linea}`, hacer: () => enviar({ tipo: 'avanzar' }) }
+          ? { tipo: 'avanzar', texto: principal.vuelve ? `Volver a la línea ${principal.linea}` : `Ejecutar línea ${principal.linea}`, hacer: () => enviar({ tipo: 'avanzar' }) }
           : fase === 'cierre' && !ideaALaVista && ideaVista !== clavePaso
             ? {
                 tipo: 'ver-idea',
@@ -369,11 +459,29 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
     return () => window.removeEventListener('keydown', oir);
   }, []);
 
-  const contador = cursor === 0 ? `Sin ejecutar · ${programa} líneas` : `Línea ${cursor} de ${programa}`;
+  const contador = contadorDe(sesion);
+  // Las formas del contador de todas las variantes del capítulo, con las cifras a cero: reservan su alto y
+  // no distinguen qué variante se ve.
+  const formasContador = useMemo(() => {
+    const formas = capitulo.variantes.flatMap((v) =>
+      Array.from({ length: generarTraza(capituloId, v.id).pasos.length + 1 }, (_, p) =>
+        contadorDe({ ...sesion, varianteId: v.id, cursor: p }).replace(/\d/g, '0')));
+    return [...new Set(formas)].sort();
+  }, [capitulo, capituloId]);
 
   // La región viva se construye con la misma fase que lo visible.
   const elegida = variante.prediccion.opciones.find((o) => o.id === sesion.opcionElegida);
-  const ejecutada = operacion ? `Se ejecutó la línea ${operacion.sentencia.slice(1)}.` : '';
+  // Mientras una llamada sigue en curso, su línea no «se ejecutó»: espera o recibe.
+  const clase = operacion?.detalle.clase;
+  const ejecutada = !operacion
+    ? ''
+    : operacion.desenlace === 'excepcion'
+      ? `El programa se detuvo en la línea ${operacion.sentencia.slice(1)}.`
+      : clase === 'llamar' || clase === 'recibir'
+      ? operacion.narracion.ocurrio
+      : `Se ejecutó la línea ${operacion.sentencia.slice(1)}.`;
+  // Lo que responde una condición, o que el ciclo se agote, no cambia la memoria: se dice con la frase.
+  const decidido = clase === 'comparar' || clase === 'comprobar-vacia' || clase === 'agotar' ? ` ${operacion!.narracion.frase}` : '';
   const anuncio = reproduciendo
     ? ''
     : fase === 'pregunta'
@@ -385,11 +493,44 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         : !operacion
           ? ''
           : fase === 'cierre'
-            ? `${ejecutada} ${estado.excepcion ? 'El programa se detuvo.' : 'Programa terminado.'} ${describirEstado(estado, negativos)}`
-            : `${ejecutada} ${describirEstado(estado, negativos)}`;
+            ? `${ejecutada}${decidido} ${estado.excepcion ? '' : 'Programa terminado.'} ${describirEstado(estado, negativos, formaDe(capitulo))}`
+            : `${ejecutada}${decidido} ${describirEstado(estado, negativos, formaDe(capitulo))}`;
 
   const activa = operacion?.sentencia ?? null;
-  const par = cursor === 0 ? 0 : cursor >= programa ? programa - 2 : cursor - 1;
+  const siguiente = estado.excepcion ? null : (siguienteDe(traza, cursor)?.sentencia ?? null);
+  // En las formas compuestas el sitio del botón se guarda con el rótulo más largo del capítulo, también en las
+  // variantes que no comparan: si envuelve, todas miden igual. Las demás conservan su reserva de siempre.
+  const sitioComparar = ['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))
+    ? capitulo.variantes.reduce((a, v) => ((v.comparacion?.texto.length ?? 0) > a.length ? v.comparacion!.texto : a), '')
+    : (variante.comparacion?.texto ?? '');
+  // Lo más largo de cada línea entre las variantes: la reserva del programa recogido es la misma en todas.
+  const reservas = useMemo(() => {
+    const listados = capitulo.variantes.map((v) => listado(capituloId, v.id));
+    const masLargo = (textos: string[]) => textos.reduce((a, b) => (b.length > a.length ? b : a), '');
+    return listados[0]!.map((l, i) => ({
+      nivel: l.nivel,
+      codigo: masLargo(listados.map((x) => x[i]!.codigo)),
+      // Dos textos igual de largos pueden partir en distinto número de renglones: cada uno guarda el suyo.
+      otros: [...new Set(listados.map((x) => x[i]!.codigo))].filter((t) => t !== masLargo(listados.map((x) => x[i]!.codigo))),
+      anotacion: masLargo(capitulo.variantes.map((v) => v.anotaciones[l.id] ?? '')),
+    }));
+  }, [capitulo, capituloId]);
+  // Solo se guarda alto para los pares que alguna variante recorre: la unión, igual en todas.
+  const pares = useMemo(() => {
+    const vistos = new Set<string>();
+    for (const v of capitulo.variantes) {
+      const t = generarTraza(capituloId, v.id);
+      const ids = listado(capituloId, v.id).map((l) => l.id as string);
+      for (let p = 0; p <= t.pasos.length; p += 1) {
+        const activaDe = operacionEn(t, p)?.sentencia ?? null;
+        const sigueDe = estadoEn(t, p).excepcion ? null : (siguienteDe(t, p)?.sentencia ?? null);
+        const par = visibles(ids.length, ids.indexOf(activaDe ?? ''), ids.indexOf(sigueDe ?? ''));
+        // Con la línea en curso anotada; sin anotación (antes de empezar o al evaluar) ocupa menos.
+        vistos.add(`${par[0]}-${par[1]}-${par[0] === ids.indexOf(activaDe ?? '') ? 0 : 1}`);
+      }
+    }
+    return vistos;
+  }, [capitulo, capituloId]);
 
   return (
     <div
@@ -449,8 +590,10 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
                 ? `${variante.anotaciones[activa]}${operacion?.desenlace === 'excepcion' ? ' No se completó.' : ''}`
                 : null
             }
-            par={par}
-            anotaciones={variante.anotaciones}
+            recogible
+            siguiente={comparando ? null : siguiente}
+            reservas={reservas}
+            pares={pares}
           />
           <Escenario
             key={`${capituloId}/${capitulo.variantes.indexOf(variante)}`}
@@ -462,22 +605,27 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             animar={animar}
             velocidad={velocidad}
             cubierto={comparando}
+            decision={decisionEn(traza, cursor)}
+            previo={previo}
+            decisionPrevia={cursor > 0 ? decisionEn(traza, cursor - 1) : null}
             accion={
               !comparable ? (
                 // El sitio se guarda desde el principio: al aparecer el botón nada se desplaza.
-                variante.comparacion && !evaluacion && <span className="hueco-comparar medida" data-hueco={variante.comparacion.texto} aria-hidden="true" />
+                sitioComparar && !evaluacion && <span className="hueco-comparar medida" data-hueco={sitioComparar} aria-hidden="true" />
               ) : (
                 <button
                   type="button"
                   ref={compararRef}
                   className="comparar"
                   aria-haspopup="dialog"
+                  // Mide lo que el hueco que lo esperaba, aunque su rótulo sea más corto que el de una hermana.
+                  data-sitio={sitioComparar}
                   onClick={() => {
                     setAnimado(null);
                     setComparando(true);
                   }}
                 >
-                  {variante.comparacion!.texto}
+                  <span>{variante.comparacion!.texto}</span>
                 </button>
               )
             }
@@ -495,13 +643,14 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             despachar={enviar}
           />
           {!(evaluacion && sesion.resolucion === 'pendiente') && (
-            <Detalles estado={estado} antes={previo} pasos={traza.pasos.slice(0, cursor)} lineas={lineas} pendiente={pendiente} ritmo={{ animar, velocidad, operacion }} />
+            <Detalles estado={estado} antes={previo} pasos={traza.pasos.slice(0, cursor)} lineas={lineas} pendiente={pendiente} ritmo={{ animar, velocidad, operacion }} forma={formaDe(capitulo)} vocabulario={['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo)) ? capitulo.terminos.map((t) => `${t.termino} ${t.definicion}`).join(' ') : null} />
           )}
         </div>
         <p className="sr-only" aria-live="polite">{anuncio}</p>
       </main>
 
       <Barra
+        formasContador={formasContador}
         principal={{ texto: accion.texto, icono: accion.tipo === 'avanzar', onApoyar: apoyarPrincipal, onActivar: activarPrincipal, reservas: rotulos.filter((r) => r !== accion.texto) }}
         onRetroceder={() => cursor > 0 && enviar({ tipo: 'retroceder' })}
         sinAtras={cursor === 0}
@@ -513,7 +662,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         alFinal={alFinal}
         sinReproduccion={!reproduciendo && !alFinal && cursor >= maximo}
         onReproducir={() => (reproduciendo || alFinal || cursor < maximo) && alternarReproduccion()}
-        maximo={programa}
+        maximo={recorridoVisible(sesion)}
         cursor={cursor}
         onSaltar={(paso) => enviar({ tipo: 'saltar', paso })}
         enPausa={enPausa}

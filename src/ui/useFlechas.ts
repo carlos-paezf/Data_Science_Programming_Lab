@@ -13,13 +13,24 @@ export function useFlechas(lienzo: RefObject<HTMLDivElement | null>, estado: Est
     // Cada flecha depende solo de su nombre y su lista: otro nombre no la mueve.
     const acotar = (v: number, desde: number, largo: number) => Math.min(desde + largo * 0.75, Math.max(desde + largo * 0.25, v));
     const nuevas: Flecha[] = [];
-    for (const v of estado.nombres) {
-      if (v.valor.tipo !== 'ref') continue;
+    for (const v of [...estado.nombres, ...(estado.marco?.nombres ?? [])]) {
+      const { valor } = v;
+      const caja = valor.tipo === 'ref' ? valor.lista : valor.tipo === 'dict' ? valor.diccionario : valor.tipo === 'tuple' ? valor.tupla : null;
+      if (caja === null) continue;
       const origen = base.querySelector(`[data-origen="${v.nombre}"]`)?.getBoundingClientRect();
-      const destino = base.querySelector(`[data-caja="${v.valor.lista}"]`)?.getBoundingClientRect();
+      const destino = base.querySelector(`[data-caja="${caja}"]`)?.getBoundingClientRect();
       if (!origen || !destino) continue;
       let d: string;
-      if (destino.left >= origen.right + 8) {
+      // La celda que no existe ocupa el lado izquierdo de la lista: se entra por debajo.
+      if (valor.tipo === 'ref' && base.classList.contains('fantasma-antes') && !base.matches('.fantasma-abajo, .vertical')) {
+        const lado = destino.left >= origen.right + 8;
+        const x1 = (lado ? origen.right : origen.left) - marco.left;
+        const y1 = origen.top + origen.height / 2 - marco.top;
+        const x2 = destino.left - marco.left + 14;
+        const bajo = destino.bottom - marco.top + 8;
+        const x = lado ? x1 + 10 : Math.max(-6, x1 - 14);
+        d = `M${x1} ${y1}H${x}V${bajo}H${x2}V${destino.bottom - marco.top + 1}`;
+      } else if (destino.left >= origen.right + 8) {
         const x1 = origen.right - marco.left;
         const y1 = origen.top + origen.height / 2 - marco.top;
         const x2 = destino.left - marco.left - 2;

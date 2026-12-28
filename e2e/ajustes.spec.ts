@@ -1,7 +1,7 @@
 // Ajustes de docs/diseno-1.2.md §8: D1 (términos plegados), D2 (desplazamiento al resolver), D3 («línea N»,
 // nunca «LN») y D6 (contadores plegados). D5 está en evaluacion.spec.ts.
 import type { Page } from '@playwright/test';
-import { abrir, abrirDetalles, boton, casos, comprobarRespuesta, ejecutar, expect, opciones, panel, paso, principal, region, reposar, revelar, ruta, test } from './apoyo';
+import { abrir, abrirDetalles, boton, casos, comprobarRespuesta, ejecutar, expect, opciones, panel, paso, principal, region, reposar, revelar, ruta, test, avanzarA } from './apoyo';
 import { textoOpcion } from './contenido';
 
 // ---- D1 ----
@@ -147,9 +147,9 @@ for (const caso of casos) {
     await mirar('respuesta');
     await region(page, 'Predicción').locator('summary').click();
     await mirar('ver más');
-    const fin = caso.excepcion?.linea ?? caso.pasos;
+    const fin = caso.pasos;
     for (let p = caso.pausa + 1; p <= fin; p += 1) {
-      await ejecutar(page).click();
+      await avanzarA(page, caso, p);
       await expect(paso(page)).toHaveValue(String(p));
       await reposar(page);
       await mirar(`paso ${p}`);

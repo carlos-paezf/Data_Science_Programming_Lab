@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import Icono from './iconos';
 
 interface Props {
@@ -6,6 +6,8 @@ interface Props {
   onRetroceder(): void;
   sinAtras: boolean;
   contador: string;
+  /** Los textos posibles del contador: la barra reserva el alto del mayor. */
+  formasContador: readonly string[];
   /** El dato que cambió no se ve entero sobre la barra. */
   onVerCambio: (() => void) | null;
   onReiniciar(): void;
@@ -23,6 +25,11 @@ interface Props {
   /** Bajo la comparación queda inerte y tampoco se anuncia. */
   oculta: boolean;
 }
+
+/** En pantalla estrecha el contador solo se parte tras el punto medio o entre palabras, nunca entre una palabra y su
+ *  número: `tramos` da las piezas enteras y `atado` hace lo mismo en el texto de los huecos. */
+const tramos = (t: string) => t.split(/(?<!Paso|línea|vuelta) (?!·|líneas)/);
+const atado = (t: string) => t.replace(/ ·/g, '\u00a0·').replace(/(Paso|línea|vuelta) (?=\d)/g, '$1\u00a0').replace(/(\d) (?=líneas)/g, '$1\u00a0');
 
 export default function Barra(p: Props) {
   const pie = useRef<HTMLDivElement>(null);
@@ -72,12 +79,20 @@ export default function Barra(p: Props) {
           </span>
         </button>
         <div className="sitio-contador">
-          {/* Reserva el alto de «Ver qué cambió»: la barra mide lo mismo con él y sin él. */}
+          {/* Reserva el alto de «Ver qué cambió»: la barra mide lo mismo con él y sin él. Hasta 360 px, también el del
+              contador más alto del capítulo. */}
           <span className="hueco-ver medida" data-hueco="Ver qué cambió" aria-hidden="true" />
+          {p.formasContador.map((f) => (
+            <span key={f} className="contador medida" data-hueco={atado(f)} aria-hidden="true" />
+          ))}
           {p.onVerCambio ? (
             <button type="button" className="ver-cambio" onClick={p.onVerCambio}>Ver qué cambió</button>
           ) : (
-            <span className="contador" aria-hidden="true">{p.contador}</span>
+            <span className="contador" aria-hidden="true">
+              {tramos(p.contador).map((t, i) => (
+                <Fragment key={i}>{i > 0 && ' '}<span className="tramo">{t}</span></Fragment>
+              ))}
+            </span>
           )}
         </div>
       </footer>

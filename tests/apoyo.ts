@@ -34,3 +34,42 @@ export function pasosReferencia(capitulo: string, variante: string): PasoReferen
 }
 
 export const casos = matriz.map((m) => ({ ...m, nombre: `${m.capitulo}/${m.variante}` }));
+
+export interface FilaMatriz2 {
+  capitulo: string;
+  variante: string;
+  predeterminada: boolean;
+  codigo: string[];
+  lineas: number[];
+  vueltas: (number | null)[];
+  pausa: { linea: string; visita: number; paso: number };
+  salida: string[];
+  excepcion: { clase: string; linea: number; mensaje: string } | null;
+  final: Record<string, { tipo: string; valor: unknown; objeto?: string }>;
+}
+interface NombreReferencia {
+  nombre: string;
+  tipo: string;
+  valor?: unknown;
+  lista?: string;
+  tupla?: string;
+  diccionario?: string;
+  funcion?: string;
+  parametros?: string[];
+}
+export interface VisitaReferencia {
+  linea: number;
+  vuelta: number | null;
+  nombres: NombreReferencia[];
+  listas: Record<string, unknown[]>;
+  tuplas: Record<string, unknown[]>;
+  diccionarios: Record<string, unknown[]>;
+  local: { funcion: string; nombres: NombreReferencia[]; devuelto: unknown } | null;
+  salida: string[];
+  excepcion: { clase: string; linea: number; mensaje: string } | null;
+}
+export const matriz2: FilaMatriz2[] = leer('matriz-dsp2.json');
+export const referencia2: {
+  variantes: { capitulo: string; variante: string; pasos: VisitaReferencia[]; alVolver: VisitaReferencia | null }[];
+} = leer('referencia-cpython-dsp2.json');
+export const casos2 = matriz2.map((m) => ({ ...m, nombre: `${m.capitulo}/${m.variante}` }));

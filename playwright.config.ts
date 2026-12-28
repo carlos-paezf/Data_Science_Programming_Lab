@@ -11,7 +11,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
-  workers: 8,
+  // Con 8, un equipo de 12 hilos se satura y los recorridos largos agotan el plazo.
+  workers: 5,
   timeout: 30_000,
   expect: { timeout: 4_000 },
   reporter: [['list']],

@@ -116,3 +116,25 @@ export function auditar(page: Page) {
 
 /** Lleva las animaciones a su estado final sin esperar al reloj (una cancelada rechazaría `finished`). */
 export const terminarAnimaciones = (page: Page) => page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+
+/** Valores de celda dibujados en más de un renglón (diseno-2 R16.5): se miden los rectángulos del texto, no la caja. */
+export function valoresPartidos(page: Page) {
+  return page.evaluate(() => {
+    const celdas = [...document.querySelectorAll('.lienzo .celda:not(.fantasma) .valor')].filter((e) => e.checkVisibility({ visibilityProperty: true }));
+    const partidos = celdas.flatMap((celda) => {
+      const textos = document.createTreeWalker(celda, NodeFilter.SHOW_TEXT);
+      const cajas: DOMRect[] = [];
+      while (textos.nextNode()) {
+        const t = textos.currentNode;
+        if (!t.textContent!.trim() || t.parentElement!.closest('.sr-only')) continue;
+        const rango = document.createRange();
+        rango.selectNodeContents(t);
+        cajas.push(...[...rango.getClientRects()].filter((r) => r.width > 0));
+      }
+      // Un renglón nuevo empieza por debajo del anterior.
+      const renglones = cajas.sort((a, b) => a.top - b.top).filter((r, i, todas) => i === 0 || r.top >= todas[i - 1]!.bottom - 1);
+      return renglones.length > 1 ? [`«${celda.textContent}» en ${renglones.length} renglones, celda de ${Math.round(celda.getBoundingClientRect().width)} px`] : [];
+    });
+    return { medidos: celdas.length, partidos };
+  });
+}

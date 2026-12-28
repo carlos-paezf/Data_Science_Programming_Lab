@@ -1,4 +1,4 @@
-import { puntoPrediccion, type Sesion } from '../domain';
+import { generarTraza, puntoPrediccion, type Sesion } from '../domain';
 import { listado, type Capitulo, type Variante } from '../content';
 import Terminos from './Terminos';
 
@@ -16,7 +16,30 @@ export default function ZonaPregunta({ capitulo, variante, sesion }: Props) {
   const enPrediccion = evaluacion || sesion.cursor >= puntoPrediccion(capitulo.id, variante.id);
   // Un término ligado al código solo se ofrece si ese texto está en el programa.
   const lineas = listado(capitulo.id, variante.id);
-  const terminos = capitulo.terminos.filter((t) => t.enCodigo === undefined || lineas.some((l) => l.codigo.includes(t.enCodigo!)));
+  const ofrecidos = (filas: readonly { codigo: string }[]) =>
+    capitulo.terminos.filter((t) => t.enCodigo === undefined || filas.some((l) => l.codigo.includes(t.enCodigo!)));
+  const terminos = ofrecidos(lineas);
+  const traza = generarTraza(capitulo.id, variante.id);
+  const { pasos } = traza;
+  const enCurso = sesion.cursor === 0 ? ['L1', 'L2'] : [pasos[sesion.cursor - 1]?.operacion.sentencia, pasos[sesion.cursor]?.operacion.sentencia].flatMap((l) => l ?? []);
+  // Grupos posibles entre todas las variantes: el alto reservado no cambia con el paso ni delata la variante.
+  const grupos = new Map<string, readonly string[]>();
+  for (const v of capitulo.variantes) {
+    const hechos = generarTraza(capitulo.id, v.id).pasos;
+    const lineasDe = hechos.map((p) => p.operacion.sentencia);
+    const pares = [
+      { lineas: ['L1', 'L2'], error: null as string | null },
+      ...lineasDe.map((l, i) => ({ lineas: [l, lineasDe[i + 1] ?? l], error: hechos[i]!.estado.excepcion?.clase ?? null })),
+    ];
+    for (const par of pares) {
+      const grupo = ofrecidos(listado(capitulo.id, v.id))
+        .filter((t) => t.termino === par.error || t.lineas?.some((l) => par.lineas.includes(l)))
+        .map((t) => t.termino)
+        .sort((a, b) => Number(b === par.error) - Number(a === par.error));
+      grupos.set(grupo.join('|'), grupo);
+    }
+  }
+  const error = sesion.cursor > 0 ? (pasos[sesion.cursor - 1]?.estado.excepcion?.clase ?? null) : null;
   // En columna estrecha la situación y los datos se ven al empezar y en la autoevaluación.
   const recogido = !evaluacion && sesion.cursor > 0;
   // El alto se reserva con lo más largo del capítulo: ni el paso ni la variante mueven lo de debajo.
@@ -61,7 +84,7 @@ export default function ZonaPregunta({ capitulo, variante, sesion }: Props) {
           <p key={t} className="hueco-pregunta medida" data-hueco={t} aria-hidden="true" />
         ))}
       </div>
-      <Terminos key={variante.id} terminos={terminos} />
+      <Terminos key={variante.id} terminos={terminos} enCurso={enCurso} reservas={[...grupos.values()]} nombres={capitulo.terminos.map((t) => t.termino)} error={error} />
     </section>
   );
 }

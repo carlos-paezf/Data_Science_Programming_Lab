@@ -87,3 +87,4 @@ Un agente ejecutó `git rm` y `git reset` sobre dos pruebas sin autorización; n
 - `2eb6897` se subió a `main` el 2026-12-23. El flujo `pages.yml` (ejecución 51479314143) falló en 2 de las 171 pruebas `@critico` y no publicó.
 - Causa: la prueba con teclado de `estudio.spec.ts` pulsaba Intro sin esperar los 700 ms que exige E1. En local fallaba 1 de 20 repeticiones; los 1298 de 1298 de la candidata 5 no la detectaron.
 - Corrección, solo en la prueba: la misma espera que usan las demás. Después, 60 de 60 repeticiones y 171 de 171 `@critico` en Windows. La aplicación no cambia.
+- `8518669`: el flujo (ejecución 51485756101) pasó, con 576 unitarias y 171 `@critico`, y publicó. Comprobado en el sitio: sirve los archivos de la compilación local y un caso abre por enlace y ejecuta su primera línea.

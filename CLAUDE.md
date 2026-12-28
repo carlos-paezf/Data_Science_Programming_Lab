@@ -9,13 +9,19 @@ Antes de crear o modificar una interacción, lee [DESIGN.md](DESIGN.md). Reutili
 Verifica que una persona sin docente pueda comprender la consigna, actuar, recibir una explicación, reintentar y salir.
 Comprueba el cambio en móvil y escritorio con texto ampliado. Si necesitas un patrón nuevo, documenta el motivo y añade una prueba reutilizable.
 
+DSP-2 ([docs/diseno-2.md](docs/diseno-2.md)):
+
+- Paso no es línea: usa la traza (`siguienteDe`), nunca `cursor + 1`.
+- Dos fuentes independientes del motor: CPython (`tools/reference/`) y la matriz escrita a mano (`tests/fixtures/`).
+- Sin ramas ni selectores por id de caso: la forma sale de las operaciones del programa.
+
 Para añadir un caso, sigue [docs/guia-caso.md](docs/guia-caso.md): solo datos, sin CSS ni ramas por capítulo.
 
 ## Verificar
 
 ```sh
 npm run typecheck
-npm test
+npm test                                 # necesita Python 3
 npm run verify:python                    # necesita Python 3
 npm run build
 npm run e2e                              # compila y ejecuta todos los recorridos

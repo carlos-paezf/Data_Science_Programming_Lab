@@ -9,23 +9,23 @@ const opciones = (...defs: [texto: string, explicacion: string, correcta?: true]
   defs.map(([texto, explicacion, correcta], n) => ({ id: `o${n + 1}`, texto, explicacion, correcta: correcta === true }));
 
 const programa = (turno: number): Instruccion[] => [
-  { id: 'L1', op: 'asignar-lista', nombre: 'docenas', elementos: ['3', '5', 'dos'] },
+  { id: 'L1', op: 'asignar-lista', nombre: 'cajas', elementos: ['3', '999', 'dos'] },
   { id: 'L2', op: 'asignar-literal', nombre: 'turno', valor: turno },
-  { id: 'L3', op: 'leer-indice', destino: 'pedido', lista: 'docenas', indice: 'turno' },
-  { id: 'L4', op: 'convertir-multiplicar', destino: 'panes', origen: 'pedido', factor: 12 },
+  { id: 'L3', op: 'leer-indice', destino: 'pedido', lista: 'cajas', indice: 'turno' },
+  { id: 'L4', op: 'convertir-multiplicar', destino: 'panes', origen: 'pedido', factor: 120 },
 ];
 
 const comun = (turno: number) => ({
-  consigna: `Cada docena son 12 panes. ¿Qué valor tendrá panes si turno vale ${turno}?`,
+  consigna: `Cada caja trae 120 panes. ¿Qué valor tendrá panes si turno vale ${turno}?`,
   instrucciones: programa(turno),
   anotaciones: {
-    L1: 'Crea una lista y la nombra docenas.',
+    L1: 'Crea una lista y la nombra cajas.',
     L2: 'Da un valor a turno.',
-    L3: 'Lee docenas en la posición que indica turno.',
+    L3: 'Lee cajas en la posición que indica turno.',
     L4: 'Aplica int() a pedido y multiplica.',
   },
   datosPrevistos: [
-    { nombre: 'docenas', texto: '["3", "5", "dos"]' },
+    { nombre: 'cajas', texto: '["3", "999", "dos"]' },
     { nombre: 'turno', texto: String(turno) },
   ],
 });
@@ -52,13 +52,13 @@ const segundo: Variante = {
   prediccion: {
     ...prediccion,
     opciones: opciones(
-      ['panes recibe 36, de tipo int', 'Esta opción supone que turno = 1 señala el primer pedido. El conteo empieza en 0.'],
-      ['panes recibe 60, de tipo int', 'pedido guarda el texto "5": int() lo convierte en 5 y 5 * 12 es 60.', true],
-      ['panes recibe 17, de tipo int', 'Esta opción supone que se suman el pedido y 12. La línea 4 multiplica.'],
-      ['panes no se crea: hay ValueError', 'Esta opción supone que int() no admite un texto. "5" solo tiene un dígito.'],
+      ['panes recibe 360, de tipo int', 'Esta opción supone que turno = 1 señala el primer pedido. El conteo empieza en 0.'],
+      ['panes recibe 119880, de tipo int', 'pedido guarda el texto "999": int() lo convierte en 999 y 999 * 120 es 119880.', true],
+      ['panes no se crea: hay IndexError', 'Esta opción supone que no hay posición 1. La lista tiene tres elementos.'],
+      ['panes no se crea: hay ValueError', 'Esta opción supone que int() no admite un texto. "999" solo tiene dígitos.'],
     ),
-    respuesta: 'panes recibe 60, de tipo int',
-    justificacion: 'El índice 1 señala "5". int() lo convierte en 5 y el producto por 12 es 60.',
+    respuesta: 'panes recibe 119880, de tipo int',
+    justificacion: 'El índice 1 señala "999". int() lo convierte en 999 y el producto por 120 es 119880.',
     esperado: { salida: null, excepcion: null, listas: 1 },
   },
   cierre: {
@@ -89,8 +89,8 @@ const escrito: Variante = {
     ...prediccion,
     opciones: opciones(
       ['panes no se crea: hay ValueError', 'pedido guarda "dos", que no está escrito con dígitos: int() falla.', true],
-      ['panes recibe 24, de tipo int', 'Esta opción supone que int() entiende números escritos con letras. Solo admite dígitos.'],
-      ['panes recibe 60, de tipo int', 'Esta opción supone que turno = 2 señala el segundo pedido. Señala el tercero.'],
+      ['panes recibe 240, de tipo int', 'Esta opción supone que int() entiende números escritos con letras. Solo admite dígitos.'],
+      ['panes recibe 119880, de tipo int', 'Esta opción supone que turno = 2 señala el segundo pedido. Señala el tercero.'],
       ['panes no se crea: hay IndexError', 'Esta opción supone que no hay posición 2. La lista tiene tres elementos.'],
     ),
     respuesta: 'panes no se crea: hay ValueError',
@@ -118,14 +118,30 @@ export const ejemplo: Capitulo = {
   id: 'panaderia',
   titulo: 'Pedidos de una panadería',
   tema: 'Fundamentos de Python',
-  situacion: 'Una panadería anota como texto las docenas de cada pedido y calcula cuántos panes hornear.',
+  situacion: 'Una panadería anota como texto las cajas de cada pedido y calcula cuántos panes hornear.',
   terminos: [
-    { termino: 'docenas', definicion: 'Lista con las docenas pedidas, anotadas en orden de llegada.' },
+    { termino: 'variable', definicion: 'Un nombre que el programa da a un dato y que permite consultarlo después. Se dice que apunta a ese dato.' },
+    { termino: 'tipo', definicion: 'La clase de un dato, como texto o número entero. Decide qué se puede hacer con él.' },
+    { termino: 'entero (int)', definicion: 'Número sin parte decimal, como 4 o -2. En Python este tipo es int. Se escribe con dígitos, las cifras del 0 al 9.' },
+    { termino: 'texto (str)', definicion: 'Caracteres escritos entre comillas. En Python este tipo es str.' },
+    { termino: 'list', definicion: 'Nombre que Python da al tipo de una lista.' },
+    { termino: 'cajas', definicion: 'Lista con las cajas pedidas, anotadas en orden de llegada.' },
     { termino: 'turno', definicion: 'Nombre que guarda qué posición de la lista se consulta.' },
     { termino: 'pedido', definicion: 'Nombre que la línea 3 da al dato consultado.' },
-    { termino: 'índice', definicion: 'Número que señala una posición de una lista. La primera es la 0.' },
+    { termino: 'índice', definicion: 'Número que señala una posición de una lista. La primera es la 0. Va entre corchetes [ ].' },
     { termino: 'int()', definicion: 'Función que intenta convertir un texto en un número entero.' },
-    { termino: 'ValueError', definicion: 'Aviso con el que Python detiene el programa cuando un valor no sirve para la operación.' },
+    { termino: 'ValueError', definicion: 'Excepción que aparece cuando un valor no sirve para la operación.' },
+    { termino: 'IndexError', definicion: 'Excepción que aparece cuando se usa un índice que la lista no tiene.' },
+    { termino: 'excepción', definicion: 'Aviso de error de Python. Cuando aparece, el programa ya no sigue con las líneas que faltan. Se dice que el programa la lanza.' },
+    { termino: 'lista', definicion: 'Grupo ordenado de elementos, escrito entre corchetes [ ].' },
+    { termino: 'función', definicion: 'Orden con nombre que recibe un dato entre paréntesis y hace algo con él, como int().' },
+    { termino: '=', definicion: 'El signo de asignar: deja en lo de la izquierda lo que resulta a la derecha. A la izquierda va un nombre o una posición.' },
+    { termino: 'ejecutar', definicion: 'Hacer que Python cumpla lo que dice una línea del programa.' },
+    { termino: 'memoria', definicion: 'Donde Python guarda los datos mientras el programa funciona. El dibujo la muestra.' },
+    { termino: '*', definicion: 'Signo que multiplica dos números.' },
+    { termino: 'conversión explícita', definicion: 'Convertir un dato porque el programa lo pide, con una orden como int(). Python no lo hace solo.' },
+    { termino: 'longitud', definicion: 'Cantidad de elementos de una lista.' },
+    { termino: 'print()', definicion: 'Orden que muestra en el cuadro «Salida» lo que recibe entre paréntesis ( ).' },
   ],
   invitacion: '¿Cuántos panes salen de un pedido anotado como texto?',
   conceptos: ['listas', 'índices', 'conversión'],
@@ -134,8 +150,8 @@ export const ejemplo: Capitulo = {
   variantes: [segundo, escrito],
   ampliacion: {
     regla: 'int() convierte un texto solo si todo él representa un número entero.',
-    errorFrecuente: 'Suponer que un número escrito con letras, como "dos", se convierte igual que "2".',
-    ejemplo: 'int("8") * 12 da 96',
+    errorFrecuente: 'Creer que int() convierte cualquier texto, sin mirar qué caracteres tiene.',
+    ejemplo: 'int("8") * 120 da 960',
   },
   ayudaDocente: ['Pida señalar en la lista el dato que se va a convertir antes de calcular.'],
 };

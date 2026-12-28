@@ -1,9 +1,9 @@
 // Nada ajeno al código distingue éxito de fallo antes de responder; una pregunta por momento.
 import type { Page } from '@playwright/test';
-import { abrir, boton, cerrar, combo, cursor, expect, opciones, panel, paso, principal, pregunta, region, revelar, ruta, test } from './apoyo';
-import { capitulos, glosario } from '../src/content';
-import { varianteDe } from './contenido';
-import { evaluacion, VARIANTES, variante } from './contrato';
+import { abrir, boton, cerrar, combo, cursor, expect, opciones, panel, paso, principal, pregunta, region, revelar, ruta, test, contadorDe, pasosReferencia } from './apoyo';
+import { glosario } from '../src/content';
+import { capituloDe, lineaDeIndice, varianteDe } from './contenido';
+import { evaluacion, VARIANTES, VARIANTES_BANCO, variante } from './contrato';
 
 const EXITO_FALLO = [
   ['tipos/entero', 'tipos/invalido'],
@@ -13,7 +13,9 @@ const EXITO_FALLO = [
   ['referencias/alias', 'referencias/alias-fuera'],
   ['referencias/copia', 'referencias/copia-fuera'],
 ] as const;
-const RESULTADOS = /IndexError|ValueError|TypeError|excepci[oó]n|se detiene|fuera de (su )?rango|no es un entero|'?777'?|\b21\b|\[2, ?0, ?3\]/i;
+const AVISOS = /IndexError|ValueError|TypeError|KeyError|excepci[oó]n|se detiene|fuera de (su )?rango|no es un entero/i;
+// Los resultados literales valen solo para su caso: otro puede escribir 21 en sus datos.
+const LITERALES: Partial<Record<string, RegExp>> = { tipos: /'?777'?|\b21\b/, referencias: /\[2, ?0, ?3\]/ };
 
 /** Todo lo observable ajeno al código y al dibujo de los datos. */
 async function huella(page: Page, v: { pregunta: string }) {
@@ -36,13 +38,14 @@ async function huella(page: Page, v: { pregunta: string }) {
 
 /** Antes de responder hay términos neutrales, pero no la regla, el error frecuente, el ejemplo, el glosario ni la justificación. */
 async function sinAmpliacion(page: Page, v: { capitulo: string; variante: string }) {
-  const c = capitulos.find((x) => x.id === v.capitulo)!;
+  const c = capituloDe(v.capitulo);
   const neutras = c.terminos.map((t) => t.definicion);
   const texto = await panel(page).textContent();
   const prohibidos = [
     c.ampliacion.regla, c.ampliacion.errorFrecuente, c.ampliacion.ejemplo,
     varianteDe(v.capitulo, v.variante).prediccion.justificacion,
-    ...glosario.map((g) => g.definicion).filter((d) => !neutras.includes(d)),
+    // Una definición del caso puede empezar igual que la del glosario: lo que dice el término propio está permitido.
+    ...glosario.map((g) => g.definicion).filter((d) => !neutras.some((n) => n.includes(d))),
   ];
   expect.soft(prohibidos.filter((t) => texto!.includes(t)), 'contenido que resuelve').toEqual([]);
   await expect.soft(panel(page).getByRole('heading', { name: 'Glosario' })).toHaveCount(0);
@@ -63,7 +66,8 @@ for (const [bien, mal] of EXITO_FALLO) {
         for (let i = 0; i < v.pausa; i += 1) await page.keyboard.press('ArrowRight');
         expect(await cursor(page)).toBe(v.pausa);
         momentos.push(await huella(page, v));
-        expect(momentos.at(-1)!.anuncio, 'el anuncio no dice el resultado').not.toMatch(RESULTADOS);
+        for (const patron of [AVISOS, LITERALES[v.capitulo]])
+          if (patron) expect(momentos.at(-1)!.anuncio, 'el anuncio no dice el resultado').not.toMatch(patron);
         huellas.push(momentos);
       }
       expect(huellas[1]).toEqual(huellas[0]);
@@ -71,17 +75,16 @@ for (const [bien, mal] of EXITO_FALLO) {
   }
 }
 
-for (const v of VARIANTES) {
-  test(`contador por líneas y salto al final: ${v.nombre}`, async ({ page }) => {
+for (const v of [...VARIANTES, ...VARIANTES_BANCO]) {
+  test(`contador y salto al final: ${v.nombre}`, async ({ page }) => {
     await abrir(page, ruta(v.capitulo, v.variante));
-    await expect(paso(page)).toHaveAttribute('max', String(v.lineas));
-    await expect(paso(page)).toHaveAttribute('aria-valuetext', `Sin ejecutar · ${v.lineas} líneas`);
-    await expect(page.getByText(`Sin ejecutar · ${v.lineas} líneas`, { exact: true })).toBeVisible();
-    await paso(page).fill(String(v.lineas));
-    const llega = v.fallo ?? v.lineas;
-    await expect(paso(page)).toHaveValue(String(llega));
-    await expect(paso(page)).toHaveAttribute('aria-valuetext', `Línea ${llega} de ${v.lineas}`);
-    await expect(page.getByText(`Línea ${llega} de ${v.lineas}`, { exact: true })).toBeVisible();
+    await expect(paso(page)).toHaveAttribute('max', String(v.maximo));
+    await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(v, 0));
+    await expect(page.getByText(contadorDe(v, 0), { exact: true })).toBeVisible();
+    await paso(page).fill(String(v.maximo));
+    await expect(paso(page)).toHaveValue(String(v.pasos));
+    await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(v, v.pasos));
+    await expect(page.getByText(contadorDe(v, v.pasos), { exact: true })).toBeVisible();
     await expect(principal(page)).toBeEnabled();
     await expect(principal(page)).not.toHaveText(/Programa (terminado|detenido)|Ejecutar/);
   });
@@ -109,8 +112,10 @@ for (const v of VARIANTES) {
     await paso(page).fill(String(v.pausa));
     for (const nombre of ['Ayuda', 'Ayuda docente']) {
       await boton(page, nombre).click();
-      if (nombre === 'Ayuda docente') expect.soft(await panel(page).innerText(), nombre).not.toMatch(RESULTADOS);
-      else await sinAmpliacion(page, v);
+      if (nombre === 'Ayuda docente') {
+        const dicho = await panel(page).innerText();
+        for (const patron of [AVISOS, LITERALES[v.capitulo]]) if (patron) expect.soft(dicho, nombre).not.toMatch(patron);
+      } else await sinAmpliacion(page, v);
       await cerrar(page);
     }
     await paso(page).fill(String(v.pausa + 1));
@@ -134,31 +139,38 @@ for (const v of VARIANTES) {
   });
 }
 
-for (const v of VARIANTES.filter((x) => x.capitulo !== 'tipos')) {
-  test(`rótulos negativos solo tras L3, sin mover las celdas: ${v.nombre}`, async ({ page }) => {
+// Solo las listas a las que el programa accede por índice tienen índices negativos.
+for (const v of [...VARIANTES, ...VARIANTES_BANCO].filter((x) => lineaDeIndice(x.capitulo, x.variante) > 0)) {
+  test(`rótulos negativos solo tras el acceso por índice, sin mover las celdas: ${v.nombre}`, async ({ page }) => {
+    const acceso = v.visitas.findIndex((x) => x.linea === lineaDeIndice(v.capitulo, v.variante)) + 1;
     await abrir(page, ruta(v.capitulo, v.variante, 'presentacion'));
     const diagrama = region(page, 'Diagrama');
     const celdas = diagrama.locator('[data-celda]:not([data-celda="fantasma"])');
     const negativos = () => diagrama.locator('[data-celda]:not([data-celda="fantasma"])').evaluateAll((els) =>
-      els.flatMap((e) => [...e.querySelectorAll('*')])
+      // Solo los rótulos de posición: un elemento negativo de la lista no es un índice.
+      els.flatMap((e) => [...e.querySelectorAll('.pos, .pos *')])
         .filter((e) => /^[-−]\d+$/.test(e.textContent!.trim()) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length,
     );
     const cajas = () => celdas.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round).join('×'); }));
     const descripcion = diagrama.locator('p.sr-only');
-    const n = v.variante === 'vacia' ? 0 : 3;
-    for (let p = 1; p <= 2; p += 1) {
+    // La lista más corta que CPython ve en el paso del acceso: cada una rotula al menos sus posiciones.
+    const n = Math.min(...Object.values(pasosReferencia(v.capitulo, v.variante)[acceso - 1]!.listas).map((l) => l.elementos.length));
+    // Como los dice `describirEstado`, «índice 0 o -3»: el valor de una variable negativa no es un rótulo.
+    const negativo = (hasta: number) => new RegExp(`\\d o [-−](${Array.from({ length: hasta - 1 }, (_, i) => i + 2).join('|')})\\b`);
+    for (let p = 1; p < acceso; p += 1) {
       await paso(page).fill(String(p));
       expect(await negativos(), `L${p}`).toBe(0);
-      expect(await descripcion.innerText()).not.toMatch(/[-−][23]\b/);
+      if (n > 1) expect(await descripcion.innerText()).not.toMatch(negativo(n));
     }
     const antes = await cajas();
-    await paso(page).fill('3');
-    expect(await negativos(), 'L3').toBeGreaterThanOrEqual(n);
+    await paso(page).fill(String(acceso));
+    expect(await negativos(), 'en el acceso').toBeGreaterThanOrEqual(n);
     if (n) {
-      expect(await descripcion.innerText()).toMatch(/[-−]3/);
+      expect(await descripcion.innerText()).toContain(`${n}`);
+      expect(await descripcion.innerText()).toMatch(new RegExp(`\\d o [-−]${n}\\b`));
       expect((await cajas()).slice(0, antes.length), 'el espacio estaba reservado').toEqual(antes);
     }
-    await paso(page).fill('2');
+    await paso(page).fill(String(acceso - 1));
     expect(await negativos(), 'al retroceder').toBe(0);
     await expect(opciones(page)).toHaveCount(0);
   });

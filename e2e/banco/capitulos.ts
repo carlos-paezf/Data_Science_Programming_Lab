@@ -3,9 +3,20 @@
 import { capitulos as reales } from '../../src/content/capitulos';
 import type { Capitulo } from '../../src/content/tipos';
 import { ejemplo } from './ejemplo';
+import { umbral } from './umbral';
+import { saldos } from './saldos';
+import { piezas } from './ciclo';
+import { turnos } from './diccionario';
+import { estacion } from './funcion';
+import { ciudades } from './ciudades';
+import { conversion } from './conversion';
+import { lectura } from './lectura';
+import { nombres } from './nombres';
+import { recados } from './ultimo';
+import { barrido } from './barrido';
 
 export const TITULO_LARGO = 'Índices de una lista de paradas intermunicipales con nombres extraordinariamente extensos';
-export const PARADAS_BANCO = ['A', 'Terminal Intermunicipal de Transportes del Norte', 'Yo'];
+export const PARADAS_BANCO = ['A', 'Central', 'Yo'];
 export const DEFINICION_EXTENSA = Array.from({ length: 12 }, () => 'Una lista guarda varios elementos en orden y cada uno se consulta por su posición.').join(' ');
 export const EXPLICACION_ADICIONAL = 'Explicación adicional del banco: ' + 'la posición no depende del largo del texto que guarda la celda. '.repeat(8);
 
@@ -27,8 +38,11 @@ const largo = (c: Capitulo): Capitulo => ({
   })),
 });
 
-export const capitulos: readonly Capitulo[] = [
+const ejemplares: readonly Capitulo[] = [
   ...reales.map((c) => (c.id === 'indices' ? largo(c) : c)),
   // Si ya está publicado, no se repite.
-  ...(reales.some((c) => c.id === ejemplo.id) ? [] : [ejemplo]),
+  ...[ejemplo, umbral, estacion, turnos, piezas, ciudades, conversion, lectura, nombres, saldos, recados].filter((nuevo) => !reales.some((c) => c.id === nuevo.id)),
 ];
+
+// R17.3: las mezclas son vacías salvo con DSPL_BARRIDO=1.
+export const capitulos: readonly Capitulo[] = [...ejemplares, ...barrido(ejemplares)];

@@ -1,5 +1,6 @@
 import type { Sesion } from '../domain';
-import type { Ampliacion, Prediccion } from '../content';
+import type { Ampliacion, Expresion as DatosExpresion, Prediccion } from '../content';
+import Expresion from './Expresion';
 
 interface Props {
   prediccion: Prediccion;
@@ -8,10 +9,11 @@ interface Props {
   /** La línea ya ejecutada cuando se hizo la pregunta. Antes de responder este panel no existe. */
   ejecutado: { linea: number; frase: string } | null;
   onReintentar(): void;
+  expresion?: DatosExpresion;
 }
 
 /** La predicción resuelta: lo elegido, su explicación y qué observar. */
-export default function PanelRespuesta({ prediccion: p, ampliacion, sesion, ejecutado, onReintentar }: Props) {
+export default function PanelRespuesta({ prediccion: p, ampliacion, sesion, ejecutado, onReintentar, expresion }: Props) {
   const elegida = p.opciones.find((o) => o.id === sesion.opcionElegida);
   const demas = p.opciones.filter((o) => o !== elegida && !o.correcta);
   return (
@@ -29,15 +31,18 @@ export default function PanelRespuesta({ prediccion: p, ampliacion, sesion, ejec
       </div>
       {!elegida?.correcta && (
         <p data-clave>
-          <strong>Respuesta:</strong> {p.respuesta}. {p.justificacion}
+          <strong>Respuesta:</strong> {p.respuesta.replace(/\.$/, '')}. {p.justificacion}
         </p>
       )}
       {ejecutado && (
         <p>
-          <strong>Línea {ejecutado.linea}:</strong> {ejecutado.frase}
+          {/* Algunas frases ya nombran su línea. */}
+          {!ejecutado.frase.startsWith('La línea ') && <strong>Línea {ejecutado.linea}: </strong>}
+          {ejecutado.frase}
         </p>
       )}
       <p><strong>Qué observar:</strong> {p.comprobacion}</p>
+      {expresion && <Expresion expresion={expresion} />}
       <div className="botones">
         <button type="button" onClick={onReintentar}>Volver a intentar</button>
       </div>

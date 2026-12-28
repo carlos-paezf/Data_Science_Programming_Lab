@@ -32,7 +32,7 @@ for (const base of BASES) {
         test.slow();
         await page.goto(`./${base}`);
         await expect(page.getByText('Cada caso es independiente. Si empiezas con Python, prueba primero «Tipos de datos».')).toBeVisible();
-        await tocar(page.getByRole('link', { name: TITULOS.tipos }));
+        await tocar(page.getByRole('link', { name: TITULOS.tipos, exact: true }));
         // Entra en Estudiar, con la situación y el vocabulario desde el paso 0.
         await expect(page).toHaveURL(/modo=exploracion&v=01$/);
         await expect(page.getByText(SITUACIONES.tipos)).toBeVisible();
@@ -100,7 +100,7 @@ for (const base of BASES) {
         await expect(principal(page)).toHaveText('Elegir otro caso');
         await expect(region(page, 'Explicación').getByRole('link', { name: 'Elegir otro caso' })).toHaveCount(0);
         await tocar(principal(page));
-        await expect(page.getByRole('link', { name: TITULOS.indices })).toBeVisible();
+        await expect(page.getByRole('link', { name: TITULOS.indices, exact: true })).toBeVisible();
       });
     });
 
@@ -125,7 +125,7 @@ for (const base of BASES) {
       test('primera visita a 1280×720: acierto, pistas, explicación, cierre, reto y siguiente', { tag: '@critico' }, async ({ page }) => {
         test.slow();
         await page.goto(`./${base}`);
-        await activar(page, page.getByRole('link', { name: TITULOS.referencias }));
+        await activar(page, page.getByRole('link', { name: TITULOS.referencias, exact: true }));
         await expect(paso(page)).toBeVisible();
         await activar(page, principal(page));
         await activar(page, principal(page));
@@ -190,7 +190,7 @@ for (const base of BASES) {
     test('abandonar en el teléfono y volver: atrás, adelante, recarga, otra versión y pestaña limpia', { tag: '@critico' }, async ({ page, context, baseURL }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`./${base}`);
-      await page.getByRole('link', { name: TITULOS.indices }).click();
+      await page.getByRole('link', { name: TITULOS.indices, exact: true }).click();
       await ejecutar(page).click();
       await ejecutar(page).click();
       await elegir(page, textoOpcion('indices', 'ultimo'));
@@ -203,7 +203,7 @@ for (const base of BASES) {
         await expect(region(page, 'Predicción'), momento).toContainText('Pista 1 de 3');
       };
       await page.goBack();
-      await expect(page.getByRole('link', { name: TITULOS.tipos })).toBeVisible();
+      await expect(page.getByRole('link', { name: TITULOS.tipos, exact: true })).toBeVisible();
       await page.goForward();
       await comoEstaba('adelante');
       await page.reload();
@@ -231,7 +231,7 @@ for (const base of BASES) {
       // La tarjeta del índice (sin versión) empieza de nuevo.
       await ejecutar(page).click();
       await page.getByRole('link', { name: 'Volver al índice' }).click();
-      await page.getByRole('link', { name: TITULOS.indices }).click();
+      await page.getByRole('link', { name: TITULOS.indices, exact: true }).click();
       await expect(paso(page)).toHaveValue('0');
     });
 

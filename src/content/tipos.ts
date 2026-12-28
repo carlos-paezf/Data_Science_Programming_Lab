@@ -1,4 +1,4 @@
-import type { Instruccion, SentenciaId } from '../domain/tipos';
+import type { Excepcion, Instruccion, PuntoTraza, SentenciaId } from '../domain/tipos';
 
 export interface Opcion {
   readonly id: string;
@@ -7,7 +7,7 @@ export interface Opcion {
   readonly explicacion: string; // de la respuesta o del distractor
 }
 export interface Prediccion {
-  readonly pausaTras: SentenciaId;
+  readonly pausaTras: PuntoTraza; // resuelve exactamente un paso de la traza
   readonly pregunta: string;
   readonly pistas: readonly string[];
   readonly evidenciaVisible: string;
@@ -17,8 +17,10 @@ export interface Prediccion {
   readonly justificacion: string;
   readonly esperado: {
     readonly salida: string | null;
-    readonly excepcion: 'ValueError' | 'IndexError' | null;
+    readonly excepcion: Excepcion['clase'] | null;
     readonly listas: number;
+    /** Lo que vale un nombre en un momento posterior a la pausa, si la pregunta no trata de la salida final. */
+    readonly en?: { readonly punto: PuntoTraza; readonly nombre: string; readonly texto: string };
   };
 }
 export interface Cierre {
@@ -40,6 +42,24 @@ export interface Termino {
   readonly termino: string;
   readonly definicion: string;
   readonly enCodigo?: string;
+  /** Líneas en las que conviene ofrecerlo primero. Sin ellas, queda tras «Más términos» si no caben todos. */
+  readonly lineas?: readonly SentenciaId[];
+}
+/** Dos lecturas en una sola expresión. Se ofrece después de resolver. */
+export interface Expresion {
+  readonly intro: string;
+  readonly tramos: readonly { readonly codigo: string; readonly selecciona: string }[];
+}
+/** Contraste entre dos variantes del capítulo, alineado por momento. */
+export interface ComparacionDef {
+  readonly variantes: readonly [izquierda: string, derecha: string];
+  readonly rotulos: readonly [string, string];
+  readonly rotulosCodigo: readonly [string, string]; // junto a la línea que difiere
+  readonly nombre: string; // título del diálogo
+  readonly filas: readonly string[]; // nombres del programa cuyos valores se tabulan
+  readonly desde: PuntoTraza; // disponible a partir de aquí, en ambas variantes
+  readonly retorno: PuntoTraza;
+  readonly textoRetorno: string;
 }
 export interface Variante {
   readonly id: string;
@@ -55,6 +75,7 @@ export interface Variante {
   readonly prediccion: Prediccion;
   readonly cierre: Cierre;
   readonly transferencia: Transferencia;
+  readonly expresion?: Expresion;
 }
 export interface Ampliacion {
   readonly regla: string;
@@ -74,4 +95,5 @@ export interface Capitulo {
   readonly variantes: readonly Variante[];
   readonly ampliacion: Ampliacion;
   readonly ayudaDocente: readonly string[];
+  readonly comparaciones?: readonly ComparacionDef[];
 }

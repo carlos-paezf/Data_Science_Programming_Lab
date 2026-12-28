@@ -1,11 +1,18 @@
 import { explicarIndice, type Estado, type Operacion, type Paso } from '../domain';
 import Icono from './iconos';
 
+interface Props {
+  operacion: Operacion | null;
+  estado: Estado;
+  /** Durante la pregunta no se dice en palabras qué señala el índice: lo dibujado ya lo muestra. */
+  neutra: boolean;
+}
+
 /** Lo que acompaña a la salida: transformación, explicación del índice y excepción. */
-export default function Notas({ operacion, estado, hayI }: { operacion: Operacion | null; estado: Estado; hayI: boolean }) {
+export default function Notas({ operacion, estado, neutra }: Props) {
   return (
     <>
-      {operacion && <Transformacion key={operacion.ordinal} operacion={operacion} hayI={hayI} />}
+      {operacion && <Transformacion key={operacion.ordinal} operacion={operacion} neutra={neutra} />}
       {estado.excepcion && (
         <div className="excepcion">
           <Icono nombre="error" />
@@ -55,7 +62,7 @@ export function HuecoNotas({ paso: { operacion, estado } }: { paso: Paso }) {
 }
 
 /** Dibuja la transformación de la operación ejecutada, solo con los datos de `detalle`. */
-function Transformacion({ operacion, hayI }: { operacion: Operacion; hayI: boolean }) {
+function Transformacion({ operacion, neutra }: Omit<Props, 'estado' | 'operacion'> & { operacion: Operacion }) {
   const d = operacion.detalle;
   if (d.clase === 'repetir-texto') {
     return (
@@ -108,9 +115,8 @@ function Transformacion({ operacion, hayI }: { operacion: Operacion; hayI: boole
     );
   }
   if (d.clase === 'leer-indice' || d.clase === 'escribir-indice') {
+    if (neutra && d.posicion !== null) return null;
     const { indice: i, longitud: n, posicion } = d;
-    // Solo se nombra `i` cuando el programa tiene esa variable.
-    const nombre = hayI ? 'i' : 'índice';
     return (
       <div className={posicion === null ? 'limite rechazado' : 'limite'}>
         <p className="explica-indice">
@@ -119,14 +125,16 @@ function Transformacion({ operacion, hayI }: { operacion: Operacion; hayI: boole
         </p>
         <details>
           <summary>Ver la comprobación del rango</summary>
-          <p>La longitud n es la cantidad de elementos.</p>
-          <p>
-            <code>-n &lt;= {nombre} &lt; n</code>: <code>{-n} &lt;= {i} &lt; {n}</code>{' '}
-            <strong>{posicion === null ? 'no se cumple' : 'se cumple'}</strong>
-          </p>
+          {n === 0 ? (
+            <p>Una lista vacía no tiene índices válidos.</p>
+          ) : (
+            <p>
+              Los índices válidos van de {-n} a {n - 1}. Con el índice {i} <strong>{posicion === null ? 'no se cumple' : 'se cumple'}</strong>.
+            </p>
+          )}
           {posicion !== null && i < 0 && (
             <p>
-              Posición <code>n + {nombre} = {n} + ({i}) = {posicion}</code>
+              Posición <code>{n} + ({i}) = {posicion}</code>
             </p>
           )}
         </details>

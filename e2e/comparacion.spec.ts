@@ -208,3 +208,45 @@ for (const [ancho, alto] of [[1280, 720], [390, 844], [320, 640]] as const) {
     await expect(region(page, 'Predicción')).toHaveCount(0);
   });
 }
+
+// La fila «Salida» dice qué imprimió cada programa: una excepción no es una salida.
+for (const [origen, rotulo] of [['alias-fuera', 'Comparar con copy()'], ['copia-fuera', 'Comparar con asignación']] as const) {
+  test(`comparación a 390px desde ${origen}: sin print, las dos celdas de «Salida» dicen «sin salida»`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, ruta('referencias', origen));
+    await paso(page).fill('3');
+    await boton(page, rotulo).click();
+    const celdas = dialogo(page).getByRole('table').getByRole('row', { name: /^Salida/ }).getByRole('cell');
+    await expect(celdas).toHaveText(['sin salida', 'sin salida']);
+  });
+}
+
+test('comparación a 390px desde alias: en L4 cada celda de «Salida» dice lo impreso', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrirComparacion(page, 'alias', 4);
+  const celdas = dialogo(page).getByRole('table').getByRole('row', { name: /^Salida/ }).getByRole('cell');
+  await expect(celdas).toHaveText(['[2, 0, 3]', '[2, 1, 3]']);
+});
+
+for (const [ancho, alto] of [[320, 640], [390, 844], [1280, 720]] as const) {
+  test(`comparación a ${ancho}px: el texto final cabe entero`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await abrirComparacion(page, 'alias', 4);
+    const final = dialogo(page).getByRole('status').filter({ hasText: 'No quedan pasos en ninguna de las dos ejecuciones.' });
+    await expect(final).toBeInViewport({ ratio: 1 });
+    expect(await final.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true);
+  });
+}
+
+test('comparación: la línea que falla en los dos lados se marca como error, y la que no falla no', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'alias-fuera'));
+  await paso(page).fill('3');
+  await boton(page, 'Comparar con copy()').click();
+  const linea = dialogo(page).locator('[data-linea="L3"]');
+  await expect(linea).toHaveClass(/con-error/);
+  await expect(linea).toHaveAttribute('aria-current', 'step');
+  await expect(dialogo(page).locator('.con-error')).toHaveCount(1);
+  await dialogo(page).getByRole('button', { name: 'Retroceder' }).click();
+  await expect(dialogo(page).locator('.con-error')).toHaveCount(0);
+});
+

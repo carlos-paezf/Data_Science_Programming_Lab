@@ -29,7 +29,8 @@ const listas = (e: Estado) => Object.fromEntries(e.listas.map((l) => [l.id, form
 
 describe('matriz de resultados', () => {
   it('cubre exactamente las 11 variantes', () => {
-    expect(capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`))).toEqual(
+    // Los tres casos publicados; los demás tienen su matriz en tests/fixtures/matriz-dsp2.json.
+    expect(capitulos.slice(0, 3).flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`))).toEqual(
       matriz.map(([c, v]) => `${c}/${v}`),
     );
   });
@@ -74,6 +75,7 @@ describe('índices', () => {
     { id: 'L1', op: 'asignar-lista', nombre: 'paradas', elementos: ['Tunja', 'Paipa', 'Duitama'] },
     { id: 'L2', op: 'asignar-literal', nombre: 'i', valor: i },
     { id: 'L3', op: 'leer-indice', destino: 'destino', lista: 'paradas', indice: 'i' },
+    { id: 'L4', op: 'imprimir', nombre: 'destino' },
   ];
 
   it('-3 selecciona la primera celda y -4 falla sin dar la vuelta', () => {
@@ -145,7 +147,9 @@ describe('invariantes', () => {
     const t = generarTraza('tipos', 'texto');
     expect(operacionEn(t, 0)).toBeNull();
     expect(operacionEn(t, 1)?.sentencia).toBe('L1');
-    expect(estadoEn(t, 0)).toEqual({ nombres: [], listas: [], salida: [], excepcion: null });
+    expect(estadoEn(t, 0)).toEqual({
+      nombres: [], listas: [], tuplas: [], diccionarios: [], marco: null, salida: [], excepcion: null,
+    });
     for (const p of [-1, 4, 1.5]) {
       expect(() => estadoEn(t, p)).toThrow(RangeError);
       expect(() => operacionEn(t, p)).toThrow(RangeError);
@@ -253,9 +257,9 @@ describe('correcciones de la primera revisión', () => {
 
   it.each(['alias-fuera', 'copia-fuera'])('R1-01: %s dice «índice», no una variable i que no existe', (v) => {
     const n = narracion('referencias', v, 3);
-    expect(n.porque).toContain('El índice debe cumplir -3 <= índice < 3.');
+    expect(n.porque).toContain('Los índices válidos van de -3 a 2.');
     expect(Object.values(n).join(' ')).not.toMatch(/\bi\b/);
-    expect(narracion('indices', 'fuera', 3).porque).toContain('-3 <= i < 3');
+    expect(narracion('indices', 'fuera', 3).porque).toContain('Los índices válidos van de -3 a 2. El último índice es 2, no 3.');
   });
 
   it('R1-02: solo habla de lista original cuando hay dos listas', () => {

@@ -3,7 +3,7 @@ import { capitulos } from '../content';
 import type { AccionSesion } from '../domain';
 import VistaIndice from '../ui/VistaIndice';
 import { crearAlmacen } from './almacen';
-import { FocoDeVista } from './foco';
+import { ANTES_DE_NAVEGAR, FocoDeVista } from './foco';
 import LimiteError from './LimiteError';
 import { claveDeVista, persistir, reducirVista, resolverVista } from './navegacion';
 import { construirEnlace } from './ruta';
@@ -45,6 +45,7 @@ function Navegador() {
     const alCambiar = () => {
       // Un fallo de carga ocurrido fuera del caso no debe reaparecer al volver a entrar.
       cargadorVistaCaso.renovar();
+      window.dispatchEvent(new Event(ANTES_DE_NAVEGAR));
       enviar({ tipo: 'ir', vista: resolverVista(window.location.hash, almacen) });
     };
     window.addEventListener('hashchange', alCambiar);

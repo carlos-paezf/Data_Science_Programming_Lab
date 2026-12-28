@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { capitulos } from '../src/content';
 import {
   crearSesion, explicarIndice, faseDe, generarTraza, limite, principalDe, puntoPrediccion, reducir,
-  type AccionSesion, type DetalleIndice, type ModoId, type Sesion,
+  type AccionSesion, type DetalleIndice, type ModoId, type Origen, type Sesion,
 } from '../src/domain';
 
 const MODOS: readonly ModoId[] = ['presentacion', 'exploracion', 'evaluacion'];
@@ -15,6 +15,40 @@ const comprobar: AccionSesion = { tipo: 'comprobar' };
 const aModo = (id: ModoId): AccionSesion => ({ tipo: 'modo', id });
 const volver: AccionSesion = { tipo: 'volver-a-estudiar' };
 
+// Clave de un estado, para no repetir los equivalentes: ignora la velocidad y cuántas pistas van (solo si hay alguna).
+// Un codificador por campo: si el estado gana uno, no compila, y en ejecución la clave falla en vez de ignorarlo.
+const texto = (v: string | null) => (v === null ? '' : `=${v}`);
+const DE_ORIGEN: { [K in keyof Origen]: (v: Origen[K]) => string } = {
+  varianteId: texto,
+  cursor: String,
+  resolucion: texto,
+  opcionElegida: texto,
+  pistas: (v) => String(Math.min(v, 1)),
+};
+const DE_SESION: { [K in keyof Sesion]: (v: Sesion[K]) => string } = {
+  ...DE_ORIGEN,
+  capituloId: texto,
+  modo: texto,
+  reproduciendo: String,
+  velocidad: () => '',
+  pausarEnPrediccion: String,
+  origen: (v) => (v === null ? '' : codificar(v, DE_ORIGEN, '\u001e')),
+};
+/** Inyectiva: ningún valor contiene los separadores (lo comprueba) y null no se confunde con ningún texto. */
+function codificar<T extends object>(o: T, por: { [K in keyof T]: (v: T[K]) => string }, separador: string): string {
+  const campos = Object.keys(por) as (keyof T & string)[];
+  if (Object.keys(o).length !== campos.length) throw new Error(`campos sin codificar en el estado: ${Object.keys(o).join(', ')}`);
+  let clave = '';
+  for (const k of campos) {
+    const parte = por[k](o[k]);
+    // La parte de `origen` usa \u001e por dentro; ninguna puede traer \u001f.
+    if (parte.includes('\u001f') || (k !== 'origen' && parte.includes('\u001e'))) throw new Error(`separador dentro de ${k}`);
+    clave += parte + separador;
+  }
+  return clave;
+}
+const clave = (s: Sesion) => codificar(s, DE_SESION, '\u001f');
+
 describe.each(capitulos)('$id: todos los estados alcanzables', (capitulo) => {
   const acciones: AccionSesion[] = [
     { tipo: 'reproducir' }, { tipo: 'pausar' }, { tipo: 'tic' }, { tipo: 'avanzar' }, { tipo: 'retroceder' },
@@ -25,10 +59,6 @@ describe.each(capitulos)('$id: todos los estados alcanzables', (capitulo) => {
     ...MODOS.map(aModo),
     ...capitulo.variantes.map((v): AccionSesion => ({ tipo: 'variante', id: v.id })),
   ];
-  // Para no repetir estados equivalentes, la clave ignora la velocidad y cuántas pistas van (solo si hay alguna).
-  const clave = (s: Sesion) =>
-    JSON.stringify(s, (k, v: unknown) => (k === 'velocidad' ? undefined : k === 'pistas' ? Math.min(v as number, 1) : v));
-
   it('cursor entre 0 y el límite, y estado coherente, en las tres formas de entrar', () => {
     const cola = capitulo.variantes.flatMap((v) =>
       MODOS.map((modo) => crearSesion({ capituloId: capitulo.id, varianteId: v.id, modo })),
@@ -57,8 +87,13 @@ describe.each(capitulos)('$id: todos los estados alcanzables', (capitulo) => {
   }, 120_000);
 });
 
+it('la clave no ignora un campo que no conoce', () => {
+  const conOtro = { ...abrir('exploracion'), nuevo: 1 } as Sesion;
+  expect(() => clave(conOtro)).toThrow(/campos sin codificar/);
+});
+
 describe('faseDe y principalDe', () => {
-  const libre = { tipo: 'avanzar' } as const;
+  const libre = { tipo: 'avanzar', vuelve: false } as const;
   const falta = { tipo: 'comprobar', falta: true } as const;
   const lista = { tipo: 'comprobar', falta: false } as const;
   const siguiente = { tipo: 'siguiente', varianteId: 'alias-fuera', texto: 'Probar con el índice 3' } as const;

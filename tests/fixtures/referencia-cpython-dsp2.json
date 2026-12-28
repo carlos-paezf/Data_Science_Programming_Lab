@@ -1,0 +1,3742 @@
+{
+ "python": {
+  "version": "3.13.3",
+  "implementacion": "CPython"
+ },
+ "variantes": [
+  {
+   "capitulo": "coordenadas",
+   "variante": "sur-vertical",
+   "codigo": [
+    "sedes = {\"N\": (4, 7), \"S\": (2, 9)}",
+    "punto = sedes[\"S\"]",
+    "valor = punto[1]",
+    "print(valor)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 9
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 9
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [
+      "9"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "9"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "coordenadas",
+   "variante": "norte-vertical",
+   "codigo": [
+    "sedes = {\"N\": (4, 7), \"S\": (2, 9)}",
+    "punto = sedes[\"N\"]",
+    "valor = punto[1]",
+    "print(valor)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T1"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T1"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 7
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T1"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 7
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [
+      "7"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "7"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "coordenadas",
+   "variante": "sur-horizontal",
+   "codigo": [
+    "sedes = {\"N\": (4, 7), \"S\": (2, 9)}",
+    "punto = sedes[\"S\"]",
+    "valor = punto[0]",
+    "print(valor)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 2
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      },
+      {
+       "nombre": "valor",
+       "tipo": "int",
+       "valor": 2
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [
+      "2"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "2"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "coordenadas",
+   "variante": "sede-ausente",
+   "codigo": [
+    "sedes = {\"N\": (4, 7), \"S\": (2, 9)}",
+    "punto = sedes[\"E\"]",
+    "valor = punto[1]",
+    "print(valor)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": {
+      "clase": "KeyError",
+      "mensaje": "'E'",
+      "linea": 2
+     },
+     "estadoIntacto": true,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [],
+   "excepcion": {
+    "clase": "KeyError",
+    "mensaje": "'E'",
+    "linea": 2
+   }
+  },
+  {
+   "capitulo": "coordenadas",
+   "variante": "posicion-ausente",
+   "codigo": [
+    "sedes = {\"N\": (4, 7), \"S\": (2, 9)}",
+    "punto = sedes[\"S\"]",
+    "valor = punto[2]",
+    "print(valor)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "sedes",
+       "tipo": "dict",
+       "diccionario": "D"
+      },
+      {
+       "nombre": "punto",
+       "tipo": "tuple",
+       "tupla": "T2"
+      }
+     ],
+     "listas": {},
+     "tuplas": {
+      "T1": [
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 7
+       }
+      ],
+      "T2": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 9
+       }
+      ]
+     },
+     "diccionarios": {
+      "D": [
+       {
+        "clave": "N",
+        "tupla": "T1"
+       },
+       {
+        "clave": "S",
+        "tupla": "T2"
+       }
+      ]
+     },
+     "local": null,
+     "salida": [],
+     "excepcion": {
+      "clase": "IndexError",
+      "mensaje": "tuple index out of range",
+      "linea": 3
+     },
+     "estadoIntacto": true,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [],
+   "excepcion": {
+    "clase": "IndexError",
+    "mensaje": "tuple index out of range",
+    "linea": 3
+   }
+  },
+  {
+   "capitulo": "demoras",
+   "variante": "mayor",
+   "codigo": [
+    "retrasos = [12, 8, 10, 15]",
+    "aceptados = []",
+    "for minutos in retrasos:",
+    "    if minutos > 10:",
+    "        aceptados.append(minutos)",
+    "print(aceptados)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 8
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 2
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 8
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 2
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 10
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 3
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 10
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 3
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "[12, 15]"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "[12, 15]"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "demoras",
+   "variante": "mayor-igual",
+   "codigo": [
+    "retrasos = [12, 8, 10, 15]",
+    "aceptados = []",
+    "for minutos in retrasos:",
+    "    if minutos >= 10:",
+    "        aceptados.append(minutos)",
+    "print(aceptados)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 12
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 1
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 8
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 2
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 8
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 2
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 10
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 3
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 10
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 3
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 10
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 3
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": 4
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "minutos",
+       "tipo": "int",
+       "valor": 15
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 8
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 12
+       },
+       {
+        "tipo": "int",
+        "valor": 10
+       },
+       {
+        "tipo": "int",
+        "valor": 15
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "[12, 10, 15]"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "[12, 10, 15]"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "demoras",
+   "variante": "sin-datos",
+   "codigo": [
+    "retrasos = []",
+    "aceptados = []",
+    "for minutos in retrasos:",
+    "    if minutos > 10:",
+    "        aceptados.append(minutos)",
+    "print(aceptados)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "retrasos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "aceptados",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [],
+      "B": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "[]"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": null,
+   "salida": [
+    "[]"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "promedio",
+   "variante": "varias",
+   "codigo": [
+    "def promedio(datos):",
+    "    if not datos:",
+    "        return None",
+    "    return sum(datos) / len(datos)",
+    "notas = [3, 4, 5]",
+    "media = promedio(notas)",
+    "print(media)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      }
+     ],
+     "listas": {},
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 3
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 5
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 3
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 5
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 3
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 5
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 3
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 5
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": {
+       "tipo": "float",
+       "valor": 4.0
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "media",
+       "tipo": "float",
+       "valor": 4.0
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 3
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 5
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "4.0"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": {
+    "siguiente": 7,
+    "nombres": [
+     {
+      "nombre": "promedio",
+      "tipo": "function",
+      "funcion": "promedio",
+      "parametros": [
+       "datos"
+      ]
+     },
+     {
+      "nombre": "notas",
+      "tipo": "list",
+      "lista": "A"
+     },
+     {
+      "nombre": "media",
+      "tipo": "float",
+      "valor": 4.0
+     }
+    ],
+    "listas": {
+     "A": [
+      {
+       "tipo": "int",
+       "valor": 3
+      },
+      {
+       "tipo": "int",
+       "valor": 4
+      },
+      {
+       "tipo": "int",
+       "valor": 5
+      }
+     ]
+    },
+    "tuplas": {},
+    "diccionarios": {},
+    "local": null,
+    "salida": []
+   },
+   "salida": [
+    "4.0"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "promedio",
+   "variante": "ninguna",
+   "codigo": [
+    "def promedio(datos):",
+    "    if not datos:",
+    "        return None",
+    "    return sum(datos) / len(datos)",
+    "notas = []",
+    "media = promedio(notas)",
+    "print(media)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      }
+     ],
+     "listas": {},
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": {
+       "tipo": "NoneType",
+       "valor": null
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "media",
+       "tipo": "NoneType",
+       "valor": null
+      }
+     ],
+     "listas": {
+      "A": []
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "None"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": {
+    "siguiente": 7,
+    "nombres": [
+     {
+      "nombre": "promedio",
+      "tipo": "function",
+      "funcion": "promedio",
+      "parametros": [
+       "datos"
+      ]
+     },
+     {
+      "nombre": "notas",
+      "tipo": "list",
+      "lista": "A"
+     },
+     {
+      "nombre": "media",
+      "tipo": "NoneType",
+      "valor": null
+     }
+    ],
+    "listas": {
+     "A": []
+    },
+    "tuplas": {},
+    "diccionarios": {},
+    "local": null,
+    "salida": []
+   },
+   "salida": [
+    "None"
+   ],
+   "excepcion": null
+  },
+  {
+   "capitulo": "promedio",
+   "variante": "un-cero",
+   "codigo": [
+    "def promedio(datos):",
+    "    if not datos:",
+    "        return None",
+    "    return sum(datos) / len(datos)",
+    "notas = [0]",
+    "media = promedio(notas)",
+    "print(media)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      }
+     ],
+     "listas": {},
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 0
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 0
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 0
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": null
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 0
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": {
+      "funcion": "promedio",
+      "nombres": [
+       {
+        "nombre": "datos",
+        "tipo": "list",
+        "lista": "A"
+       }
+      ],
+      "devuelto": {
+       "tipo": "float",
+       "valor": 0.0
+      }
+     },
+     "salida": [],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "promedio",
+       "tipo": "function",
+       "funcion": "promedio",
+       "parametros": [
+        "datos"
+       ]
+      },
+      {
+       "nombre": "notas",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "media",
+       "tipo": "float",
+       "valor": 0.0
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 0
+       }
+      ]
+     },
+     "tuplas": {},
+     "diccionarios": {},
+     "local": null,
+     "salida": [
+      "0.0"
+     ],
+     "excepcion": null,
+     "estadoIntacto": null,
+     "vuelta": null
+    }
+   ],
+   "alVolver": {
+    "siguiente": 7,
+    "nombres": [
+     {
+      "nombre": "promedio",
+      "tipo": "function",
+      "funcion": "promedio",
+      "parametros": [
+       "datos"
+      ]
+     },
+     {
+      "nombre": "notas",
+      "tipo": "list",
+      "lista": "A"
+     },
+     {
+      "nombre": "media",
+      "tipo": "float",
+      "valor": 0.0
+     }
+    ],
+    "listas": {
+     "A": [
+      {
+       "tipo": "int",
+       "valor": 0
+      }
+     ]
+    },
+    "tuplas": {},
+    "diccionarios": {},
+    "local": null,
+    "salida": []
+   },
+   "salida": [
+    "0.0"
+   ],
+   "excepcion": null
+  }
+ ],
+ "limites": {
+  "decisiones": [
+   {
+    "entrada": [
+     10,
+     10,
+     11
+    ],
+    "operador": ">",
+    "umbral": 10,
+    "decisiones": [
+     {
+      "vuelta": 1,
+      "valor": 10,
+      "agregado": false
+     },
+     {
+      "vuelta": 2,
+      "valor": 10,
+      "agregado": false
+     },
+     {
+      "vuelta": 3,
+      "valor": 11,
+      "agregado": true
+     }
+    ],
+    "aceptados": [
+     11
+    ]
+   },
+   {
+    "entrada": [
+     10,
+     10,
+     11
+    ],
+    "operador": ">=",
+    "umbral": 10,
+    "decisiones": [
+     {
+      "vuelta": 1,
+      "valor": 10,
+      "agregado": true
+     },
+     {
+      "vuelta": 2,
+      "valor": 10,
+      "agregado": true
+     },
+     {
+      "vuelta": 3,
+      "valor": 11,
+      "agregado": true
+     }
+    ],
+    "aceptados": [
+     10,
+     10,
+     11
+    ]
+   },
+   {
+    "entrada": [
+     7,
+     8,
+     7,
+     9
+    ],
+    "operador": ">",
+    "umbral": 7,
+    "decisiones": [
+     {
+      "vuelta": 1,
+      "valor": 7,
+      "agregado": false
+     },
+     {
+      "vuelta": 2,
+      "valor": 8,
+      "agregado": true
+     },
+     {
+      "vuelta": 3,
+      "valor": 7,
+      "agregado": false
+     },
+     {
+      "vuelta": 4,
+      "valor": 9,
+      "agregado": true
+     }
+    ],
+    "aceptados": [
+     8,
+     9
+    ]
+   }
+  ],
+  "append": {
+   "observaciones": 12,
+   "mismaLista": true,
+   "elementos": 2
+  },
+  "punto": {
+   "puntoEsLaTupla": true,
+   "puntoEsOtraTupla": false
+  },
+  "funcion": [
+   {
+    "entrada": [
+     3,
+     4
+    ],
+    "tipo": "float",
+    "repr": "3.5",
+    "salida": [
+     "3.5"
+    ],
+    "datosEnGlobalAlFinal": false,
+    "datosEsNotas": true,
+    "datosEnGlobal": false
+   },
+   {
+    "entrada": [
+     3,
+     4,
+     5
+    ],
+    "tipo": "float",
+    "repr": "4.0",
+    "salida": [
+     "4.0"
+    ],
+    "datosEnGlobalAlFinal": false,
+    "datosEsNotas": true,
+    "datosEnGlobal": false
+   },
+   {
+    "entrada": [
+     0
+    ],
+    "tipo": "float",
+    "repr": "0.0",
+    "salida": [
+     "0.0"
+    ],
+    "datosEnGlobalAlFinal": false,
+    "datosEsNotas": true,
+    "datosEnGlobal": false
+   },
+   {
+    "entrada": [],
+    "tipo": "NoneType",
+    "repr": "None",
+    "salida": [
+     "None"
+    ],
+    "datosEnGlobalAlFinal": false,
+    "datosEsNotas": true,
+    "datosEnGlobal": false
+   }
+  ]
+ }
+}

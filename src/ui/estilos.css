@@ -27,6 +27,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 
 /* Un «--u» es un píxel de diseño: 1 px hasta 1280×720 y crece con la proyección. */
 .dspl {
+  /* Sin ligaduras en ningún sitio: en monoespaciado «>=» se vería como «≥», que no es lo que se escribe. Se hereda. */
+  font-variant-ligatures: none;
   --u: clamp(1px, min(0.078125vw, 0.13889vh), 3px);
   --k: 1;
   --e1: calc(var(--u) * 4);
@@ -60,7 +62,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl ul, .dspl ol { list-style: none; }
 .dspl h1 { font-size: max(18px, calc(var(--u) * 20 * var(--k))); line-height: 1.2; text-wrap: balance; }
 .dspl h2, .dspl h3 { font-size: var(--texto-auxiliar); font-weight: 600; color: var(--secundario); }
-.dspl code, .dspl pre { font-family: var(--mono); font-size: 1em; font-variant-ligatures: none; }
+.dspl code, .dspl pre { font-family: var(--mono); font-size: 1em; }
 .dspl pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .secundario, .dspl .secundario { color: var(--secundario); font-size: var(--texto-auxiliar); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -85,7 +87,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .dspl button.principal { background: var(--accion); border-color: var(--accion); color: var(--fondo); font-weight: 700; }
 .dspl button.principal:hover { background: #8be6f5; }
-.dspl button[aria-expanded='true'] { border-color: var(--accion); color: var(--accion); }
+.dspl button[aria-expanded='true'], .dspl .tramos button[aria-pressed='true'] { border-color: var(--accion); color: var(--accion); }
 .dspl :focus-visible { outline: max(3px, calc(var(--u) * 3)) solid var(--aviso); outline-offset: 2px; }
 .dspl input[type='radio'], .dspl input[type='checkbox'] { accent-color: var(--accion); width: calc(var(--u) * 16); height: calc(var(--u) * 16); margin: 0; flex: none; }
 .dspl a { color: var(--accion); text-underline-offset: 0.2em; }
@@ -108,7 +110,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .apilado-reservado { display: grid; align-items: start; }
 .apilado-reservado > * { grid-area: 1 / 1; min-width: 0; }
 .medida { visibility: hidden; }
-.medida[data-hueco]::before, .medida [data-hueco]::before { content: attr(data-hueco); white-space: pre-wrap; }
+.medida[data-hueco]::before, .medida [data-hueco]::before { content: attr(data-hueco); content: attr(data-hueco) / ""; white-space: pre-wrap; }
 
 /* ---------- Cabecera ---------- */
 .cabecera { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e4); row-gap: var(--e1); padding: var(--e1) var(--margen); border-bottom: 1px solid var(--linea-suave); }
@@ -138,7 +140,18 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .terminos > ul { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1); }
 .terminos-rotulo { font-size: var(--texto-auxiliar); color: var(--secundario); margin-right: var(--e1); }
 .dspl .terminos button { padding-inline: var(--e2); }
+.lista-terminos > ul { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--e1); }
+.terminos { position: relative; }
+/* Mide los términos sin ocupar sitio ni ensanchar la página. */
+.medidor { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; }
+.medidor > ul { display: flex; gap: var(--e1); width: max-content; }
+/* La misma caja que un botón de término. */
+.hueco-termino { display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); padding: var(--e1) var(--e2); border: 1px solid; font-size: var(--texto-auxiliar); line-height: 1.25; }
 .dspl .terminos-desplegar { display: none; }
+/* Solo mientras `ajustarDiagrama` mide: la pregunta con la lista en un renglón y sin definición. */
+.como-cerrada .definicion { display: none; }
+.como-cerrada .lista-terminos > ul.todos { flex-wrap: nowrap; overflow: hidden; }
+.como-cerrada .lista-terminos > ul.todos > li { flex: none; }
 .definicion { font-size: var(--texto-auxiliar); border: 1px solid var(--borde); border-radius: var(--radio); padding: var(--e2) var(--e3); }
 
 /* ---------- Código ---------- */
@@ -148,6 +161,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl .listado ol { margin-top: var(--e1); font-family: var(--mono); }
 .codigo li, .fila-reservada { display: grid; grid-template-columns: 1.3em 1.5em minmax(0, 1fr) auto; align-items: center; column-gap: var(--e2); padding: calc(var(--u) * 2) var(--e2); border: 2px solid transparent; border-radius: var(--radio); font-size: var(--texto-codigo); line-height: 1.4; }
 .codigo li code, .fila-reservada code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reserva-codigo { display: none; }
+.reserva-codigo::before { content: attr(data-hueco); content: attr(data-hueco) / ""; white-space: pre-wrap; overflow-wrap: anywhere; }
 .codigo .numero { color: var(--secundario); text-align: right; font-size: var(--texto-auxiliar); }
 .codigo .marca { display: flex; color: var(--accion); }
 .codigo .marca .icono { fill: currentColor; }
@@ -157,13 +172,17 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .codigo li.con-error .marca .icono { fill: none; }
 .codigo li.proxima { border: 2px dashed var(--borde); }
 .marca-proxima { grid-column: 4; padding-left: 0.6em; font-family: system-ui, sans-serif; font-size: var(--texto-auxiliar); color: var(--secundario); }
-.dspl .anotacion { grid-column: 3 / -1; font-family: system-ui, sans-serif; font-size: var(--texto-auxiliar); line-height: 1.35; color: var(--secundario); }
+.dspl .anotacion { overflow-wrap: anywhere; grid-column: 3 / -1; font-family: system-ui, sans-serif; font-size: var(--texto-auxiliar); line-height: 1.35; color: var(--secundario); }
 .versiones { display: flex; flex-direction: column; min-width: 0; }
 .versiones .secundario { font-family: system-ui, sans-serif; }
 .s-cadena { color: var(--cambio); }
 .s-numero { color: var(--aviso); }
 .s-funcion { color: var(--accion); }
 .s-operador { color: var(--secundario); }
+.s-clave { color: var(--texto); font-weight: 700; }
+/* La sangría de Python: cuatro columnas por nivel, también en las líneas que envuelven. */
+.codigo code { padding-left: calc(var(--nivel, 0) * 4ch); }
+.codigo li.salto, .fila-reservada .marca-sigue, .codigo .marca-sigue { display: none; }
 .ver-lineas, .par-reservado { display: none !important; }
 
 /* ---------- Memoria ---------- */
@@ -176,6 +195,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .salida pre { font-size: var(--texto-codigo); min-width: 0; }
 .hueco-salida { line-height: calc(var(--texto-codigo) * 1.4); }
 /* Misma caja que el botón. */
+.dspl button.comparar { display: inline-grid; place-items: center; }
+.comparar > span, .comparar::after { grid-area: 1 / 1; }
+.comparar::after { content: attr(data-sitio); content: attr(data-sitio) / ""; visibility: hidden; white-space: pre-wrap; }
 .hueco-comparar { display: inline-flex; align-items: center; min-height: var(--toque); padding: var(--e1) var(--e3); border: 1px solid; font-size: var(--texto-auxiliar); line-height: 1.25; }
 .sin-datos { color: var(--secundario); font-size: var(--texto-auxiliar); }
 .notas { display: flex; flex-direction: column; gap: var(--e2); min-width: 0; line-height: 1.35; }
@@ -221,6 +243,14 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl .nombres { display: flex; flex-direction: column; justify-content: flex-start; gap: calc(var(--m) * 0.8); width: calc(var(--m) * var(--chip)); height: calc(var(--m) * var(--nombres-alto)); }
 .nombre { position: relative; display: flex; flex: none; flex-direction: column; justify-content: center; align-items: flex-start; height: calc(var(--m) * var(--chip-alto)); border: 2px solid var(--borde); border-radius: var(--radio); background: var(--fondo); padding: 0 calc(var(--m) * 0.6); line-height: 1.25; white-space: nowrap; }
 .escalares .nombre { flex-direction: row; justify-content: flex-start; align-items: center; gap: calc(var(--m) * 0.7); }
+/* Cada etiqueta tiene dos medidas; `largo` elige la de dos renglones. */
+.lienzo { --chip: var(--chip-corto); --chip-alto: var(--chip-alto-corto); }
+.lienzo.largo { --chip: var(--chip-largo); --chip-alto: var(--chip-alto-largo); }
+/* Un valor largo envuelve bajo su nombre, en una etiqueta que nunca pasa del ancho del panel. */
+.lienzo.largo > .nombres { max-width: 100%; }
+.lienzo.largo > .nombres > .nombre { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; max-width: 100%; white-space: normal; }
+.lienzo.largo > .nombres > .nombre > .escalar { flex-wrap: wrap; max-width: 100%; }
+.lienzo.largo > .nombres > .nombre > .escalar > code { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 /* Sitio para «nuevo» y «lee», a la derecha, sobre un identificador corto. */
 .una-lista .nombre:has(.escalar) { min-width: calc(var(--m) * 7); }
 .dos-listas > .nombres { gap: calc(var(--m) * 1.2); height: calc(var(--alto) * 2 + var(--m) * 1.2); }
@@ -245,8 +275,10 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl .celdas { position: relative; display: flex; align-items: flex-start; gap: calc(var(--m) * 0.4); width: fit-content; min-width: calc(var(--m) * 9); height: 100%; padding: calc(var(--m) * 0.45) calc(var(--m) * 0.4) 0; border: 2px solid var(--accion); border-radius: calc(var(--m) * 0.6); }
 .titulo-lista { position: absolute; z-index: 1; top: -0.7em; left: var(--m); display: flex; gap: 0.5em; align-items: center; height: 1.35em; font-size: var(--f2); line-height: 1.3; color: var(--secundario); white-space: nowrap; background: var(--superficie); padding: 0 0.35em; }
 .titulo-lista .rotulo { line-height: 1.15; }
-.celda { position: relative; display: flex; flex-direction: column; align-items: center; width: calc(var(--m) * var(--c)); flex: none; line-height: 1.25; }
-.celda .valor { display: grid; place-items: center; width: 100%; min-height: calc(var(--m) * var(--valor)); border: 2px solid var(--borde); border-radius: var(--radio); background: var(--fondo); font-family: var(--mono); font-size: max(14px, calc(var(--m) * var(--lv))); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.celda { position: relative; display: flex; flex-direction: column; align-items: center; width: calc(var(--m) * var(--c)); flex: none; line-height: 1.25; container-type: inline-size; }
+/* Un valor no se parte: su letra cede hasta el mínimo de 14 px según el ancho de la celda y el valor más largo del
+   capítulo. El ancho de la celda está declarado, así que no depende de la letra que se elija. */
+.celda .valor { display: grid; place-items: center; width: 100%; min-height: calc(var(--m) * var(--valor)); border: 2px solid var(--borde); border-radius: var(--radio); background: var(--fondo); font-family: var(--mono); font-size: clamp(14px, calc((100cqi - 6px) / var(--caracteres, 1) / 0.61), max(14px, calc(var(--m) * var(--lv)))); line-height: 1.2; text-align: center; white-space: nowrap; }
 .pos { height: 1.25em; font-family: var(--mono); font-size: var(--f2); line-height: 1.25; color: var(--secundario); }
 .marca-celda { display: flex; justify-content: center; font-size: var(--f2); }
 /* La fila se reserva con la misma caja que un rótulo. */
@@ -273,8 +305,11 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dos-listas.apilado .nombre + .nombre { order: 3; }
 .dos-listas.apilado > .listas { order: 2; }
 .dos-listas.apilado .nombre + .nombre > .rotulo { bottom: auto; top: calc(100% - 2px); }
-/* «mismo objeto» baja al borde inferior: por arriba llega la flecha del primer nombre. */
+/* «misma lista» baja al borde inferior: por arriba llega la flecha del primer nombre. */
 .dos-listas.apilado .titulo-lista .rotulo-lee { position: absolute; left: 0; top: calc(var(--alto) + 0.6em); }
+.lienzo.vertical.dos-listas.apilado .titulo-lista .rotulo-lee { top: calc(var(--fila) * (var(--elementos) + 1) + var(--m) * 1.5 + 0.1em); }
+/* El rótulo ancho de la primera celda crece hacia dentro de la lista: a su izquierda entran las flechas. */
+.dos-listas .celdas > .celda:first-child > .marca-celda { align-self: flex-start; }
 /* La celda que no existe baja a su fila. */
 .dspl .lienzo.fantasma-abajo > .listas { width: calc(var(--m) * var(--w)); }
 .lienzo.fantasma-abajo { --alto-doble: calc(var(--alto) + var(--m) * (var(--valor) + 0.2) + var(--f2) * 1.25); }
@@ -294,6 +329,160 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .lienzo.vertical .celda, .lienzo.vertical .celda.fantasma { position: static; display: grid; grid-template-columns: 2.4em minmax(0, calc(var(--m) * var(--c))) 2.4em; width: auto; justify-items: center; align-items: center; }
 .lienzo.vertical .marca-celda { grid-column: 1 / -1; }
 .lienzo.vertical.dos-listas.apilado { height: auto; }
+/* En teléfono, con los nombres en columna junto a la lista, la columna se aprieta: es la que da el alto. */
+@container escena (max-width: 30em) {
+  .dspl .lienzo.una-lista:not(.apilado) { --chip-alto: 3.05; }
+  /* La separación deja entrar el rótulo («nuevo», «lee») sin pisar la etiqueta de arriba. */
+  .dspl .lienzo.una-lista:not(.apilado) > .nombres { gap: calc(var(--m) * 0.6); height: calc(var(--m) * (var(--cuantos) * var(--chip-alto) + (var(--cuantos) - 1) * 0.6)); }
+}
+/* Con dos filas de nombres bajo la lista, donde hay ancho se aprietan: el diagrama entero queda sobre la barra. */
+@container escena (min-width: 21em) {
+  .lienzo.una-lista.apilado.dos-filas { --chip-alto: 3.15; gap: calc(var(--m) * 1.4); }
+}
+/* Solo falta un índice por la izquierda: la lista deja a ese lado el sitio de la celda que no existe. */
+.lienzo.fantasma-antes:not(.fantasma-abajo, .vertical) > .listas .celdas { margin-left: auto; }
+.lienzo.fantasma-antes .celda.fantasma .valor { padding: 0; }
+.lienzo.fantasma-antes:not(.fantasma-abajo, .vertical) .titulo-lista { left: calc(var(--m) * (var(--x) + 1.4)); }
+
+/* ---------- Formas compuestas: diccionario, ciclo y función ----------
+   Cada nombre, lista y ámbito tiene su sitio desde el principio (Estructuras.tsx). Las celdas envuelven. */
+.lienzo > .estructura { flex: none; width: max-content; display: grid; grid-template-columns: max-content max-content; justify-content: center; align-items: center; column-gap: calc(var(--m) * 3); row-gap: calc(var(--m) * 0.8); padding-top: calc(var(--m) * 0.4); }
+.lienzo.apilado > .estructura { width: 100%; grid-template-columns: minmax(0, 1fr); justify-content: start; justify-items: start; }
+.lienzo .par { display: contents; }
+.lienzo .sitio-nombre { display: flex; align-items: center; min-height: calc(var(--m) * var(--chip-alto)); max-width: 100%; }
+.lienzo .sitio-nombre { min-width: calc(var(--m) * var(--chip)); }
+/* Solo apilado: en dos columnas un porcentaje mediría cero con el sitio vacío y la forma cambiaría de un paso a otro. */
+.lienzo.apilado .sitio-nombre { min-width: min(100%, var(--m) * var(--chip)); }
+.estructura .nombre { flex-direction: row; align-items: center; gap: calc(var(--m) * 0.7); width: calc(var(--m) * var(--chip)); max-width: 100%; }
+.estructura .nombre.de-funcion { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: calc(var(--m) * var(--chip-alto)); white-space: normal; padding-block: 0; line-height: 1.15; }
+.estructura .nombre.de-funcion code { overflow-wrap: anywhere; }
+/* Nombres o valores largos: identificador y valor en dos renglones, y lo que no quepa se parte. */
+.lienzo.largo .estructura .nombre:not(.de-funcion) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: auto; min-height: calc(var(--m) * var(--chip-alto)); white-space: normal; }
+.lienzo.largo .estructura .nombre .escalar { flex-wrap: wrap; max-width: 100%; }
+.lienzo.largo .estructura .nombre code { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.estructura .de-funcion .escalar > code { font-size: max(14px, var(--f2)); }
+.lienzo.ciclo .sitio-nombre { grid-column: 1; }
+.lienzo .sitio-lista { display: block; max-width: 100%; }
+.estructura .lista { height: auto; }
+.estructura .celdas { flex-wrap: wrap; height: auto; min-width: 0; max-width: 100%; padding-block: calc(var(--m) * 0.55) calc(var(--m) * 0.1); }
+.estructura .celda .marca-celda { min-height: 1.5em; }
+/* Aquí no hay índices negativos: su fila no se guarda. */
+.estructura .celda > .valor + .pos { display: none; }
+.celda.libre, .ausente, .entrada.libre { visibility: hidden; }
+.estructura .celdas > .hueco { position: absolute; inset: 0; display: grid; place-content: center; }
+/* El aviso que se va ocupa el mismo sitio y parte los renglones como el que había. */
+.estructura .celdas > .hueco.saliente { translate: none; white-space: normal; }
+/* «elementos», la palabra más ancha del aviso, mide unos 5,3 em. */
+.estructura .celdas.angosta { min-width: calc(var(--f2) * 5.6 + 4px); justify-content: center; }
+.estructura .celdas.angosta > .hueco { padding: 0; text-align: center; }
+.ambito, .caja-dic { position: relative; display: flex; flex-direction: column; gap: calc(var(--m) * 0.7); border: 2px solid var(--borde); border-radius: var(--radio); padding: calc(var(--m) * 0.8) calc(var(--m) * 0.5) calc(var(--m) * 0.4); max-width: 100%; }
+.ambito.dentro { border-style: dashed; border-color: var(--accion); }
+.lienzo.funcion > .estructura { grid-template-areas: 'fuera objetos' 'dentro objetos'; }
+.lienzo.funcion.apilado > .estructura { grid-template-areas: 'fuera' 'objetos' 'dentro'; justify-items: stretch; }
+.ambito.fuera { grid-area: fuera; }
+.ambito.dentro { grid-area: dentro; }
+.objetos { grid-area: objetos; display: flex; flex-direction: column; justify-content: center; gap: var(--e3); min-width: 0; }
+.lienzo.funcion.apilado .objetos { padding-left: calc(var(--m) * 0.5); }
+.devuelto { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 calc(var(--m) * 0.5); height: calc(var(--m) * var(--chip-alto)); line-height: 1.2; white-space: nowrap; width: calc(var(--m) * var(--chip)); max-width: 100%; border: 2px solid var(--cambio); border-radius: var(--radio); padding: 0 calc(var(--m) * 0.5); background: var(--fondo); }
+.devuelto.ausente { border-color: transparent; }
+.lienzo.apilado .ambito { min-width: 0; padding-top: calc(var(--m) * 1.1); }
+/* Apilada puede no caber en un renglón: guarda dos. */
+.lienzo.apilado .devuelto { height: calc(var(--m) * 3.8); white-space: normal; }
+.devuelto > code { font-size: max(14px, calc(var(--m) * 1.2)); }
+.columna { display: flex; flex-direction: column; gap: calc(var(--m) * 1.2); max-width: 100%; }
+.caja-dic { border-color: var(--accion); gap: calc(var(--m) * 0.5); padding-inline: calc(var(--m) * 0.8); }
+/* Cabecera propia, separada de las entradas: la flecha del diccionario llega a ella y no a una clave. */
+.dspl .caja-dic > .titulo-lista { position: static; height: auto; min-height: calc(var(--m) * var(--chip-alto) - 2px); justify-content: center; margin: 0 calc(var(--m) * -0.8); padding: 0; border-bottom: 2px solid var(--accion); background: none; }
+.caja-dic { padding-top: 0; }
+.ancla { position: absolute; left: -2px; top: -2px; width: 0; height: calc(var(--m) * var(--chip-alto)); }
+.lienzo.diccionario > .estructura { grid-template-areas: 'raiz dic' 'resto dic'; grid-template-rows: auto 1fr; align-items: start; }
+.lienzo.diccionario.apilado > .estructura { grid-template-areas: 'raiz' 'dic' 'resto'; grid-template-rows: auto; }
+.columna.raiz { grid-area: raiz; }
+.columna.resto { grid-area: resto; }
+.lienzo .caja-dic { grid-area: dic; }
+/* Apiladas, las flechas van por la izquierda: su carril y su punta caben dentro del panel. */
+.lienzo.apilado > .estructura { padding-left: 12px; }
+.lienzo.apilado > .estructura .celdas { column-gap: calc(var(--m) * 0.15); padding-inline: calc(var(--m) * 0.15); }
+/* Una lista se lee en una fila: si no cabe, sus celdas estrechan. Con valores largos se conserva el salto. */
+.rejilla > .escenario .lienzo.apilado > .estructura .celdas { flex-wrap: nowrap; }
+/* Un texto partido en varios renglones llena su caja: el borde grueso no puede hacerla crecer. */
+.lienzo.ciclo.apilado > .estructura .celda .valor { padding-block: 1px; }
+.lienzo.ciclo.apilado > .estructura .celda:is(.lee, .cambio) .valor { padding-block: 0; }
+.rejilla > .escenario .lienzo.apilado > .estructura .celdas > li { flex: 0 1 auto; min-width: 0; }
+.entrada { display: flex; flex-direction: column; gap: 2px; }
+.clave { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; min-height: 1.6em; font-size: var(--f2); color: var(--secundario); }
+.clave code { color: var(--texto); font-weight: 700; }
+/* La clave rotula el borde superior izquierdo de su tupla, como «lista A» su lista: se lee clave y después valor.
+   No ocupa alto propio; monta sobre el borde sin llegar a las posiciones, y el hueco entre entradas le deja sitio. */
+.dspl .caja-dic { gap: max(calc(var(--m) * 0.5), calc(var(--f2) * 0.85)); }
+.caja-dic > .entrada { position: relative; font-size: var(--f2); min-width: min(100%, calc((var(--clave, 3) + 11) * 1ch)); }
+.caja-dic > .entrada > .clave { position: absolute; z-index: 1; top: -0.8em; left: 0; flex-wrap: nowrap; height: 1.35em; min-height: 0; line-height: 1.3; white-space: nowrap; background: var(--superficie); padding: 0 0.2em; }
+.caja-dic > .entrada > .clave:empty { display: none; }
+.clave .rotulo { line-height: 1.15; }
+/* Proyectado en ventana baja, el cierre de un diccionario no cabe en la columna estrecha: el programa y la
+   explicación ganan ancho y las partes de la expresión comparten renglón con el reto. */
+@media (max-height: 48em) {
+  @container caso (min-width: 56em) {
+    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
+    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] { flex-direction: row; flex-wrap: wrap; align-items: start; column-gap: var(--e3); }
+    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > * { flex: 1 1 100%; }
+    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > .expresion { flex: 0 1 auto; }
+    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > .fin { flex: 1 1 14em; }
+    /* La columna del diagrama queda bajo el umbral de «estrecho», pero el diccionario cabe con la letra de proyección. */
+    .modo-presentacion .rejilla > .escenario .lienzo.diccionario { --m: max(14px, calc(var(--uz) * 16 * var(--k))); --c: var(--celda); --w: var(--caja); --x: var(--fantasma); --lv: var(--letra-valor); }
+  }
+}
+/* En ventana baja la fila de la clave que no existe mide un renglón: guarda ese alto en todas las variantes. */
+@media (max-height: 48em) {
+  .estructura .caja-dic > .entrada .celda.ancha .valor { min-height: calc(var(--m) * 1.6); }
+}
+.fila-tupla { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--m) * 0.4); }
+.dspl .estructura .celdas.tupla { border-radius: calc(var(--m) * 1.3); border-color: var(--borde); padding-inline: calc(var(--m) * 0.6); padding-top: 2px; }
+.entrada.lee .tupla { border-color: var(--lectura); box-shadow: 0 0 0 2px var(--lectura); }
+.sitio-ausente { display: flex; padding-top: 4px; }
+.estructura .celda.fantasma { position: static; width: calc(var(--m) * 3.8); }
+/* El hueco reservado mide lo que la celda «no existe»: al aparecer no ensancha el diccionario. */
+.estructura .sitio-ausente > .celda { width: calc(var(--m) * 3.8); }
+/* Y lo mismo de alto: el hueco (invisible) compone el texto en sus mismos renglones, sin ponerlo en el DOM. */
+.estructura .sitio-ausente > .libre .valor { border: 2px dashed var(--fallo); font-size: var(--f2); white-space: normal; text-align: center; line-height: 1.05; padding: 0 0.3em; }
+.estructura .sitio-ausente > .libre .valor::before { content: 'no existe'; content: 'no existe' / ""; }
+.estructura .celda.fantasma.ancha, .estructura .celda.libre.ancha { width: calc(var(--m) * (var(--c) * 2 + 1.6)); }
+.celda.fantasma .valor { padding: 0 0.3em; }
+
+/* ---------- Vuelta en curso ---------- */
+.decision { display: flex; flex-direction: column; gap: var(--e1); margin: 0; font-size: var(--texto-auxiliar); }
+.senal { display: grid; grid-template-columns: 11em minmax(0, 1fr); align-items: center; column-gap: var(--e2); min-height: 2.3em; border: 1px solid var(--linea-suave); border-left: 4px solid var(--borde); border-radius: var(--radio); padding: 2px var(--e2); }
+.senal dt { color: var(--secundario); font-weight: 600; }
+.senal dd { margin: 0; font-family: var(--mono); font-size: var(--texto-cuerpo); }
+.senal.leido { border-left-color: var(--lectura); }
+.senal.condicion { border-left-color: var(--aviso); }
+.senal.agregado { border-left-color: var(--cambio); }
+.senal.cambio { border-color: var(--texto); background: var(--fondo); }
+.senal.leido.cambio { border-left-color: var(--lectura); }
+.senal.condicion.cambio { border-left-color: var(--aviso); }
+.senal.agregado.cambio { border-left-color: var(--cambio); }
+/* La vuelta recuerda su celda con trazo discontinuo y sin el color de lectura. */
+.celda.curso .valor { border: 2px dashed var(--secundario); }
+.rotulo-curso { color: var(--secundario); white-space: nowrap; }
+@container escena (max-width: 30em) {
+  .senal { grid-template-columns: minmax(0, 1fr); }
+  .senal dd { min-height: 2.9em; }
+}
+/* Con sitio, las tres señales en una fila: el diagrama sube. Cada valor guarda dos renglones. */
+@container escena (min-width: 36em) {
+  .decision { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .senal { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .senal dd { min-height: 2.9em; }
+}
+
+/* A partir de unas 22 em cada señal cabe en un renglón: el segundo solo se guarda en teléfono estrecho o con
+   letra grande. Así pregunta, línea y señales caben juntas a 390×844. */
+@container escena (min-width: 20em) and (max-width: 30em) {
+  .senal dd { min-height: 1.45em; }
+}
+
+/* La página la mueve solo quien da el paso (R13): el anclaje del navegador competiría con ese cálculo. */
+* { overflow-anchor: none; }
 
 @container escena (max-width: 35em) {
   /* En estrecho la letra del diagrama sigue al tamaño de texto y las celdas largas usan menos margen. */
@@ -318,6 +507,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl .alternativas { display: flex; flex-direction: column; gap: var(--e2); margin-block: var(--e1) var(--e2); font-size: var(--texto-auxiliar); }
 .alternativas li > span { display: block; color: var(--secundario); }
 .panel-fase dt, .panel dt { font-weight: 700; margin-top: var(--e2); }
+.expresion { display: flex; flex-direction: column; gap: var(--e1); font-size: var(--texto-auxiliar); }
+.tramos { display: flex; flex-wrap: wrap; gap: var(--e1); }
+.dspl .tramos button { font-family: var(--mono); font-size: var(--texto-codigo); padding-inline: var(--e2); }
 .idea { border-left: 3px solid var(--cambio); padding-left: var(--e3); }
 .estado-cierre, .fin { display: flex; flex-direction: column; gap: var(--e2); }
 .cuerpo-reto { display: flex; flex-direction: column; gap: var(--e2); }
@@ -343,7 +535,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .metricas div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: var(--e2); border: 1px solid var(--linea-suave); border-radius: var(--radio); padding: var(--e1) var(--e3); }
 .metricas dt { margin: 0; font-weight: 400; color: var(--secundario); }
 /* El ancho del plural, reservado: pasar a singular no mueve nada. */
-.metricas dt::after { content: attr(data-plural); display: block; height: 0; visibility: hidden; }
+.metricas dt::after { content: attr(data-plural); content: attr(data-plural) / ""; display: block; height: 0; visibility: hidden; }
 .metricas dd { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---------- Barra ---------- */
@@ -362,6 +554,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .rotulos { display: grid; align-items: center; justify-items: center; min-width: 0; }
 .rotulos > * { grid-area: 1 / 1; }
 .contador { font-size: var(--texto-auxiliar); font-variant-numeric: tabular-nums; }
+.sitio-contador > .contador.medida { display: none; }
 .recorrido { flex: 1 1 20em; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
 .recorrido .reproductor { min-width: 9em; }
 .paso { flex: 1 1 8em; min-width: 6em; appearance: none; background: transparent; height: var(--toque); margin: 0; accent-color: var(--accion); }
@@ -387,12 +580,19 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .zona-pregunta > .enunciado { grid-area: 1 / 1; }
   .zona-pregunta > .terminos { grid-area: 2 / 1; }
   .rejilla > .escenario .notas { min-height: calc(var(--texto-auxiliar) * 1.35 * var(--notas, 0)); }
+  /* Los términos, en un renglón: lo que no cabe está en «Más términos» y no hace falta reservar otro. */
+  .lista-terminos > ul:not(.todos) { flex-wrap: nowrap; }
+  .lista-terminos > ul.medida { display: none; }
+  /* Menos aire entre pregunta, programa y panel: las opciones quedan sobre la barra. */
+  .rejilla { row-gap: var(--e1); }
+  .rejilla > .codigo li { padding-block: calc(var(--u) * 1); }
 
   /* Proyección: el cierre cabe sin desplazar. Misma letra y mismo texto, en menos renglones. */
-  .modo-presentacion > main { padding-block: var(--e1); }
+  .modo-presentacion > main { padding-block: 0; }
   .modo-presentacion .rejilla { row-gap: var(--e1); }
+  .modo-presentacion .rejilla > .codigo li { padding-block: 0; }
   .modo-presentacion .rejilla > .escenario { gap: calc(var(--e1) / 2); padding-block: calc(var(--e1) / 2); }
-  .modo-presentacion .panel-fase[data-fase='cierre'] { gap: var(--e1); padding-block: var(--e1); }
+  .modo-presentacion .panel-fase[data-fase='cierre'] { gap: var(--e1); padding-block: calc(var(--e1) / 2); }
   .modo-presentacion .panel-fase[data-fase='cierre'] .estado-cierre { display: block; }
   .modo-presentacion .estado-cierre > :is(h2, p) { display: inline; }
   .modo-presentacion .estado-cierre > h2:not(:only-child)::after { content: '. '; }
@@ -405,9 +605,15 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .modo-presentacion .fin > .botones:empty { display: none; }
   /* Explica la herramienta: en proyección está en «Ayuda docente». */
   .modo-presentacion .panel-fase[data-fase='cierre'] > .nota-comparar { display: none; }
+  /* La entrada de la expresión se dice en voz alta; sus partes quedan a la vista. */
 }
 
 /* ---------- Una columna ---------- */
+/* Dos columnas justas (1024 px): el programa y las opciones toman la mitad, así no se parten en más renglones. */
+@container caso (min-width: 56em) and (max-width: 68em) {
+  .rejilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 @container caso (max-width: 55.99em) {
   .zona-pregunta.recogida > .contexto { display: none; }
   /* En teléfono, el diagrama del paso 0 cabe sobre la barra: huecos más cortos, la misma letra. */
@@ -416,7 +622,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .rejilla > .escenario { padding-block: var(--e1); }
   .rejilla > .escenario > .titulo-memoria:has(> h2:only-child) { min-height: 0; }
   .dspl .terminos-desplegar { display: inline-flex; align-self: flex-start; }
-  .terminos-rotulo, .terminos:not(.desplegado) > ul { display: none; }
+  .terminos-rotulo, .terminos:not(.desplegado) > ul, .terminos:not(.desplegado) > .lista-terminos { display: none; }
   /* Sin caja ni capa propia: el recorrido va en el flujo y pasa por debajo de la barra fija. */
   .pie-controles { display: contents; position: static; }
   .recorrido { flex: none; order: 0; padding: var(--e2) var(--margen); }
@@ -433,6 +639,13 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .selector-variante { order: 4; flex: 1 1 100%; flex-wrap: wrap; }
   .selector-variante select { flex: 1 0 auto; }
 }
+/* Pantallas más estrechas: el contador cambia de renglones según el paso, así que la barra reserva el mayor. */
+@media (max-width: 360px) {
+  .barra { grid-template-columns: auto minmax(min-content, 1fr) minmax(min-content, 4.5em); }
+  .sitio-contador > .contador { line-height: 1.25; }
+  .sitio-contador > .contador.medida { display: block; }
+  .contador .tramo { white-space: nowrap; }
+}
 
 @container caso (max-width: 39.99em) {
   .codigo.recogido .lejana { display: none; }
@@ -441,6 +654,13 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .titulo-codigo h2 { flex: 1 1 6em; }
   .codigo { padding-inline: var(--e2); }
   .codigo li, .fila-reservada { grid-template-columns: 1em 1em minmax(0, 1fr); column-gap: var(--e1); padding-inline: var(--e1); }
+  .codigo code { padding-left: calc(var(--nivel, 0) * 2ch); }
+  .codigo.recogido li.salto { display: block; border: 0; padding-block: 0; text-align: center; line-height: 1; color: var(--secundario); }
+  .codigo.recogido li.salto.lejana { display: none; }
+  /* Con bloques, el programa recogido cede su aire: pregunta, línea y señales caben juntas a 390×844. */
+  .codigo.recogido.con-bloques { padding-block: var(--e1); }
+  .par-reservado .salto { text-align: center; line-height: 1; font-size: var(--texto-codigo); }
+  .codigo.recogido .marca-sigue, .par-reservado .marca-sigue { display: block; }
   /* Sin margen propio: el título ya separa, y la reserva y la lista quedan iguales. */
   .dspl .listado ol { margin-top: 0; }
   /* Huecos de teléfono: menos aire, la misma letra. */
@@ -452,7 +672,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
      en todas las variantes, quepa o no junto al código. */
   .marca-proxima { grid-column: 3 / -1; justify-self: end; padding: 0; line-height: 1; }
   .codigo.recogido .par-reservado { display: block !important; visibility: hidden; }
-  .fila-reservada code::before, .fila-reservada .anotacion::before { content: attr(data-hueco); white-space: pre-wrap; }
+  .fila-reservada code::before, .fila-reservada .anotacion::before { content: attr(data-hueco); content: attr(data-hueco) / ""; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fila-reservada code, .fila-reservada .reserva-codigo { grid-area: 1 / 3; }
+  .fila-reservada .reserva-codigo { display: block; visibility: hidden; font-family: var(--mono); padding-left: calc(var(--nivel, 0) * 2ch); }
 }
 
 @container caso (max-width: 26em) {
@@ -466,6 +688,13 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .acciones-cabecera { gap: var(--e1); }
   /* Caben junto a «Volver al índice» también con una fuente ancha: una fila menos sobre el programa. */
   .dspl .acciones-cabecera button { padding-inline: var(--e2); }
+}
+
+/* En 320 px: interlineado más corto en el enunciado y la situación, para que la primera línea quede sobre
+   la barra también con preguntas largas y fuente ancha. La letra y los objetivos táctiles no cambian. */
+@container caso (max-width: 22em) {
+  .zona-pregunta .enunciado, .zona-pregunta .enunciado * { line-height: 1.15; }
+  .zona-pregunta .contexto, .zona-pregunta .contexto * { line-height: 1.2; }
 }
 
 /* Texto grande en 320 px: la variante elegida se lee entera a cambio de márgenes, no de letra. */
@@ -494,7 +723,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .comparador > .fila-dialogo { justify-content: flex-start; }
 .comparador > .fila-dialogo .cerrar { margin-left: auto; }
 .comparador > .cuerpo { flex: 1; container: comparacion / inline-size; overflow-wrap: normal; }
-.sitio-final { align-items: center; }
+/* Ancho fijo: el texto final se parte en dos renglones en vez de ensanchar su sitio y la barra. */
+.sitio-final { align-items: center; flex: 0 1 12.5em; }
 /* «Volver» pasa a principal al final: con la negrita desde el principio no se ensancha ni salta de fila. */
 .dspl .comparador > .fila-dialogo button:first-child { font-weight: 700; }
 .hueco-final { font-size: var(--texto-auxiliar); }
@@ -511,6 +741,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .comparador .lienzo { --z: 1 !important; }
 .comparador .titulo-memoria { min-height: 0; }
 .tabla-comparacion { display: none; font-size: var(--texto-auxiliar); margin: 0; }
+.tabla-comparacion.fija { display: table; flex-shrink: 0; }
+.omitida { font-size: var(--texto-auxiliar); color: var(--aviso); font-weight: 600; }
 .tabla-comparacion th { overflow-wrap: normal; }
 @container comparacion (max-width: 44em) {
   .comparador .lados { grid-template-columns: minmax(0, 1fr); }
@@ -527,7 +759,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 /* ---------- Índice ---------- */
 .indice { padding: var(--e6) var(--margen); gap: var(--e4); width: min(100%, calc(var(--u) * 1100)); margin: 0 auto; }
 .dspl.indice h1 { font-size: clamp(1.5rem, 4vw, calc(var(--u) * 36)); }
-.dspl .entrada { font-size: calc(var(--u) * 18); color: var(--secundario); }
+.dspl.indice .entrada { font-size: calc(var(--u) * 18); color: var(--secundario); }
 .dspl .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr)); gap: var(--e3); }
 .tema { display: flex; flex-direction: column; gap: var(--e2); }
 .rotulo-tema { color: var(--secundario); font-weight: 600; }
@@ -543,6 +775,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .previa-celdas li { display: flex; flex-direction: column; align-items: center; }
 .previa-celdas code { padding-inline: 0.3em; font-size: 0.85em !important; }
 .previa-celdas span { font-family: var(--mono); color: var(--secundario); }
+.previa-codigo { flex-basis: 100%; }
+.previa-codigo code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dspl .acerca p { font-size: var(--texto-auxiliar); color: var(--secundario); margin-top: var(--e2); }
 
 /* ---------- Movimiento ----------
@@ -555,11 +789,14 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .contadores.enlaza { --corte: calc(var(--t) * 0.305); }
 .contadores.lectura { --corte: calc(var(--t) * 0.825); }
 .metricas [data-antes] { position: relative; }
-.metricas [data-antes]::before { content: attr(data-antes); position: absolute; inset: 0; opacity: 0; white-space: nowrap; color: var(--secundario); }
+.metricas [data-antes]::before { position: absolute; inset: 0; opacity: 0; white-space: nowrap; color: var(--secundario); }
 .metricas dd[data-antes]::before { color: var(--texto); }
 .anima .metricas [data-antes] { animation: ocultar var(--corte) step-end; }
-.anima .metricas [data-antes]::before { animation: relevo var(--corte) step-end; }
+.anima .metricas [data-antes]::before { content: attr(data-antes); content: attr(data-antes) / ""; animation: relevo var(--corte) step-end; }
 @keyframes ocultar { from { color: transparent; } }
+.anima .devuelto.cambio { animation: entrar calc(var(--t) * 0.3) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.3) backwards; }
+/* El rótulo «Devuelto» entra con su caja, a la vez que el valor. */
+.anima .devuelto .rotulo-cambio { animation: none; }
 .anima .nombre.lee { animation: operando calc(var(--t) * 0.3) ease-out; }
 .anima .transformacion { animation: entrar calc(var(--t) * 0.3) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.3) backwards; }
 .anima .explica-indice { animation: entrar calc(var(--t) * 0.2) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.25) backwards; }
@@ -569,9 +806,10 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .anima .flechas .trazo.nuevo { stroke-dasharray: 1; animation: trazar calc(var(--t) * 0.34) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.33) backwards; }
 .flechas .realce { fill: none; stroke: var(--texto); stroke-width: max(3px, calc(var(--uz) * 4)); stroke-linecap: round; stroke-dasharray: 0.3 2; opacity: 0; }
 .anima .flechas .realce { animation: recorrer calc(var(--t) * 0.34) linear calc(var(--t) * 0.33); }
-.anima .nombre.nuevo, .anima .rotulo-cambio, .anima .salida.cambio pre, .anima .excepcion, .anima .celda.fantasma { animation: entrar calc(var(--t) * 0.3) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.7) backwards; }
+.anima .nombre.nuevo, .anima .rotulo-cambio, .anima .salida.cambio pre, .anima .excepcion, .anima .celda.fantasma, .anima .entrada.sin-clave > .clave { animation: entrar calc(var(--t) * 0.3) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--t) * 0.7) backwards; }
 /* Un nombre nuevo aparece sin escalar: la flecha se mide sobre su caja. */
 .anima .nombre.nuevo { animation-name: aparecer; }
+.anima.releva .nombre.nuevo, .anima.releva .nombre.nuevo .rotulo-cambio { animation: none; }
 @keyframes aparecer { from { opacity: 0; } }
 /* Lectura: nombres, comprobación, celda y, al final, el destino. */
 .anima .celda.lee .valor, .anima .celda.lee .rotulo-lee { animation: resaltar calc(var(--t) * 0.18) ease-out calc(var(--t) * 0.64) backwards; }
@@ -582,9 +820,33 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .anima.enlaza .flechas .trazo.nuevo { animation-duration: calc(var(--t) * 0.4); animation-delay: calc(var(--t) * 0.58); }
 /* Escritura: el valor anterior sigue en la celda hasta que lo sustituye el nuevo. */
 .celda .valor[data-antes] { position: relative; }
-.celda .valor[data-antes]::before { content: attr(data-antes); position: absolute; inset: 0; display: grid; place-items: center; color: var(--texto); font-weight: 400; opacity: 0; }
+.celda .valor[data-antes]::before { position: absolute; inset: 0; display: grid; place-items: center; color: var(--texto); font-weight: 400; opacity: 0; }
 .anima .celda.cambio .valor { animation: llegar calc(var(--t) * 0.7) step-end, destello calc(var(--t) * 0.3) ease-out calc(var(--t) * 0.7); }
-.anima .celda.cambio .valor[data-antes]::before { animation: relevo calc(var(--t) * 0.7) step-end; }
+.anima .celda.cambio .valor[data-antes]::before { content: attr(data-antes); content: attr(data-antes) / ""; animation: relevo calc(var(--t) * 0.7) step-end; }
+/* Una celda recién añadida aparece entera, con su valor, en el relevo. Hasta entonces una lista que estaba vacía
+   sigue diciéndolo: el aviso saliente va encima, sin ocupar sitio. */
+.anima .celda.recien { animation: aparecer calc(var(--t) * 0.7) step-end; }
+.celdas:has(> .hueco.saliente) { position: relative; }
+.hueco.saliente { position: absolute; left: 0; top: 50%; translate: 0 -50%; white-space: nowrap; opacity: 0; pointer-events: none; }
+.anima .hueco.saliente::before { content: 'lista sin elementos'; content: 'lista sin elementos' / ""; }
+.anima .hueco.saliente { animation: relevo calc(var(--t) * 0.7) step-end; }
+/* Lo que ya existía no desaparece: se lee lo anterior hasta que lo sustituye lo nuevo, a la vez en diagrama y franja. */
+.escenario { --llega: calc(var(--t) * 0.7); }
+.escenario.lectura { --llega: calc(var(--t) * 0.82); }
+.escenario.enlaza { --llega: calc(var(--t) * 0.55); }
+.anima .nombre.nuevo.previo { animation: none; }
+/* Lo anterior y lo nuevo comparten celda: la caja mide lo del mayor y nada se sale de ella. */
+.nombre .escalar [data-antes], .senal dd[data-antes] { display: grid; grid-template-columns: minmax(0, auto); min-width: 0; }
+.nombre .escalar [data-antes]::before, .nombre .escalar [data-antes] > span, .senal dd[data-antes]::before, .senal dd[data-antes] > span { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.nombre .escalar [data-antes]::before, .senal dd[data-antes]::before { content: attr(data-antes); content: attr(data-antes) / ""; opacity: 0; color: var(--texto); }
+.nombre .escalar .tipo[data-antes]::before { color: var(--secundario); }
+/* Toda señal que cambia de texto releva, sea o no la del paso: la franja es la fila anterior o la nueva, entera. */
+.anima .nombre .escalar [data-antes], .anima .senal dd[data-antes] { animation: velar var(--llega) step-end; }
+/* Aquí el texto anterior ocupa sitio: se genera siempre, para que la caja mida igual se llegue como se llegue.
+   Invisible fuera del relevo y sin texto accesible (`/ ""`). Donde es absoluto, solo dentro de `.anima`. */
+.anima .nombre .escalar [data-antes]::before, .anima .senal dd[data-antes]::before { animation: relevo var(--llega) step-end; }
+.anima .salida.cambio.sigue pre { animation: none; }
+@keyframes velar { from { color: transparent; } }
 @keyframes operando { 50% { transform: scale(1.07); box-shadow: 0 0 0 4px rgb(79 216 238 / 0.45); } }
 @keyframes entrar { from { opacity: 0; transform: scale(0.96); } }
 @keyframes trazar { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } }
@@ -595,6 +857,46 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 @keyframes destello { from { box-shadow: inset 0 0 0 5px rgb(98 220 152 / 0.55); } }
 @media (prefers-reduced-motion: reduce) {
   .dspl *, .dspl *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .dspl .metricas [data-antes]::before, .dspl .celda .valor[data-antes]::before, .dspl .hueco.saliente::before { content: none !important; }
 }
 /* Lo que tapa la comparación no se dibuja. */
 .escenario.cubierto { visibility: hidden; }
+
+/* Dos columnas: la nota de la línea guarda dos renglones, para que las variantes hermanas midan igual. */
+@container caso (min-width: 56em) {
+  .dspl .rejilla > .codigo .anotacion { min-height: 2.7em; }
+}
+/* Ventana de proyección baja: las cuatro opciones en dos columnas, para que pistas y explicación no queden
+   bajo la barra. El orden de lectura y de teclado es el mismo, por filas. */
+@media (max-height: 48em) {
+  @container caso (min-width: 56em) {
+    .rejilla > .panel-fase .opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rejilla > .panel-fase .opciones > h2 { grid-column: 1 / -1; }
+  }
+}
+
+@container caso (min-width: 56em) {
+  .rejilla > .codigo li[data-reserva] > code { grid-area: 1 / 3; }
+  .rejilla > .codigo li[data-reserva] > .reserva-codigo { display: block; grid-area: 1 / 3; visibility: hidden; font-family: var(--mono); padding-left: calc(var(--nivel, 0) * 4ch); }
+  .rejilla > .codigo li[data-reserva]::after { content: attr(data-reserva); content: attr(data-reserva) / ""; grid-area: 1 / 3; visibility: hidden; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(var(--nivel, 0) * 4ch); }
+}
+/* En ventana baja, un programa con bloques tiene más renglones: algo menos de aire entre ellos deja las ayudas de la pausa sobre la barra. */
+@media (max-height: 48em) {
+  @container caso (min-width: 56em) {
+    .rejilla > .codigo.con-bloques li { padding-block: calc(var(--u) * 0.5); }
+  }
+}
+/* En una columna, solo los programas con bloques: la línea que envuelve en una variante ocupa lo mismo en sus hermanas. */
+@container caso (max-width: 55.99em) {
+  .rejilla > .codigo.con-bloques li[data-reserva] > code { grid-area: 1 / 3; }
+  .rejilla > .codigo.con-bloques li[data-reserva] > .reserva-codigo { display: block; grid-area: 1 / 3; visibility: hidden; font-family: var(--mono); padding-left: calc(var(--nivel, 0) * 2ch); }
+  .rejilla > .codigo.con-bloques .anotacion[data-reserva] { display: grid; }
+  .rejilla > .codigo.con-bloques .anotacion[data-reserva] > span { grid-area: 1 / 1; }
+  .rejilla > .codigo.con-bloques .anotacion[data-reserva]::after { content: attr(data-reserva); content: attr(data-reserva) / ""; grid-area: 1 / 1; visibility: hidden; }
+  .rejilla > .codigo.con-bloques li[data-reserva]::after { content: attr(data-reserva); content: attr(data-reserva) / ""; grid-area: 1 / 3; visibility: hidden; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(var(--nivel, 0) * 2ch); }
+}
+/* Columnas angostas: las notas envuelven más y su reserva crece, igual en todas las variantes. */
+@container caso (min-width: 56em) and (max-width: 68em) {
+  .caso .rejilla > .escenario .notas { min-height: calc(var(--texto-auxiliar) * 1.35 * var(--notas-estrechas, 0)); }
+  .caso.modo-presentacion .rejilla > .escenario .notas { min-height: calc(var(--texto-auxiliar) * 1.35 * var(--notas-estrechas, 0) + var(--e4)); }
+}

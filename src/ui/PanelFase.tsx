@@ -22,6 +22,10 @@ function primerCambio(v: Variante) {
   const i = v.instrucciones[0]!;
   if (i.op === 'asignar-lista') return `Al ejecutar la línea 1, en memoria aparecerá una lista y el nombre ${i.nombre}, con una flecha hasta ella.`;
   if (i.op === 'asignar-literal') return `Al ejecutar la línea 1, en memoria aparecerá el nombre ${i.nombre} con su valor y su tipo.`;
+  if (i.op === 'asignar-diccionario')
+    return `Al ejecutar la línea 1, en memoria aparecerá un diccionario y el nombre ${i.nombre}, con una flecha hasta él.`;
+  if (i.op === 'definir')
+    return `Al ejecutar la línea 1, en memoria aparecerá el nombre ${i.funcion}, que guarda una función. Las líneas con sangría todavía no se ejecutan.`;
   return 'Ejecuta la línea 1 y mira qué aparece en memoria.';
 }
 
@@ -43,7 +47,11 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
         <>
           <h2>Qué ocurrió</h2>
           <p className="frase">{frase}</p>
-          <p className="secundario">Sigue: ejecutar la línea {sesion.cursor + 1}.</p>
+          {principal.tipo === 'avanzar' && (
+            <p className="secundario">
+              Sigue: {principal.vuelve ? 'volver a' : 'ejecutar'} la línea {principal.linea}.
+            </p>
+          )}
         </>
       )}
       {fase === 'pregunta' && <PanelPregunta prediccion={variante.prediccion} sesion={sesion} despachar={despachar} />}
@@ -54,6 +62,7 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
           sesion={sesion}
           ejecutado={operacion && { linea: Number(operacion.sentencia.slice(1)), frase }}
           onReintentar={reintentar}
+          expresion={variante.expresion}
         />
       )}
       {fase === 'cierre' && (

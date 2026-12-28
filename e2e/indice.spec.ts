@@ -1,8 +1,46 @@
 // Índice sin resolver, paso cero, cada control, respuesta errada y la cadena de «siguiente».
 import type { Page } from '@playwright/test';
-import { abrir, BASES, boton, cerrar, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, panel, paso, pregunta, principal, region, revelar, ruta, test } from './apoyo';
+import { abrir, BASES, boton, cerrar, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, panel, paso, pregunta, principal, region, revelar, ruta, test, avanzar, esperarCodigo } from './apoyo';
+import { capitulos } from '../src/content';
 import { textoOpcion } from './contenido';
-import { evaluacion, INDICES_EXPLICADOS, INVITACIONES, SIGUIENTE, SITUACIONES, TITULOS, variante, VARIANTES } from './contrato';
+import { evaluacion, INDICES_EXPLICADOS, INVITACIONES, SIGUIENTE, SITUACIONES, TITULOS, variante, VARIANTES, VARIANTES_BANCO } from './contrato';
+
+// Lo que la tarjeta de un caso concreto enseña y lo que no puede adelantar. Sus literales valen solo en ella.
+const EN_SU_TARJETA: Record<string, { dice: string[]; calla: RegExp }> = {
+  tipos: { dice: ['"7"', '= ?'], calla: /777|ValueError/ },
+  indices: { dice: ['paradas[-1]'], calla: /[-−][23]\b|IndexError/ },
+  referencias: { dice: ['prueba = cupos', 'prueba[1] = 0'], calla: /\[2, ?0, ?3\]|IndexError/ },
+};
+
+/** Ninguna tarjeta dice el resultado de su caso, salvo que ya sea un literal de su código, ni nombra un error. */
+async function tarjetasSinResolver(page: Page, lista: readonly (typeof VARIANTES)[number][]) {
+  for (const titulo of new Set(lista.map((v) => v.titulo))) {
+    const suyas = lista.filter((v) => v.titulo === titulo);
+    const id = suyas[0]!.capitulo;
+    const tarjeta = page.locator('.tarjetas > li').filter({ has: page.getByRole('link', { name: titulo, exact: true }) });
+    await expect(tarjeta).toHaveCount(1);
+    // Los números de posición de las celdas no son texto del caso.
+    const texto = await tarjeta.evaluate((e) => {
+      const copia = e.cloneNode(true) as HTMLElement;
+      copia.querySelectorAll('.previa-celdas span').forEach((x) => x.remove());
+      document.body.append(copia);
+      const visible = copia.innerText;
+      copia.remove();
+      return visible;
+    });
+    const propio = EN_SU_TARJETA[id];
+    for (const trozo of propio?.dice ?? []) expect.soft(texto, `${id}: ${trozo}`).toContain(trozo);
+    if (propio) expect.soft(texto, id).not.toMatch(propio.calla);
+    expect.soft(texto, id).not.toMatch(/\b[A-Z][a-z]+Error\b/);
+    for (const v of suyas) {
+      for (const linea of v.salida) {
+        if (!linea || v.codigo.join('\n').includes(linea)) continue;
+        const suelto = new RegExp(`(?<![\\p{L}\\p{N}_.-])${linea.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_]|\\.\\d)`, 'u');
+        expect.soft(texto, `${v.nombre}: su tarjeta dice el resultado`).not.toMatch(suelto);
+      }
+    }
+  }
+}
 
 for (const base of BASES) {
   test(`${base ? 'subruta' : 'raíz'}: el índice abre cada caso en un clic y no resuelve nada`, async ({ page }) => {
@@ -12,9 +50,7 @@ for (const base of BASES) {
       await expect(page.getByText(INVITACIONES[id as keyof typeof INVITACIONES])).toBeVisible();
     }
     await expect(page.getByText('Cada caso es independiente. Si empiezas con Python, prueba primero «Tipos de datos».')).toBeVisible();
-    const texto = await page.locator('body').innerText();
-    for (const trozo of ['"7"', '= ?', 'paradas[-1]', 'prueba = cupos', 'prueba[1] = 0']) expect.soft(texto, trozo).toContain(trozo);
-    expect.soft(texto).not.toMatch(/777|[-−][23]\b|\[2, ?0, ?3\]|IndexError|ValueError/);
+    await tarjetasSinResolver(page, VARIANTES);
     const acerca = page.locator('details').filter({ hasText: 'Acerca del simulador' });
     await expect(acerca).not.toHaveAttribute('open', '');
     await acerca.locator('summary').click();
@@ -22,13 +58,18 @@ for (const base of BASES) {
     expect(await acerca.innerText()).not.toMatch(/\b11\b|once/i);
     for (const titulo of Object.values(TITULOS)) {
       await page.getByRole('link', { name: titulo, exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
       await expect(paso(page)).toHaveValue('0');
       await expect(page, 'sin modo en la ruta, se entra en Estudiar').toHaveURL(/modo=exploracion&v=\d\d$/);
       await page.getByRole('link', { name: 'Volver al índice' }).click();
     }
   });
 }
+
+test('las tarjetas del banco tampoco resuelven nada', async ({ page }) => {
+  await page.goto('./banco/');
+  await tarjetasSinResolver(page, VARIANTES_BANCO);
+});
 
 for (const v of VARIANTES) {
   test(`paso cero: ${v.nombre}`, async ({ page }) => {
@@ -95,7 +136,7 @@ test('cada control visible hace algo', async ({ page, context }) => {
   await expect(page.locator('[data-linea="L2"] code')).toHaveText('prueba = cupos.copy()');
   await iniciar(page);
   await page.getByRole('link', { name: 'Volver al índice' }).click();
-  await expect(page.getByRole('link', { name: TITULOS.tipos })).toBeVisible();
+  await expect(page.getByRole('link', { name: TITULOS.tipos, exact: true })).toBeVisible();
 });
 
 test('autoevaluación: sin ayuda docente; Opciones sin modo ni pausa en la predicción', async ({ page }) => {
@@ -142,7 +183,7 @@ test('explicación sin responder: se dice, sin juicio', async ({ page }) => {
 });
 
 // C7: la cadena recorre todas las variantes del capítulo y termina en el índice.
-for (const [capitulo, primera] of [['tipos', 'texto'], ['indices', 'ultimo'], ['referencias', 'alias']] as const) {
+for (const { id: capitulo, variantePredeterminada: primera } of capitulos) {
   for (const modoCaso of ['exploracion', 'presentacion'] as const) {
     test(`«siguiente» recorre ${capitulo} hasta «Elegir otro caso» (${modoCaso})`, async ({ page }) => {
       await abrir(page, ruta(capitulo, primera, modoCaso));
@@ -153,8 +194,9 @@ for (const [capitulo, primera] of [['tipos', 'texto'], ['indices', 'ultimo'], ['
         if (modoCaso === 'exploracion') {
           for (let i = 0; i < datos.pausa; i += 1) await ejecutar(page).click();
           await revelar(page);
-          while (await ejecutar(page).count()) await ejecutar(page).click();
-        } else await paso(page).fill(String(datos.lineas));
+          while (await avanzar(page).count()) await avanzar(page).click();
+          await expect(paso(page)).toHaveValue(String(datos.pasos));
+        } else await paso(page).fill(String(datos.maximo));
         if (await boton(page, 'Ver la idea clave').count()) await boton(page, 'Ver la idea clave').click();
         const siguiente = SIGUIENTE[`${capitulo}/${v}`];
         if (!siguiente) break;
@@ -166,7 +208,7 @@ for (const [capitulo, primera] of [['tipos', 'texto'], ['indices', 'ultimo'], ['
         vistas.push(v);
         const nueva = variante(`${capitulo}/${v}`);
         await expect(page).toHaveURL(new RegExp(`modo=${modoCaso}&v=${nueva.version}$`));
-        await expect(page.locator('[data-linea] code')).toHaveText(nueva.codigo);
+        await esperarCodigo(page, nueva.codigo);
         await expect(paso(page)).toHaveValue('0');
         await expect(pregunta(page)).toBeFocused();
         await expect(opciones(page)).toHaveCount(0);
@@ -175,7 +217,7 @@ for (const [capitulo, primera] of [['tipos', 'texto'], ['indices', 'ultimo'], ['
       await expect(principal(page)).toHaveText('Elegir otro caso');
       await page.waitForTimeout(750);
       await principal(page).click();
-      await expect(page.getByRole('link', { name: TITULOS.tipos })).toBeVisible();
+      await expect(page.getByRole('link', { name: TITULOS.tipos, exact: true })).toBeVisible();
     });
   }
 }
@@ -191,7 +233,7 @@ test('índices: la nota explica el índice y el rango queda a demanda', async ({
     const rango = region(page, 'Diagrama').locator('details').filter({ hasText: 'Ver la comprobación del rango' });
     await expect(rango).not.toHaveAttribute('open', '');
     await rango.locator('summary').click();
-    await expect(rango).toContainText('La longitud n es la cantidad de elementos');
+    await expect(rango).toContainText(v === 'vacia' ? 'Una lista vacía no tiene índices válidos.' : 'Los índices válidos van de');
   }
 });
 
@@ -204,7 +246,7 @@ test('con teclado se abre el tercer caso, se vuelve y se abre el segundo con foc
     await expect(enlace).toBeFocused();
     expect(await enlace.evaluate((e) => parseFloat(getComputedStyle(e).outlineWidth))).toBeGreaterThanOrEqual(2);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
     const volver = page.getByRole('link', { name: 'Volver al índice' });
     await volver.focus();
     await page.keyboard.press('Enter');

@@ -1,4 +1,5 @@
 import type { Variante } from '../content';
+import Expresion from './Expresion';
 import Reto from './Reto';
 
 interface Props {
@@ -26,6 +27,7 @@ export default function PanelCierre({ variante, frase, excepcion, onReintentar, 
         <h3>Idea clave</h3>
         <p>{variante.cierre.idea}</p>
       </div>
+      {variante.expresion && <Expresion expresion={variante.expresion} proyeccion={proyeccion} />}
       <div className="fin">
         <Reto key={variante.id} reto={variante.transferencia} />
         <div className="botones">

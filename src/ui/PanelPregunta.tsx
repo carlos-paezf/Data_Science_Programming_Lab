@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { AccionSesion, Sesion } from '../domain';
+import { generarTraza, siguienteDe, type AccionSesion, type Sesion } from '../domain';
 import type { Prediccion } from '../content';
 
 interface Props {
@@ -22,7 +22,10 @@ export default function PanelPregunta({ prediccion: p, sesion, despachar }: Prop
     return (
       <>
         <h2>Predicción</h2>
-        <p>Comenta tu respuesta antes de ejecutar la línea {sesion.cursor + 1}.</p>
+        <p>
+          Comenta tu respuesta antes de ejecutar la línea{' '}
+          {siguienteDe(generarTraza(sesion.capituloId, sesion.varianteId), sesion.cursor)?.sentencia.slice(1)}.
+        </p>
       </>
     );
   }

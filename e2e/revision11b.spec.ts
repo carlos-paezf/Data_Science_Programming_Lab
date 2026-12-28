@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de docs/hallazgos.md, «DSP-1.1 · Ronda 2».
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, test } from './apoyo';
-import { evaluacion, variante, VARIANTES } from './contrato';
+import { abrir, boton, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, test, avanzarA } from './apoyo';
+import { evaluacion, variante, VARIANTES, VARIANTES_BANCO } from './contrato';
 
 const fotograma = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 const reposar = async (page: Page) => {
@@ -140,24 +140,21 @@ const sitio = (page: Page) =>
   });
 
 for (const [ancho, alto] of [[1280, 720], [1366, 768], [1920, 1080]] as const) {
-  for (const v of VARIANTES) {
+  for (const v of [...VARIANTES, ...VARIANTES_BANCO.filter(() => ancho === 1280)]) {
     test(`R3-9 el diagrama no se mueve tras revelar: ${v.nombre} a ${ancho}px`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, evaluacion(v.capitulo, v.version));
       await revelar(page);
       await reposar(page);
       const patron = await sitio(page);
-      const fin = v.fallo ?? v.lineas;
       const movidos: string[] = [];
       const comparar = async () => {
         await reposar(page);
         const ahora = await sitio(page);
         for (const [clave, y] of Object.entries(patron)) if (clave in ahora && Math.abs(ahora[clave]! - y) > 1) movidos.push(`L${await paso(page).inputValue()} ${clave}: ${ahora[clave]! - y} px`);
       };
-      await ejecutar(page).click();
-      await comparar();
-      for (let p = Number(await paso(page).inputValue()); p < fin; p += 1) {
-        await ejecutar(page).click();
+      for (let p = v.pausa + 1; p <= v.pasos; p += 1) {
+        await avanzarA(page, v, p);
         await comparar();
       }
       expect(movidos).toEqual([]);
@@ -190,10 +187,13 @@ test.describe('táctil', () => {
         await etiquetas.nth(1).scrollIntoViewIfNeeded();
         const a = (await etiquetas.nth(0).boundingBox())!;
         const b = (await etiquetas.nth(1).boundingBox())!;
-        const x = a.x + 14;
-        await page.touchscreen.tap(x, a.y + a.height - 3);
-        await page.touchscreen.tap(x, b.y + 3);
-        expect(b.y + 3 - (a.y + a.height - 3), 'los dos toques son cercanos').toBeLessThan(30);
+        // La contigua está debajo o, con las opciones en dos columnas, al lado: se toca a cada lado de su frontera.
+        const alLado = b.y < a.y + a.height - 1;
+        const uno = alLado ? { x: a.x + a.width - 3, y: a.y + a.height / 2 } : { x: a.x + 14, y: a.y + a.height - 3 };
+        const dos = alLado ? { x: b.x + 3, y: uno.y } : { x: uno.x, y: b.y + 3 };
+        await page.touchscreen.tap(uno.x, uno.y);
+        await page.touchscreen.tap(dos.x, dos.y);
+        expect(Math.hypot(dos.x - uno.x, dos.y - uno.y), 'los dos toques son cercanos').toBeLessThan(30);
         await expect.soft(opciones(page).getByRole('radio').nth(1), capitulo).toBeChecked();
         await page.evaluate(() => sessionStorage.clear());
       }

@@ -144,7 +144,7 @@ test('R2-7 sessionStorage que no admite escritura: la compuerta sigue y la ruta 
 
 test('R2-9 el foco pasa a la vista nueva al navegar', async ({ page }) => {
   await page.goto('./');
-  const enlace = page.getByRole('link', { name: 'Índices de una lista' });
+  const enlace = page.getByRole('link', { name: 'Índices de una lista', exact: true });
   await enlace.focus();
   await page.keyboard.press('Enter');
   await expect(paso(page)).toBeVisible();
@@ -209,7 +209,7 @@ test.describe('R3-1 fallo puntual del fragmento diferido', () => {
         await page.route(/assets\/VistaCaso-[^/]*\.js$/, (r) => (abortadas++ ? r.continue() : r.abort()));
         if (desde === 'índice') {
           await page.goto('./');
-          await page.getByRole('link', { name: 'Tipos de datos' }).click();
+          await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
         } else await page.goto(ruta('tipos', 'texto'));
         await expect(page.getByRole('alert')).toBeVisible();
         await boton(page, nombre).click();
@@ -242,12 +242,16 @@ test('R1-1 ninguna frase del entero afirma algo falso de los decimales', async (
   }
 });
 
-test('R1-2 con la lista vacía, lo que habla del último índice lo condiciona', async ({ page }) => {
+test('R1-2 con la lista vacía, la regla del último índice va en función de la longitud y el caso dice que no hay índices', async ({ page }) => {
   await abrir(page, ruta('indices', 'vacia'));
   await paso(page).fill('3');
   const texto = await leido(page);
-  // Toda frase que use n - 1 debe decir desde qué longitud vale.
-  for (const frase of texto.split(/\n|(?<=\.)\s+/).filter((f) => /n\s*[-−]\s*1|longitud\s*[-−]\s*1/.test(f))) expect(frase).toContain('n ≥ 1');
+  // La regla general no nombra la lista vacía (la diría también en las otras variantes, R14.4). Ninguna frase usa n - 1
+  // sin decir en ella qué es n: «el último índice es la longitud menos uno, n - 1», que no afirma un índice concreto,
+  // o «donde n es la cantidad de elementos».
+  const reglas = texto.split(/\n|(?<=\.)\s+/).filter((f) => /n\s*[-−]\s*1|longitud\s*[-−]\s*1/.test(f));
+  expect(reglas.length).toBeGreaterThan(0);
+  for (const frase of reglas) expect(frase).toMatch(/el último índice es la longitud menos uno, n - 1|donde n es la cantidad de elementos/i);
   expect(texto).toMatch(/no tiene elementos|vacía no tiene índices válidos/i);
 });
 

@@ -189,3 +189,20 @@ Tres revisores (A: estudiante; B: composición y clics; C: motor y rutas) y las 
 | 5 | GitHub | media | Una prueba crítica con teclado no esperaba los 700 ms de E1 y fallaba a veces | corregida la prueba; la aplicación no cambia |
 
 Límites aceptados: apartado «Límites» de `docs/informe-1.2.md`.
+
+# DSP-2
+
+Tres revisores por candidata, la suite y el barrido. Solo lo que cambió el producto o el contrato en las últimas candidatas.
+
+| Candidata | Origen | Severidad | Hallazgo | Decisión |
+|---|---|---|---|---|
+| 7 | Dirección | media | La caja del 8 en `demoras` medía distinto al avanzar y al retroceder | corregido, con prueba |
+| 8 | Python | media | La fila «Salida» de la comparación mostraba `IndexError` sin haber `print`; venía de DSP-1.2 | corregido: «sin salida» |
+| 8 | Operabilidad | media | Los índices 3 y -4 sacaban la celda «no existe» de la pantalla | corregido, con límite en el validador |
+| 9 | Operabilidad | media | Variantes con datos de distinto largo hacían fallar una prueba común | causa repetida cuatro veces: contrato R17 y barrido |
+| 10 | Barrido | media | El aviso «lista sin elementos», ya invisible, ensanchaba la página 9 px | corregido, con prueba en la suite normal |
+| 10 | Pruebas | media | Publicar un caso del banco rompía la comprobación de tipos | corregido |
+| 11 | Suite completa | alta | El foco se perdía al ir Atrás con un panel abierto; entró en la 6 | corregido: orden fijo entre aplicación y vista; 45 pruebas |
+| 12 | Windows | media | Con 8 procesos, los recorridos largos agotaban el plazo | 5 procesos; plazos intactos |
+
+Límites aceptados: apartado «Límites» de `docs/informe-2.md`.

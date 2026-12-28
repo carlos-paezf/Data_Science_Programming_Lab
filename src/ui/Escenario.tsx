@@ -1,19 +1,23 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
-import { formatear, type Estado, type Operacion, type Paso } from '../domain';
+import type { Decision as DatosDecision, Estado, Operacion, Paso, Vinculo } from '../domain';
 import { capitulos } from '../content';
 import { ajustarDiagrama } from './ajustarDiagrama';
+import Decision from './Decision';
 import { describirEstado } from './descripcion';
+import Estructuras from './Estructuras';
 import Lista from './Lista';
-import { medidasDe, notasDe } from './medidas';
+import { medidasDe, notasDe, renglonesDeSalida } from './medidas';
+import Nombre from './Nombre';
 import Notas, { HuecoNotas } from './Notas';
 import { useFlechas } from './useFlechas';
+import { estrenaEnlace } from './enlaces';
 
 interface Props {
   /** Decide el espacio reservado: es igual en todas las variantes del capítulo. */
   capitulo: string;
   estado: Estado;
   operacion: Operacion | null;
-  /** En fase de pregunta no se rotula «mismo objeto» ni «copia de». */
+  /** En fase de pregunta no se rotula «misma lista» ni «copia de». */
   neutro?: boolean;
   /** Los índices negativos solo se rotulan desde que se ejecuta un acceso por índice. */
   negativos: boolean;
@@ -26,16 +30,21 @@ interface Props {
   accion?: ReactNode;
   /** Pasos cuyas notas pueden aparecer aquí: se reserva el alto de la mayor. */
   reserva?: readonly Paso[];
+  /** La franja de la vuelta en curso. Sin ella no se dibuja (comparación). */
+  decision?: DatosDecision | null;
+  /** Lo que se veía antes del paso: lo que ya existía sigue a la vista hasta que llega lo nuevo. */
+  previo?: Estado | null;
+  decisionPrevia?: DatosDecision | null;
 }
 
-export default function Escenario({ capitulo, estado, operacion, neutro = false, negativos, animar, velocidad, cubierto = false, accion, reserva }: Props) {
+export default function Escenario({ capitulo, estado, operacion, neutro = false, negativos, animar, velocidad, cubierto = false, accion, reserva, decision, previo = null, decisionPrevia = null }: Props) {
   const detalle = operacion?.detalle ?? null;
   const escena = useRef<HTMLElement>(null);
   const lienzo = useRef<HTMLDivElement>(null);
   const marcador = useId();
-  const { forma, variables, notas } = useMemo(() => {
+  const { forma, soloAntes, variables, estructura, notas, renglones } = useMemo(() => {
     const c = capitulos.find((x) => x.id === capitulo)!;
-    return { ...medidasDe(c), notas: notasDe(c) };
+    return { ...medidasDe(c), notas: notasDe(c), renglones: renglonesDeSalida(c) };
   }, [capitulo]);
   const { flechas, medir } = useFlechas(lienzo, estado);
 
@@ -76,50 +85,56 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
           ? detalle.destino
           : operacion.destino
       : null;
+  const nombre = (v: Vinculo) => (
+    <Nombre
+      key={v.nombre}
+      vinculo={v}
+      lee={leidos.has(v.nombre)}
+      marca={nuevo !== v.nombre ? null : detalle?.clase === 'tomar' && detalle.vuelta > 1 ? 'recibe' : 'nuevo'}
+      antes={
+        nuevo === v.nombre
+          ? (estado.nombres.includes(v) ? previo?.nombres : previo?.marco?.nombres)?.find((x) => x.nombre === v.nombre)
+          : undefined
+      }
+      paso={`${operacion?.sentencia}-${operacion?.vuelta}`}
+    />
+  );
   const clases = [
     'escenario',
     `v${velocidad * 10}`,
     animar && 'anima',
     detalle?.clase === 'leer-indice' && 'lectura',
-    (detalle?.clase === 'compartir' || detalle?.clase === 'copiar' || detalle?.clase === 'crear-lista') && 'enlaza',
+    // Un nombre sale y otro entra: el recuento no cambia, así que el que entra no espera.
+    detalle?.clase === 'recibir' && 'releva',
+    previo !== null && estrenaEnlace(previo, estado) && 'enlaza',
     cubierto && 'cubierto',
   ];
 
   return (
-    <section className={clases.filter(Boolean).join(' ')} aria-label="Diagrama" tabIndex={-1} ref={escena} style={{ '--notas': notas } as CSSProperties}>
-      <p className="sr-only">{describirEstado(estado, negativos)}</p>
+    <section className={clases.filter(Boolean).join(' ')} aria-label="Diagrama" tabIndex={-1} ref={escena} style={{ '--notas': notas.anchas, '--notas-estrechas': notas.estrechas } as CSSProperties}>
+      <p className="sr-only">{describirEstado(estado, negativos, forma)}</p>
       <div className="titulo-memoria">
         <h2>En memoria</h2>
         {accion}
       </div>
-      <div className={`lienzo ${forma}`} ref={lienzo} style={variables as CSSProperties} aria-hidden="true">
+      <div
+        className={soloAntes ? `lienzo ${forma} fantasma-antes` : `lienzo ${forma}`}
+        ref={lienzo}
+        style={(estructura?.entradas ? { ...variables, '--clave': estructura.clave } : variables) as CSSProperties} aria-hidden="true">
         {estado.nombres.length === 0 && <p className="sin-datos">Todavía no hay variables.</p>}
-        <ul className="nombres">
-          {estado.nombres.map(({ nombre, valor }) => (
-            <li
-              key={nombre}
-              className={['nombre', leidos.has(nombre) && 'lee', nuevo === nombre && 'nuevo'].filter(Boolean).join(' ')}
-              data-origen={nombre}
-              data-nombre={nombre}
-            >
-              <code className="identificador">{nombre}</code>
-              {valor.tipo !== 'ref' && (
-                <span className="escalar">
-                  <code>{formatear(valor, 'repr')}</code>
-                  <span className="tipo">{valor.tipo}</span>
-                </span>
-              )}
-              {leidos.has(nombre) && <span className="rotulo rotulo-lee">lee</span>}
-              {nuevo === nombre && <span className="rotulo rotulo-cambio">nuevo</span>}
-            </li>
-          ))}
-        </ul>
-        {forma !== 'escalares' && (
-          <ul className="listas">
-            {estado.listas.map((lista) => (
-              <Lista key={lista.id} lista={lista} operacion={operacion} negativos={negativos} neutra={neutro} />
-            ))}
-          </ul>
+        {estructura ? (
+          <Estructuras forma={forma} sitios={estructura} estado={estado} operacion={operacion} nombre={nombre} />
+        ) : (
+          <>
+            <ul className="nombres">{estado.nombres.map(nombre)}</ul>
+            {forma !== 'escalares' && (
+              <ul className="listas">
+                {estado.listas.map((lista) => (
+                  <Lista key={lista.id} lista={lista} operacion={operacion} negativos={negativos} neutra={neutro} />
+                ))}
+              </ul>
+            )}
+          </>
         )}
         <svg className="flechas">
           <defs>
@@ -144,7 +159,9 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
               .map((f) => <path key={f.nombre} className="realce" d={f.d} pathLength={1} />)}
         </svg>
       </div>
-      <section className={detalle?.clase === 'imprimir' ? 'salida cambio' : 'salida'} aria-label="Salida">
+      {forma === 'ciclo' && decision && <Decision decision={decision} previa={decisionPrevia} clase={detalle?.clase} />}
+      {/* Solo aparece la primera salida: con renglones ya escritos, fundir la caja los borraría un momento. */}
+      <section className={['salida', detalle?.clase === 'imprimir' && 'cambio', detalle?.clase === 'imprimir' && estado.salida.length > 1 && 'sigue'].filter(Boolean).join(' ')} aria-label="Salida">
         <h2>Salida</h2>
         {/* El aviso de «sin salida» reserva su sitio: al imprimir, la caja no encoge ni sube. */}
         <div className="apilado-reservado">
@@ -154,11 +171,17 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
             <pre>{estado.salida.join('\n')}</pre>
           )}
           <span className="hueco-salida medida" data-hueco="Sin salida todavía" aria-hidden="true" />
+          {/* Un ciclo que imprime: el alto de la cota se guarda desde el principio. */}
+          {renglones > 1 && <span className="hueco-salida medida" data-hueco={Array<string>(renglones).fill('0').join('\n')} aria-hidden="true" />}
         </div>
       </section>
       <div className={reserva ? 'notas apilado-reservado' : 'notas'}>
         <div className="notas-paso">
-          <Notas operacion={operacion} estado={estado} hayI={estado.nombres.some((v) => v.nombre === 'i')} />
+          <Notas
+            neutra={neutro}
+            operacion={operacion}
+            estado={estado}
+          />
         </div>
         {reserva?.map((p, i) => <HuecoNotas key={i} paso={p} />)}
       </div>

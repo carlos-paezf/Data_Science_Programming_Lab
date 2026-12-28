@@ -45,7 +45,7 @@ describe.each(['alias', 'copia'])('comparación desde %s', (v) => {
   });
 
   it('sigue la tabla L2, L3 y L4, avanzando y retrocediendo', () => {
-    const l2 = reducirComparacion(c, { tipo: 'volver-a-l2' });
+    const l2 = reducirComparacion(c, { tipo: 'volver-al-retorno' });
     const l3 = reducirComparacion(l2, { tipo: 'avanzar' });
     const l4 = reducirComparacion(l3, { tipo: 'avanzar' });
     expect([ambos(l2), ambos(l3), ambos(l4)]).toEqual([TABLA[2], TABLA[3], TABLA[4]]);
@@ -73,7 +73,7 @@ describe.each(['alias', 'copia'])('comparación desde %s', (v) => {
   it('no toca la sesión de origen', () => {
     const s = Object.freeze(en(v, 3));
     const copia = { ...s };
-    aplicar(crearComparacion(s), { tipo: 'avanzar' }, { tipo: 'volver-a-l2' });
+    aplicar(crearComparacion(s), { tipo: 'avanzar' }, { tipo: 'volver-al-retorno' });
     expect(s).toEqual(copia);
   });
 });
@@ -84,7 +84,7 @@ describe.each(['alias-fuera', 'copia-fuera'])('comparación con índice 3 desde 
     const c = crearComparacion(en(v, 3));
     expect([c.izquierda.varianteId, c.derecha.varianteId]).toEqual(['alias-fuera', 'copia-fuera']);
     expect(reducirComparacion(c, { tipo: 'saltar', paso: 99 }).cursor).toBe(3);
-    expect(ambos(reducirComparacion(c, { tipo: 'volver-a-l2' }))).toEqual(TABLA[2]);
+    expect(ambos(reducirComparacion(c, { tipo: 'volver-al-retorno' }))).toEqual(TABLA[2]);
   });
 });
 

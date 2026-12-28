@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { capitulos, listado } from '../src/content';
 import { estadoEn, generarTraza, metricas, operacionEn, resolverIndice, type Estado } from '../src/domain';
-import { casos, matriz, pasosReferencia } from './apoyo';
+import { casos, casos2, matriz, pasosReferencia } from './apoyo';
 
 const plano = (e: Estado) => ({
   nombres: e.nombres.map(({ nombre, valor }) =>
-    valor.tipo === 'ref' ? { nombre, tipo: 'ref', lista: valor.lista } : { nombre, tipo: valor.tipo, valor: valor.valor },
+    valor.tipo === 'ref' ? { nombre, tipo: 'ref', lista: valor.lista } : { nombre, tipo: valor.tipo, valor: 'valor' in valor && valor.valor },
   ),
   listas: e.listas.map((l) => ({ id: l.id, elementos: l.elementos.map((x) => ({ tipo: x.tipo, valor: x.valor })) })),
   salida: [...e.salida],
@@ -13,7 +13,7 @@ const plano = (e: Estado) => ({
 
 it('contenido y matriz tienen exactamente las mismas variantes', () => {
   const contenido = capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`));
-  expect([...contenido].sort()).toEqual(casos.map((c) => c.nombre).sort());
+  expect([...contenido].sort()).toEqual([...casos, ...casos2].map((c) => c.nombre).sort());
   // Las once publicadas siguen todas; un caso nuevo añade sus filas.
   expect(matriz.filter((m) => ['tipos', 'indices', 'referencias'].includes(m.capitulo))).toHaveLength(11);
 });
@@ -49,6 +49,7 @@ describe.each(casos)('$nombre', (caso) => {
       expect(estado.excepcion && { ...estado.excepcion }).toEqual(
         r.excepcion && { clase: r.excepcion.clase, mensaje: r.excepcion.mensaje, sentencia: `L${r.excepcion.linea}` },
       );
+      expect([estado.tuplas, estado.diccionarios, estado.marco]).toEqual([[], [], null]);
       expect(metricas(estado)).toEqual({
         nombres: r.nombres.length,
         listas: Object.keys(r.listas).length,
@@ -64,7 +65,7 @@ describe.each(casos)('$nombre', (caso) => {
     const final = Object.fromEntries(
       fin.nombres.map(({ nombre, valor }) => [
         nombre,
-        valor.tipo === 'ref' ? fin.listas.find((l) => l.id === valor.lista)!.elementos.map((e) => e.valor) : valor.valor,
+        valor.tipo === 'ref' ? fin.listas.find((l) => l.id === valor.lista)!.elementos.map((e) => e.valor) : 'valor' in valor && valor.valor,
       ]),
     );
     expect(final).toEqual(caso.final);

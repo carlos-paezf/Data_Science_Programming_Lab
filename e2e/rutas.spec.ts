@@ -1,15 +1,16 @@
 import { abrir, BASES, boton, combo, copiarEnlace, expect, modo, paso, ruta, test } from './apoyo';
+import { TITULOS } from './contrato';
 
 for (const base of BASES) {
   test.describe(base ? 'subruta' : 'raíz', () => {
-    test('índice, enlaces a los tres capítulos y vuelta; título sin variante', async ({ page }) => {
+    test('índice, enlaces a los seis capítulos y vuelta; título sin variante', async ({ page }) => {
       await page.goto(`./${base}`);
-      for (const titulo of ['Tipos de datos', 'Índices de una lista', 'Referencias y copias de listas']) {
-        await page.getByRole('link', { name: titulo }).click();
-        await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      for (const titulo of Object.values(TITULOS)) {
+        await page.getByRole('link', { name: titulo, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
         await expect(page).toHaveTitle(`${titulo} · Data Science Programming Lab`);
         await page.getByRole('link', { name: 'Volver al índice' }).click();
-        await expect(page.getByRole('link', { name: titulo })).toBeVisible();
+        await expect(page.getByRole('link', { name: titulo, exact: true })).toBeVisible();
       }
       await page.getByText('Acerca del simulador').click();
       await expect(page.getByText(/no ejecuta Python/i)).toBeVisible();
@@ -37,7 +38,7 @@ for (const base of BASES) {
     });
 
     for (const [nombre, hash, mensaje, conCapitulo] of [
-      ['capítulo', '#/caso/bucles', /cap[ií]tulo/i, false],
+      ['capítulo', '#/caso/Caso_Imposible', /cap[ií]tulo/i, false], // el validador no admite mayúsculas ni «_»
       ['variante', '#/caso/tipos?variante=zzz', /«variante»/, true],
       ['modo', '#/caso/tipos?modo=zzz', /«modo»/, true],
       ['parámetro repetido', '#/caso/tipos?modo=presentacion&modo=exploracion', /repetido/, true],
@@ -56,17 +57,17 @@ for (const base of BASES) {
           await page.goBack();
         }
         await page.getByRole('link', { name: 'Volver al índice' }).click();
-        await expect(page.getByRole('link', { name: 'Tipos de datos' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Tipos de datos', exact: true })).toBeVisible();
       });
     }
 
     test('las variantes no se acumulan en el historial', async ({ page }) => {
       await page.goto(`./${base}`);
-      await page.getByRole('link', { name: 'Tipos de datos' }).click();
+      await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
       await combo(page, 'Variante').selectOption({ index: 1 });
       await combo(page, 'Variante').selectOption({ index: 2 });
       await page.goBack();
-      await expect(page.getByRole('link', { name: 'Tipos de datos' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Tipos de datos', exact: true })).toBeVisible();
     });
   });
 }
@@ -92,10 +93,10 @@ test('solo se cargan recursos del origen y la vista del caso se carga de forma d
   const scripts: string[] = [];
   page.on('request', (r) => r.resourceType() === 'script' && scripts.push(r.url()));
   await page.goto('./');
-  await expect(page.getByRole('link', { name: 'Tipos de datos' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tipos de datos', exact: true })).toBeVisible();
   const enIndice = scripts.length;
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', /default-src 'none'.*script-src 'self'/);
-  await page.getByRole('link', { name: 'Tipos de datos' }).click();
+  await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
   await expect(paso(page)).toBeVisible();
   expect(scripts.length).toBeGreaterThan(enIndice);
 });

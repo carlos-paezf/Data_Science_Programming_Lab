@@ -19,7 +19,7 @@ for (const caso of casos) {
   test(`R1b-1 la pausa de Presentación no adelanta nada: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante, 'presentacion'));
     await paso(page).fill(String(caso.pausa));
-    const literal = `Comenta tu respuesta antes de ejecutar la línea ${caso.pausa + 1}`;
+    const literal = `Comenta tu respuesta antes de ejecutar la línea ${caso.visitas[caso.pausa]!.linea}`;
     const texto = await region(page, 'Predicción').innerText();
     expect(texto).toContain(literal);
     expect(texto.replace(literal, '').replace(/predicci[oó]n|\./gi, '').trim(), 'texto añadido').toBe('');
@@ -258,7 +258,7 @@ test.describe('R3b-2 fallo de carga en segundo plano', () => {
         else void r.continue();
       });
       await page.goto('./');
-      await page.getByRole('link', { name: 'Tipos de datos' }).click();
+      await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
       await expect.poll(() => pedidas).toBe(1);
       await page.evaluate(() => (location.hash = '#/'));
       await expect(page.getByRole('link', { name: destino })).toBeVisible();
@@ -279,7 +279,7 @@ test.describe('R3b-2 fallo de carga en segundo plano', () => {
     await expect(page.getByRole('alert')).toBeVisible();
     await page.getByRole('link', { name: 'Volver al índice' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Tipos de datos' }).click();
+    await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
     await expect(paso(page)).toBeVisible();
     expect(pedidas).toBe(2);
   });

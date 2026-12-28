@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ConfiguracionInvalida } from '../domain/errores';
-import { estadoEn, generarTraza } from '../domain/traza';
+import { formatear, valorDeNombre } from '../domain/formato';
+import { aplanar } from '../domain/programa';
+import { decisionEn, estadoEn, pasoDe, siguienteDe, trazarPrograma } from '../domain/traza';
+import { capitulos as banco } from '../../e2e/banco/capitulos';
 import { capitulos, glosario, listado } from '.';
+import { codigo as python } from './codigo';
+import type { Capitulo } from './tipos';
 
-const todas = capitulos.flatMap((c) => c.variantes.map((v) => ({ nombre: `${c.id}/${v.id}`, c, v })));
+// Las reglas generales recorren lo publicado y los ejemplares del banco (diseño 2 R16.6).
+const CASOS: readonly Capitulo[] = [...capitulos, ...banco.filter((b) => !capitulos.some((c) => c.id === b.id))];
+type Variante = Capitulo['variantes'][number];
+const trazaDe = (c: Capitulo, v: Variante) => trazarPrograma(c.id, v.id, v.instrucciones);
+const puntoDe = (c: Capitulo, v: Variante) => pasoDe(trazaDe(c, v), v.prediccion.pausaTras);
+const programaDe = (v: Variante) => aplanar(v.instrucciones).map((l) => python(l.instruccion));
+
+const todas = CASOS.flatMap((c) => c.variantes.map((v) => ({ nombre: `${c.id}/${v.id}`, c, v })));
 const codigo = (c: string, v: string) => listado(c, v).map((l) => l.codigo);
 // Lo escrito a mano vale para los tres casos publicados; las reglas generales, para todos.
 const PUBLICADOS = ['tipos', 'indices', 'referencias'];
@@ -33,19 +45,26 @@ describe('contenido', () => {
     expect(() => listado('tipos', 'x')).toThrow(ConfiguracionInvalida);
   });
 
+  // El encargo pide 4 en los seis casos originales; el validador admite 3, como usa un ejemplar del banco.
+  it('los seis casos originales ofrecen 4 opciones en cada pregunta', () => {
+    for (const id of ['tipos', 'indices', 'referencias', 'coordenadas', 'demoras', 'promedio'])
+      for (const v of capitulos.find((c) => c.id === id)!.variantes) expect(v.prediccion.opciones, `${id}/${v.id}`).toHaveLength(4);
+  });
   it('usa posiciones variadas para la respuesta', () => {
-    for (const c of capitulos) {
+    for (const c of CASOS) {
       const posiciones = c.variantes.map((v) => v.prediccion.opciones.findIndex((o) => o.correcta));
-      expect(new Set(posiciones).size).toBeGreaterThan(1);
+      // Con una sola variante no hay posición que variar.
+      if (c.variantes.length > 1) expect(new Set(posiciones).size, c.id).toBeGreaterThan(1);
     }
   });
 
   it.each(todas)('$nombre: esperado, opciones y respuesta coherentes con la traza', ({ c, v }) => {
-    const t = generarTraza(c.id, v.id);
+    const t = trazaDe(c, v);
     const fin = estadoEn(t, t.pasos.length);
     const p = v.prediccion;
-    expect(p.esperado).toEqual({
-      salida: fin.salida[0] ?? null,
+    const { en, ...esperado } = p.esperado;
+    expect(esperado).toEqual({
+      salida: fin.salida.length ? fin.salida.join('\n') : null,
       excepcion: fin.excepcion?.clase ?? null,
       listas: fin.listas.length,
     });
@@ -57,11 +76,26 @@ describe('contenido', () => {
     expect(correctas).toHaveLength(1);
     expect(p.respuesta).toBe(correctas[0]!.texto);
 
+    // La pregunta trata de un momento intermedio: se contrasta ese momento, no la salida final.
+    if (en) {
+      const paso = pasoDe(t, en.punto);
+      expect(paso).toBeGreaterThan(puntoDe(c, v));
+      const estado = estadoEn(t, paso);
+      const valor = valorDeNombre(estado, en.nombre)!;
+      expect(formatear(valor.tipo === 'ref' ? estado.listas.find((l) => l.id === valor.lista)! : valor, 'repr')).toBe(en.texto);
+      // Y la única opción correcta dice lo que hizo la condición con el dato de la pausa.
+      let n = puntoDe(c, v);
+      while (decisionEn(t, n)!.vuelta!.condicion!.resultado === null) n += 1;
+      const verbo = decisionEn(t, n)!.vuelta!.condicion!.resultado ? /^Se agrega / : /^Se omite /;
+      expect(p.opciones.filter((o) => verbo.test(o.texto))).toEqual(correctas);
+      return;
+    }
+
     // La respuesta correcta nombra el resultado que calcula el motor, y ningún distractor lo comparte.
     const cumple = (texto: string): boolean => {
       if (c.id === 'tipos') {
         const r = fin.nombres.find((n) => n.nombre === 'resultado')?.valor;
-        if (!r || r.tipo === 'ref') return texto === `resultado no se crea: hay ${fin.excepcion!.clase}`;
+        if (!r || (r.tipo !== 'str' && r.tipo !== 'int')) return texto === `resultado no se crea: hay ${fin.excepcion!.clase}`;
         return texto === `resultado recibe ${r.tipo === 'str' ? JSON.stringify(r.valor) : r.valor}, de tipo ${r.tipo}`;
       }
       if (c.id === 'indices')
@@ -72,7 +106,7 @@ describe('contenido', () => {
         // Otros casos: la correcta nombra la excepción, o el último valor que produce el programa.
         if (fin.excepcion) return texto.includes(fin.excepcion.clase);
         const ultimo = fin.nombres.at(-1)!.valor;
-        return texto.includes(fin.salida.at(-1) ?? String(ultimo.tipo === 'ref' ? '' : ultimo.valor));
+        return texto.includes(fin.salida.at(-1) ?? formatear(ultimo, 'str'));
       }
       if (fin.excepcion) return texto.startsWith(`No, se detiene con ${fin.excepcion.clase}`);
       return fin.salida[0] === '[2, 1, 3]'
@@ -89,33 +123,45 @@ describe('contenido', () => {
       v.etiqueta, v.etiquetaNeutra, v.proposito, ...c.ayudaDocente,
     ].join(' ');
     expect(visible).not.toContain(p.respuesta);
-    expect(visible).not.toMatch(
-      /777|7x7x|\b21\b|Error|excepci|falla|se detiene|Tunja|Paipa|Duitama|\[2, 0, 3\]|dos listas|hay una lista|una sola lista|repite|no convertible/i,
-    );
+    expect(visible).not.toMatch(/Error|excepci|falla|se detiene/i);
     const notas = Object.values(v.anotaciones).join(' ');
-    expect(notas).not.toMatch(/777|\b21\b|Error|falla|Duitama|\[2,/);
+    expect(notas).not.toMatch(/Error|falla/);
+    // Datos y resultados de los tres primeros casos, escritos a mano: no restringen los textos de un caso nuevo.
+    if (PUBLICADOS.includes(c.id)) {
+      expect(visible).not.toMatch(/777|7x7x|\b21\b|Tunja|Paipa|Duitama|\[2, 0, 3\]|dos listas|hay una lista|una sola lista|repite|no convertible/i);
+      expect(notas).not.toMatch(/777|\b21\b|Duitama|\[2,/);
+    }
   });
 
-  it.each(todas)('$nombre: datos previstos son solo literales y la pausa es la del diseño', ({ c, v }) => {
-    const literales = v.instrucciones.flatMap((i) => (i.op === 'asignar-literal' || i.op === 'asignar-lista' ? [i.nombre] : []));
-    const esperados = ({ tipos: ['unidades'], indices: ['paradas', 'i'], referencias: ['cupos'] } as Record<string, string[]>)[c.id] ?? literales;
+  it.each(todas)('$nombre: datos previstos son solo las entradas y la pausa es la del diseño', ({ c, v }) => {
+    // Entradas: literales escritos en el programa, sin las listas que este va llenando.
+    const programa = aplanar(v.instrucciones).map((l) => l.instruccion);
+    const acumuladas = programa.flatMap((i) => (i.op === 'agregar' ? [i.lista] : []));
+    const entradas = programa.flatMap((i) =>
+      (i.op === 'asignar-literal' || i.op === 'asignar-lista' || i.op === 'asignar-diccionario') && !acumuladas.includes(i.nombre)
+        ? [i.nombre]
+        : [],
+    );
+    const esperados = ({ tipos: ['unidades'], indices: ['paradas', 'i'], referencias: ['cupos'] } as Record<string, string[]>)[c.id] ?? entradas;
     expect(v.datosPrevistos.map((d) => d.nombre)).toEqual(esperados);
+    // El texto previsto es el que está escrito en el programa.
+    for (const d of v.datosPrevistos) expect(programaDe(v)).toContain(`${d.nombre} = ${d.texto}`);
     if (PUBLICADOS.includes(c.id)) expect(v.prediccion.pausaTras).toBe(c.id === 'tipos' ? 'L1' : 'L2');
     // Siempre queda al menos la línea que se predice.
-    expect(v.instrucciones.findIndex((i) => i.id === v.prediccion.pausaTras)).toBeGreaterThanOrEqual(0);
-    expect(v.instrucciones.at(-1)!.id).not.toBe(v.prediccion.pausaTras);
+    expect(puntoDe(c, v)).toBeLessThan(trazaDe(c, v).pasos.length);
   });
 });
 
 describe('regresiones de la revisión', () => {
-  it('R1-2: la regla del último índice excluye la lista vacía', () => {
+  it('R1-2: se da la regla del último índice sin decir qué pasa en la lista vacía', () => {
     const textos = [
       glosario.find((g) => g.termino === 'Longitud')!.definicion,
       capitulos.find((c) => c.id === 'indices')!.ampliacion.errorFrecuente,
     ];
     for (const t of textos) {
-      expect(t).toMatch(/n ≥ 1|no está vacía/);
-      expect(t).toMatch(/vacía no tiene índices válidos/);
+      expect(t).toMatch(/el último índice es la longitud menos uno/i);
+      // Es el resultado de la variante de la lista vacía: no se dice desde las otras.
+      expect(t).not.toMatch(/vacía|sin elementos|ningún índice/i);
     }
   });
 });
@@ -141,7 +187,7 @@ describe('contrato 1.1', () => {
   });
 
   it('las versiones son únicas en su capítulo', () => {
-    for (const c of capitulos) expect(new Set(c.variantes.map((v) => v.version)).size).toBe(c.variantes.length);
+    for (const c of CASOS) expect(new Set(c.variantes.map((v) => v.version)).size, c.id).toBe(c.variantes.length);
   });
 
   it('genera las consignas y preguntas desde los datos del programa', () => {
@@ -215,10 +261,12 @@ describe('contrato 1.1', () => {
     ]);
   });
 
-  it.each(todas)('$nombre: tiene comprobación, sin el resultado', ({ v }) => {
-    // Se comprueba ejecutando la línea que sigue a la pausa.
-    expect(v.prediccion.comprobacion).toMatch(new RegExp(`^Ejecuta la línea ${Number(v.prediccion.pausaTras.slice(1)) + 1}[ ,]`));
-    expect(v.prediccion.comprobacion).not.toMatch(/777|\b21\b|Error|Duitama|\[2,/);
+  it.each(todas)('$nombre: tiene comprobación, sin el resultado', ({ c, v }) => {
+    // Se comprueba ejecutando la línea que sigue a la pausa en la traza.
+    const siguiente = siguienteDe(trazaDe(c, v), puntoDe(c, v))!;
+    expect(v.prediccion.comprobacion).toMatch(new RegExp(`^Ejecuta la línea ${siguiente.sentencia.slice(1)}[ ,]`));
+    expect(v.prediccion.comprobacion).not.toMatch(/Error/);
+    if (PUBLICADOS.includes(c.id)) expect(v.prediccion.comprobacion).not.toMatch(/777|\b21\b|Duitama|\[2,/);
   });
 });
 
@@ -254,7 +302,7 @@ describe('correcciones de la primera revisión', () => {
 
 describe('contrato 1.2', () => {
   // C7
-  it.each(capitulos)('$id: la cadena «siguiente» recorre cada variante una vez y termina', (c) => {
+  it.each(CASOS)('$id: la cadena «siguiente» recorre cada variante una vez y termina', (c) => {
     const visitadas: string[] = [];
     let id: string | undefined = c.variantePredeterminada;
     while (id && !visitadas.includes(id)) {

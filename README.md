@@ -1,21 +1,32 @@
 # Data Science Programming Lab
 
 Aplicación web estática para estudiar sin docente, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
-Incluye tres capítulos (tipos de datos, índices de una lista, referencias y copias) con once variantes.
+Incluye seis casos con 22 variantes:
+
+| Caso (`id`) | Trata de | Variantes (`v` en orden) |
+|---|---|---|
+| Tipos de datos (`tipos`) | Tipo y conversión | `texto`, `invalido`, `entero` |
+| Índices de una lista (`indices`) | Índices y longitud | `ultimo`, `vacia`, `fuera`, `primero` |
+| Referencias y copias de listas (`referencias`) | Compartir y copiar | `alias-fuera`, `copia`, `alias`, `copia-fuera` |
+| Sedes en un plano (`coordenadas`) | Diccionario y tupla | `sur-vertical`, `norte-vertical`, `sur-horizontal`, `sede-ausente`, `posicion-ausente` |
+| Retrasos en minutos (`demoras`) | Ciclo y condición | `mayor`, `mayor-igual`, `sin-datos` |
+| Notas de un grupo (`promedio`) | Función, `None` y cero | `varias`, `ninguna`, `un-cero` |
+
 El navegador no ejecuta Python: muestra una simulación escrita en TypeScript que en desarrollo se contrasta con CPython.
 
 En uso no necesita cuenta, servidor propio ni servicios externos.
 
 Aplicación publicada: <https://carlos-paezf.github.io/Data_Science_Programming_Lab/>. Allí está lo del último push a `main` que
-superó el flujo de publicación. Este README describe DSP-1.2, que no llega a esa dirección hasta que se haga ese push.
+superó el flujo de publicación. Hoy sigue en DSP-1.2: este README describe DSP-2, que no está publicado.
 
 ## Requisitos
 
 | Para | Necesitas |
 |---|---|
-| Instalar, ejecutar, probar y compilar | Node `^22.12.0`, `^24.0.0` o `>=26.0.0`, y npm 10 o posterior |
+| Instalar, ejecutar y compilar | Node `^22.12.0`, `^24.0.0` o `>=26.0.0`, y npm 10 o posterior |
+| `npm test` | Además, Python 3 (biblioteca estándar) |
 | `npm run verify:python` | Además, Python 3 (biblioteca estándar) |
-| `npm run e2e` | Además, el Chromium de Playwright |
+| `npm run e2e` | Además, el Chromium de Playwright y Python 3 |
 | Usar la aplicación compilada | Un navegador y cualquier servidor de archivos estáticos |
 
 Versiones con las que se comprobó: Node 22.15.0, npm 10.9.2 y Python 3.13.3 en Windows 11.
@@ -132,10 +143,9 @@ No abras `dist/index.html` con doble clic (`file://`): el navegador no carga as�
 | `#/caso/referencias?modo=evaluacion&v=02` | La autoevaluación de la versión 02 |
 | `#/caso/indices?modo=evaluacion` | La autoevaluación de la variante predeterminada |
 
-- Capítulos y variantes: `tipos` (`texto`, `entero`, `invalido`), `indices` (`ultimo`, `primero`, `fuera`, `vacia`),
-  `referencias` (`alias`, `copia`, `alias-fuera`, `copia-fuera`).
+- Casos y variantes: los de la tabla del comienzo.
 - Vistas (`modo`): `exploracion` (Estudiar, predeterminada), `presentacion`, `evaluacion` (Autoevaluación).
-- `v` es la versión (`01` a `04`; `2` no equivale a `02`). La barra y «Copiar enlace» la usan en los tres modos.
+- `v` es la versión (`01` a `05`; `2` no equivale a `02`). La barra y «Copiar enlace» la usan en los tres modos.
   La correspondencia con las variantes está en la guía docente.
 - Los enlaces antiguos con `?variante=…` siguen sirviendo en cualquier modo y la barra pasa a mostrar `v`. No se combina
   con `v`. Sin versión se abre la predeterminada.
@@ -151,6 +161,9 @@ No abras `dist/index.html` con doble clic (`file://`): el navegador no carga as�
 4. Ejecuta lo que falta, lee la idea clave y aplica el reto.
 5. Prueba la variante siguiente o elige otro caso.
 
+En los casos con ciclo o función, el recorrido salta o vuelve a líneas ya vistas: el contador dice el paso, la línea y la vuelta, y el botón,
+a qué línea se va. En retrasos hay además una comparación de las dos reglas.
+
 El botón destacado de la barra indica siempre el paso siguiente. Para clase y autoevaluación, véase [la guía docente](docs/guia-docente.md).
 
 Teclado: `Espacio` reproduce o pausa, `←` y `→` retroceden y avanzan, `R` reinicia, `F` alterna la pantalla completa y
@@ -162,10 +175,11 @@ Un caso son datos: no lleva estilos ni componentes propios. Véanse [la guía pa
 
 ## Tamaño admitido y límites
 
-- El contenido es fijo: programas de tres o cuatro sentencias (hasta 4 pasos), listas de hasta 3 elementos, como mucho
-  dos listas (A y B) y 11 variantes. No se puede escribir ni ejecutar código propio.
-- El diseño, el motor y la interfaz no están pensados ni probados para listas o programas mayores.
-- La equivalencia con Python vale para los once programas incluidos, no para Python en general.
+- El contenido es fijo: programas de tres a siete líneas, con bloques acotados, listas de hasta 3 elementos (4 en el ciclo con filtro), como mucho
+  dos listas (A y B), un diccionario y 22 variantes. No se puede escribir ni ejecutar código propio.
+- El diseño, el motor y la interfaz no están pensados ni probados para listas o programas mayores. Las combinaciones que el
+  diagrama no dibuja se rechazan; la lista está en [la guía de casos](docs/guia-caso.md).
+- La equivalencia con Python vale para los 22 programas incluidos y sus retos, no para Python en general.
 - La autoevaluación es un recurso para aprender, no un examen: no autentica ni califica, y las respuestas están en el JavaScript
   descargado. El avance de cada capítulo se guarda en `sessionStorage` y dura lo que la pestaña.
 - Si no se puede descargar la vista de un caso, la aplicación ofrece «Reintentar» y «Recargar la página».
@@ -177,9 +191,9 @@ Un caso son datos: no lleva estilos ni componentes propios. Véanse [la guía pa
 
 | Carpeta | Contenido |
 |---|---|
-| `src/domain/` | Motor de la traza, sesión de reproducción, comparación (`comparacion.ts`) y lectura de enteros (`entero.ts`) |
+| `src/domain/` | Motor de la traza, validación de programas, sesión, comparación (`alineacion.ts`, `comparacion.ts`) y enteros (`entero.ts`) |
 | `src/content/` | Capítulos, variantes, versiones, predicciones y glosario |
-| `src/ui/` | Vistas y estilos; `Comparador.tsx` y el ritmo de reproducción (`ritmo.ts`) |
+| `src/ui/` | Vistas, diagramas y estilos; comparación (`Comparador.tsx`), desplazamiento (`desplazamiento.ts`) y ritmo (`ritmo.ts`) |
 | `src/app/` | Rutas, navegación, almacenamiento y composición |
 | `tests/`, `e2e/`, `tools/` | Pruebas (las marcadas `@critico` se exigen para publicar), referencia en Python e inventario |
 | `docs/` | Guías docente y de casos, diseño y registro |

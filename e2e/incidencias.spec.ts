@@ -2,7 +2,7 @@
 // geometría y nombres comunes a d37c372 y a DSP-1.2: deben fallar en la compilación anterior y pasar en la nueva.
 // Este archivo no importa nada de src/: se puede ejecutar contra cualquier compilación.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, casos, cursor, ejecutar, expect, opciones, paso, principal, reposar, ruta, test } from './apoyo';
+import { abrir, boton, casos, cursor, ejecutar, expect, opciones, paso, principal, reposar, ruta, test, rotuloAvance } from './apoyo';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -145,7 +145,7 @@ for (const alto of [940, 1024]) {
 test('(d) índice a 320×640: asoma la segunda tarjeta', { tag: ['@base', '@critico'] }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./');
-  const segunda = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Índices de una lista' }) });
+  const segunda = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Índices de una lista', exact: true }) });
   await expect(segunda).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   // «Asomar» es que se vea al menos una franja de la tarjeta, no un píxel de borde.
@@ -177,14 +177,14 @@ for (const v of ['tipos&v=01', 'indices&v=03', 'referencias&v=03']) {
   });
 }
 
-// Cada fase de las 11 variantes, activando la propia principal: visible, única, habilitada y con efecto.
+// Cada fase de las 22 variantes, activando la propia principal: visible, única, habilitada y con efecto.
 for (const caso of casos) {
   test(`(e) 1280×720: en cada fase hay una sola principal y hace algo (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
     const activar = () => principal(page).click();
     for (let p = 1; p <= caso.pausa; p += 1) {
-      await unaPrincipal(page, `antes de L${p}`);
-      await expect(principal(page)).toHaveText(`Ejecutar línea ${p}`);
+      await unaPrincipal(page, `antes del paso ${p}`);
+      await expect(principal(page)).toHaveText(rotuloAvance(caso, p));
       await activar();
       await expect(paso(page)).toHaveValue(String(p));
     }
@@ -201,8 +201,8 @@ for (const caso of casos) {
     await activar();
     await expect(boton(page, 'Volver a intentar')).toBeVisible();
     for (let p = caso.pausa + 1; p <= caso.pasos; p += 1) {
-      await unaPrincipal(page, `antes de L${p}`);
-      await expect(principal(page)).toHaveText(`Ejecutar línea ${p}`);
+      await unaPrincipal(page, `antes del paso ${p}`);
+      await expect(principal(page)).toHaveText(rotuloAvance(caso, p));
       await activar();
       await expect(paso(page)).toHaveValue(String(p));
     }

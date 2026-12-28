@@ -1,9 +1,9 @@
 // Matriz de ventanas de DSP-1.2, con la barra de desplazamiento visible: 100 y 140 %, fuente del sistema y ancha,
 // zoom simulado, orientación y lo que debe verse sin desplazarse.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, casos, ejecutar, elegir, expect, opciones, paso, pregunta, principal, region, reposar, revelar, ruta, tamano, test } from './apoyo';
+import { abrir, avanzarA, boton, caso, ejecutar, elegir, enBanco, esDelBanco, expect, todos, opciones, paso, pasosReferencia, pregunta, principal, region, reposar, revelar, ruta, tamano, test } from './apoyo';
 import { auditar } from './auditoria';
-import { textoOpcion } from './contenido';
+import { formaDe, textoOpcion, varianteDe } from './contenido';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -73,35 +73,47 @@ async function aLaVista(l: Locator, nombre: string) {
   expect.soft(ok, nombre).toEqual({ dentro: true, libre: true });
 }
 
-// C11: sin desplazar, pregunta, línea y las cuatro opciones enteras sobre la barra, en las 11 variantes.
+// C11: sin desplazar, pregunta, línea y las cuatro opciones enteras sobre la barra, en las 22 variantes.
 for (const [ancho, alto] of [[1280, 720], [1024, 768]] as const) {
-  for (const caso of casos) {
-    test(`${ancho}×${alto}: pregunta, línea y cuatro opciones a la vista (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
+  for (const caso of todos.filter((c) => !esDelBanco(c.capitulo) || enBanco(ancho, alto))) {
+    test(`${ancho}×${alto}: pregunta, línea y todas las opciones a la vista (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
       await flechas(page, caso.pausa);
       expect(await page.evaluate(() => scrollY), 'sin desplazar').toBe(0);
       await aLaVista(pregunta(page), 'pregunta');
-      await aLaVista(page.locator(`[data-linea="L${caso.pausa}"]`), 'línea');
+      await aLaVista(page.locator(`[data-linea="L${caso.visitas[caso.pausa - 1]!.linea}"]`), 'línea');
       const etiquetas = opciones(page).locator('label');
-      await expect(etiquetas).toHaveCount(4);
-      for (let i = 0; i < 4; i += 1) await aLaVista(etiquetas.nth(i), `opción ${i + 1}`);
+      const cuantas = varianteDe(caso.capitulo, caso.variante).prediccion.opciones.length;
+      await expect(etiquetas).toHaveCount(cuantas);
+      for (let i = 0; i < cuantas; i += 1) await aLaVista(etiquetas.nth(i), `opción ${i + 1}`);
     });
   }
 }
 
 // En una columna: pregunta, línea, diagrama y acción a 390×844; pregunta, línea y acción a 320×640.
+/** Lo que un autor hace si esto falla en su caso (docs/guia-caso.md). */
+const REMEDIO = 'queda tapado o fuera: acorta por este orden situacion, consigna, pregunta, lista (docs/guia-caso.md)';
 for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
-  for (const caso of casos) {
+  for (const caso of todos) {
     test(`${ancho}×${alto}: lo esencial de cada momento sin desplazar (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
       for (const p of [0, caso.pausa]) {
         await flechas(page, p);
-        await aLaVista(pregunta(page), `L${p}: pregunta`);
-        await aLaVista(page.locator(`[data-linea="L${p || 1}"]`), `L${p}: línea`);
-        await aLaVista(principal(page), `L${p}: acción`);
-        if (ancho === 390) await aLaVista(region(page, 'Diagrama').locator('.lienzo'), `L${p}: diagrama`);
+        await expect(paso(page)).toHaveValue(String(p));
+        await aLaVista(pregunta(page), `paso ${p}: pregunta`);
+        await aLaVista(page.locator(`[data-linea="L${p ? caso.visitas[p - 1]!.linea : 1}"]`), `paso ${p}: la línea ${REMEDIO}`);
+        await aLaVista(principal(page), `paso ${p}: acción`);
+        if (ancho !== 390) continue;
+        // diseno-2 R13: la forma sale de lo dibujado. Diccionario, ciclo y función no caben enteros junto a la
+        // pregunta y el código: al llegar se exige su comienzo (R13.1); el resto, en dsp2-vista.spec.ts.
+        const lienzo = region(page, 'Diagrama').locator('.lienzo');
+        if (await lienzo.evaluate((e) => ['diccionario', 'ciclo', 'funcion'].some((f) => e.classList.contains(f)))) {
+          await aLaVista(region(page, 'Diagrama').getByRole('heading', { name: 'En memoria' }), `paso ${p}: el comienzo del diagrama ${REMEDIO}`);
+          const [arriba, barra] = await Promise.all([lienzo.boundingBox(), page.locator('.caso .barra').boundingBox()]);
+          expect.soft(arriba!.y, `paso ${p}: el dibujo empieza sobre la barra`).toBeLessThan(barra!.y);
+        } else await aLaVista(lienzo, `paso ${p}: el diagrama ${REMEDIO}`);
       }
     });
   }
@@ -109,7 +121,7 @@ for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
 
 test.describe('320×640 con fuente ancha', () => {
   test.use({ bypassCSP: true });
-  for (const caso of casos) {
+  for (const caso of todos) {
     test(`al empezar, pregunta, primera línea y acción sin desplazar (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
@@ -117,7 +129,7 @@ test.describe('320×640 con fuente ancha', () => {
       await reposar(page);
       expect(await page.evaluate(() => scrollY), 'sin desplazar').toBe(0);
       await aLaVista(pregunta(page), 'pregunta');
-      await aLaVista(page.locator('[data-linea="L1"]'), 'línea 1');
+      await aLaVista(page.locator('[data-linea="L1"]'), `la línea 1 ${REMEDIO}`);
       await aLaVista(principal(page), 'acción');
     });
   }
@@ -215,4 +227,167 @@ test('orientación con la comparación abierta: sigue abierta y el foco vuelve a
   await revisar(page, 'comparación apaisada');
   await page.keyboard.press('Escape');
   await expect(boton(page, 'Comparar con asignación')).toBeFocused();
+});
+
+// ---- DSP-2: diccionario y tuplas, ciclo con dos listas de cuatro y ámbito local ----
+const VENTANAS_DSP2 = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1280, 720]] as const;
+/**
+ * Todo lo que no sea de los tres casos lineales de DSP-1, también un caso lineal nuevo ya publicado: ninguna variante
+ * se da por equivalente a otra.
+ */
+const FORMAS = todos.filter((c) => !['tipos', 'indices', 'referencias'].includes(c.capitulo)).map((c) => c.nombre);
+/** Celdas que reserva cada lista del capítulo: la lista más larga que CPython llega a ver. */
+const capacidadDe = (capitulo: string) =>
+  Math.max(
+    0,
+    ...todos
+      .filter((c) => c.capitulo === capitulo)
+      .flatMap((c) => c.visitas.flatMap((_, i) => Object.values(pasosReferencia(capitulo, c.variante)[i]?.listas ?? {}).map((l) => (l as { elementos: unknown[] }).elementos.length))),
+  );
+
+/** Cada control visible se puede traer a la ventana y nada queda delante de su centro. */
+const inalcanzables = (page: Page) =>
+  page.evaluate(() => {
+    const antes = window.scrollY;
+    const malos = [...document.querySelectorAll<HTMLElement>('.caso button, .caso summary, .caso a[href], .caso .opcion, .caso input[type="range"], .caso select')]
+      .filter((e) => !e.closest('.medida, [aria-hidden="true"]') && e.checkVisibility({ visibilityProperty: true }))
+      .filter((e) => {
+        e.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const r = e.getBoundingClientRect();
+        const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !(t && (t === e || e.contains(t) || t.contains(e))) || r.left < -1 || r.right > document.documentElement.clientWidth + 1;
+      })
+      .map((e) => `${e.tagName} «${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 40)}»`);
+    window.scrollTo(0, antes);
+    return malos;
+  });
+
+/** Cada lista reserva las mismas celdas: todas en una misma fila y enteras dentro del diagrama. */
+const filasPartidas = (page: Page, capacidad: number) =>
+  page.locator('.lienzo [data-lista]').evaluateAll((listas, n) =>
+    listas.flatMap((l) => {
+      const celdas = [...l.querySelectorAll('.celdas > li.celda')].map((c) => c.getBoundingClientRect());
+      const marco = l.closest('.lienzo')!.getBoundingClientRect();
+      const ok = celdas.length === n && celdas.every((c) => Math.abs(c.top - celdas[0]!.top) <= 1 && c.left >= marco.left - 1 && c.right <= marco.right + 1);
+      return ok ? [] : [`${l.getAttribute('data-lista')}: ${celdas.map((c) => `${Math.round(c.left)},${Math.round(c.top)}`).join(' ')}`];
+    }),
+    capacidad,
+  );
+
+async function recorrerCaso(page: Page, nombre: string, t: string, ancha: boolean) {
+  const c = caso(nombre);
+  await page.goto('about:blank');
+  await abrir(page, ruta(c.capitulo, c.variante, 'exploracion'));
+  if (ancha) await page.addStyleTag({ content: ANCHA });
+  await tamano(page, t);
+  const compuesta = ['diccionario', 'ciclo', 'funcion'].includes(formaDe(c.capitulo, c.variante));
+  const comprobar = async (momento: string) => {
+    await revisar(page, `${nombre}: ${momento}`);
+    expect.soft(await inalcanzables(page), `${nombre}: ${momento}, controles`).toEqual([]);
+    // La fila única es de las formas compuestas: las de una o dos listas pasan a columna cuando no caben (diseño).
+    if (compuesta) expect.soft(await filasPartidas(page, capacidadDe(c.capitulo)), `${nombre}: ${momento}, celdas en una fila`).toEqual([]);
+  };
+  await comprobar('inicio');
+  for (let p = 1; p <= c.pausa; p += 1) {
+    await avanzarA(page, c, p);
+    await comprobar(`paso ${p}`);
+  }
+  await opciones(page).getByRole('radio').first().check();
+  await principal(page).click();
+  await comprobar('respuesta');
+  for (let p = c.pausa + 1; p <= c.pasos; p += 1) {
+    await avanzarA(page, c, p);
+    await comprobar(`paso ${p}`);
+  }
+  await page.evaluate(() => sessionStorage.clear());
+}
+
+for (const ancha of [false, true]) {
+  test.describe(`DSP-2, ${ancha ? 'fuente ancha' : 'fuente del sistema'}`, () => {
+    test.use({ bypassCSP: ancha });
+    for (const [ancho, alto] of VENTANAS_DSP2) {
+      for (const t of ['100', '140']) {
+        for (const nombre of FORMAS.filter((n) => !esDelBanco(n.split('/')[0]!) || enBanco(ancho, alto))) {
+          test(`${nombre} a ${ancho}×${alto} al ${t} %: cada paso sin solapes, desborde ni controles inalcanzables`, async ({ page }) => {
+            test.slow();
+            await page.setViewportSize({ width: ancho, height: alto });
+            expect(await page.evaluate(() => CSS.supports('selector(::-webkit-scrollbar)'))).toBe(true);
+            await recorrerCaso(page, nombre, t, ancha);
+          });
+        }
+      }
+    }
+  });
+}
+
+// El cambio de ámbito no puede mover lo que ya estaba: los sitios se reservan desde el principio.
+for (const [ancho, alto] of [[1280, 720], [390, 844], [320, 640]] as const) {
+  test(`promedio a ${ancho}×${alto}: entrar, devolver y recibir no mueven los ámbitos ni la lista`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    for (const v of ['varias', 'ninguna']) {
+      await page.goto('about:blank');
+      await abrir(page, ruta('promedio', v));
+      const sitios = () =>
+        region(page, 'Diagrama').evaluate((d) =>
+          [...d.querySelectorAll('.ambito.fuera, .objetos, .ambito.dentro, [aria-label="Salida"]')].map((e) => {
+            const r = e.getBoundingClientRect();
+            const base = d.getBoundingClientRect();
+            return [e.className || 'salida', Math.round(r.left - base.left), Math.round(r.top - base.top), Math.round(r.width), Math.round(r.height)].join(' ').replace(/ (ausente|cambio)/, '');
+          }),
+        );
+      await flechas(page, 1);
+      const patron = await sitios();
+      for (let p = 2; p <= 7; p += 1) {
+        await flechas(page, 1);
+        expect.soft(await sitios(), `${v}, paso ${p}`).toEqual(patron);
+      }
+    }
+  });
+}
+
+test.describe('DSP-2 con movimiento reducido', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  for (const nombre of FORMAS) {
+    test(`sin animaciones y con el estado final en cada paso: ${nombre}`, async ({ page }) => {
+      const c = caso(nombre);
+      await abrir(page, ruta(c.capitulo, c.variante));
+      for (let p = 1; p <= c.pasos; p += 1) {
+        await page.keyboard.press('ArrowRight');
+        await expect(paso(page)).toHaveValue(String(p));
+        expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), `paso ${p}`).toBe(0);
+      }
+      if (c.salida.length) await expect(region(page, 'Salida').locator('pre')).toHaveText(c.salida.join('\n'));
+    });
+  }
+});
+
+test.describe('DSP-2 solo con toque', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  for (const nombre of FORMAS) {
+    test(`predicción, explicación y final a toques: ${nombre}`, async ({ page }) => {
+      test.slow();
+      const c = caso(nombre);
+      await abrir(page, ruta(c.capitulo, c.variante, 'exploracion'));
+      // Una persona lee entre toques: a menos de 500 ms y en el mismo punto sería un doble (E1).
+      const tocar = async (l: Locator) => {
+        await page.waitForTimeout(550);
+        await l.tap();
+      };
+      for (let p = 1; p <= c.pausa; p += 1) await tocar(principal(page));
+      await expect(paso(page)).toHaveValue(String(c.pausa));
+      await tocar(opciones(page).locator('label').first());
+      await expect(opciones(page).getByRole('radio').first()).toBeChecked();
+      await tocar(principal(page));
+      for (let p = c.pausa + 1; p <= c.pasos; p += 1) {
+        await tocar(principal(page));
+        await expect(paso(page)).toHaveValue(String(p));
+      }
+      await expect(region(page, 'Explicación')).toContainText(c.excepcion ? 'El programa se detuvo' : 'Programa terminado');
+      const grupo = page.getByRole('group', { name: 'Partes de la línea' });
+      if (varianteDe(c.capitulo, c.variante).expresion) {
+        await tocar(grupo.getByRole('button').nth(1));
+        await expect(grupo.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+      } else await expect(grupo).toHaveCount(0);
+    });
+  }
 });

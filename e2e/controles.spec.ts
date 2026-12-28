@@ -3,9 +3,9 @@ import { capitulos } from '../src/content';
 import { abrir as abrirCaso, abrirDetalles, boton, cerrar, combo, copiarEnlace, cursor, ejecutar, expect, lineaActiva, modo, panel, paso, ponerModo, region, ruta, sinPausa, test, velocidad } from './apoyo';
 
 /** Adelanta el reloj en tramos hasta el siguiente paso; los tiempos exactos se comprueban en movimiento.spec.ts. */
-async function siguiente(page: Page) {
+async function siguiente(page: Page, tramo = 100) {
   const antes = await cursor(page);
-  for (let t = 0; t < 200 && (await cursor(page)) === antes; t += 1) await page.clock.runFor(100);
+  for (let t = 0; t < 200 && (await cursor(page)) === antes; t += 1) await page.clock.runFor(tramo);
   await expect(paso(page)).toHaveValue(String(antes + 1));
 }
 
@@ -45,7 +45,9 @@ for (const valor of ['0.5', '2'] as const) {
     await sinPausa(page);
     await velocidad(page, valor);
     await boton(page, 'Reproducir').click();
-    for (let p = 1; p <= 4; p += 1) await siguiente(page);
+    // A 0,5× cada paso dura varios segundos: con tramos de 100 ms las órdenes agotaban el plazo. El tramo sigue
+    // siendo menor que un paso, y `siguiente` falla si se salta alguno.
+    for (let p = 1; p <= 4; p += 1) await siguiente(page, valor === '0.5' ? 500 : 100);
     await expect(region(page, 'Salida').locator('pre')).toHaveText('Duitama');
   });
 }

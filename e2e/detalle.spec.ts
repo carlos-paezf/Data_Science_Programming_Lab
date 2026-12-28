@@ -1,5 +1,5 @@
 // El dibujo de cada transformación contra valores escritos aquí, no tomados del motor.
-import { casos, expect, paso, ruta, test, abrir, region, sinPausa } from './apoyo';
+import { casos1, expect, paso, ruta, test, abrir, region, sinPausa } from './apoyo';
 
 test('repetición: tres bloques y el resultado', async ({ page }) => {
   await abrir(page, ruta('tipos', 'texto'));
@@ -53,7 +53,7 @@ const asigna = (nombre: string) => [`${nombre}:nuevo`];
 const paradas = asigna('paradas');
 const cupos = asigna('cupos');
 const lecturaIndice = ['paradas:lee', 'i:lee'];
-const alias = ['cupos:lee', 'prueba:nuevo', 'A:mismo objeto'];
+const alias = ['cupos:lee', 'prueba:nuevo', 'A:misma lista'];
 const copia = ['cupos:lee', 'prueba:nuevo', 'B:copia de A'];
 const escribe = ['prueba:lee'];
 const ROTULOS: Record<string, string[][]> = {
@@ -74,8 +74,9 @@ const LECTURAS: Record<string, RegExp> = {
   'indices/primero': /índice 0 señala la posición 0/,
 };
 
-for (const caso of casos) {
-  test(`rótulos «lee», «nuevo», «mismo objeto» y «copia de A»: ${caso.nombre}`, async ({ page }) => {
+// Tabla escrita para DSP-1. Las señales de las formas nuevas (entrada, posición, vuelta, ámbito) las vigila dsp2.spec.ts.
+for (const caso of casos1) {
+  test(`rótulos «lee», «nuevo», «misma lista» y «copia de A»: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante));
     // En la pausa (fase de pregunta) no se rotula la relación: C1 se comprueba en fugas.spec.ts.
     await sinPausa(page);

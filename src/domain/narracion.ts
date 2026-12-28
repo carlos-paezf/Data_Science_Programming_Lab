@@ -1,22 +1,34 @@
 import { codigo, literal } from '../content/codigo';
-import { formatear } from './formato';
+import { formatear, formatearDiccionario, valorDeNombre } from './formato';
 import type { Detalle, Estado, Instruccion, ListaId, Narracion } from './tipos';
 
 type Actual = Omit<Narracion, 'siguiente' | 'frase'>;
 
 const nombresDe = (e: Estado, lista: ListaId): string[] =>
-  e.nombres.filter((v) => v.valor.tipo === 'ref' && v.valor.lista === lista).map((v) => v.nombre);
+  [...e.nombres, ...(e.marco?.nombres ?? [])]
+    .filter((v) => v.valor.tipo === 'ref' && v.valor.lista === lista)
+    .map((v) => v.nombre);
 
 const contenido = (e: Estado, lista: ListaId): string => formatear(e.listas.find((l) => l.id === lista)!, 'repr');
 
-const valorDe = (e: Estado, nombre: string): string => formatear(e.nombres.find((v) => v.nombre === nombre)!.valor, 'repr');
+const valorDe = (e: Estado, nombre: string): string => formatear(valorDeNombre(e, nombre)!, 'repr');
 
-/** `simbolo` es la variable del programa que guarda el índice; sin ella se dice «índice». */
-function rango(n: number, simbolo?: string): string {
-  return n === 0
-    ? 'La lista está vacía: ningún índice es válido.'
-    : `La longitud es ${n}. ${simbolo ? 'Se exige' : 'El índice debe cumplir'} -${n} <= ${simbolo ?? 'índice'} < ${n}. ` +
-        `El último índice es ${n - 1}, no ${n}.`;
+const texto = (valor: string): string => formatear({ tipo: 'str', valor }, 'repr');
+
+const enTupla = (e: Estado, id: string): string => formatear(e.tuplas.find((t) => t.id === id)!, 'repr');
+
+const enumerar = (partes: readonly string[]): string =>
+  partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+
+const linea = (i: Instruccion): string => i.id.slice(1);
+
+type De<Op extends Instruccion['op']> = Extract<Instruccion, { op: Op }>;
+
+/** Con números y palabras: «<» y «<=» no tienen término en estos casos. La página de notas dice lo mismo. */
+const validos = (n: number) => `Los índices válidos van de -${n} a ${n - 1}.`;
+
+function rango(n: number): string {
+  return n === 0 ? 'La lista está vacía: ningún índice es válido.' : `La longitud es ${n}. ${validos(n)} El último índice es ${n - 1}, no ${n}.`;
 }
 
 function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Actual {
@@ -29,7 +41,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
         porque:
           d.valor.tipo === 'str'
             ? 'Las comillas indican texto, aunque contenga dígitos.'
-            : `${d.valor.valor} está escrito solo con ${d.valor.valor < 0 ? 'signo y ' : ''}dígitos: es un entero (int).`,
+            : `${d.valor.valor} está escrito solo con ${String(d.valor.valor).startsWith('-') ? 'signo y ' : ''}dígitos: es un entero (int).`,
         cambio: `Existe ${d.nombre}, de tipo ${d.valor.tipo}.`,
       };
     case 'crear-lista':
@@ -40,7 +52,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       };
     case 'repetir-texto':
       return {
-        ocurrio: `El texto ${formatear({ tipo: 'str', valor: d.texto }, 'repr')} se repitió ${d.veces} veces.`,
+        ocurrio: `El texto ${formatear({ tipo: 'str', valor: d.texto }, 'repr')} se repitió ${d.veces} ${d.veces === 1 ? 'vez' : 'veces'}.`,
         porque: 'Texto por entero repite el texto. Una cadena de dígitos no se convierte sola.',
         cambio: `Existe ${(i as { destino: string }).destino} con ${formatear({ tipo: 'str', valor: d.resultado }, 'repr')}, de tipo str.`,
       };
@@ -63,13 +75,13 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       if (d.posicion === null)
         return {
           ocurrio: `${fallo!.clase} en la línea ${i.id.slice(1)}: no existe el índice ${d.indice}.`,
-          porque: rango(d.longitud, lectura.indice),
+          porque: rango(d.longitud),
           cambio: `${sinCambio} No se creó ${lectura.destino}.`,
         };
       return {
         ocurrio: `Se leyó la posición ${d.posicion} de la lista ${d.lista} con el índice ${d.indice}.`,
         porque:
-          `Aquí los corchetes consultan una posición: no crean una lista. ${rango(d.longitud, lectura.indice)}` +
+          `Aquí los corchetes consultan una posición: no crean una lista. ${rango(d.longitud)}` +
           (d.indice < 0 ? ` Al ser negativo: ${d.longitud} + (${d.indice}) = ${d.posicion}.` : ''),
         cambio: `${lectura.destino} recibe ${valorDe(despues, lectura.destino)}.`,
       };
@@ -109,22 +121,135 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       };
     }
     case 'imprimir': {
-      const tipo = despues.nombres.find((v) => v.nombre === d.nombre)!.valor.tipo;
+      const tipo = valorDeNombre(despues, d.nombre)!.tipo;
       return {
         ocurrio: `print() mostró el valor de ${d.nombre}.`,
         porque: {
           str: 'print() muestra un texto sin las comillas que lo delimitan.',
           int: 'print() muestra un entero con sus dígitos.',
           ref: 'print() muestra una lista tal como se escribe: entre corchetes y con comas.',
+          float: 'print() muestra un float con su punto decimal.',
+          NoneType: 'print() muestra None tal como se escribe.',
+          tuple: 'print() muestra una tupla entre paréntesis.',
+          dict: 'print() muestra un diccionario entre llaves.',
+          function: '', // no se imprimen funciones
         }[tipo],
         cambio: `La salida recibe ${d.texto}.`,
+      };
+    }
+    case 'crear-diccionario': {
+      const dic = despues.diccionarios.find((x) => x.id === d.diccionario)!;
+      return {
+        ocurrio: `Se creó un diccionario con las claves ${enumerar(dic.entradas.map((x) => texto(x.clave)))} y se nombró ${d.nombre}.`,
+        porque: 'Las llaves crean un diccionario: cada clave lleva a un valor.',
+        cambio: `${d.nombre} guarda ${formatearDiccionario(despues, dic)}.`,
+      };
+    }
+    case 'leer-clave': {
+      const { destino, diccionario } = i as De<'leer-clave'>;
+      if (d.tupla === null)
+        return {
+          ocurrio: `${fallo!.clase} en la línea ${linea(i)}: ${diccionario} no tiene la clave ${texto(d.clave)}.`,
+          porque: `Las claves de ${diccionario} son ${enumerar(d.claves.map(texto))}. Python no busca una parecida.`,
+          cambio: `${sinCambio} No se creó ${destino}.`,
+        };
+      return {
+        ocurrio: `Con la clave ${texto(d.clave)} se llegó a la tupla ${enTupla(despues, d.tupla)}.`,
+        porque: 'Entre los corchetes de un diccionario va una clave, no una posición.',
+        cambio: `${destino} apunta a la misma tupla que guarda ${diccionario}.`,
+      };
+    }
+    case 'leer-posicion': {
+      const { destino, tupla } = i as De<'leer-posicion'>;
+      const posiciones = `La longitud es ${d.longitud}. ${validos(d.longitud)}`;
+      if (d.posicion === null)
+        return {
+          ocurrio: `${fallo!.clase} en la línea ${linea(i)}: ${tupla} no tiene el índice ${d.indice}.`,
+          porque: posiciones,
+          cambio: `${sinCambio} No se creó ${destino}.`,
+        };
+      return {
+        ocurrio: `Se leyó la posición ${d.posicion} de ${tupla} con el índice ${d.indice}.`,
+        porque: posiciones,
+        cambio: `${destino} recibe ${valorDe(despues, destino)}.`,
+      };
+    }
+    case 'tomar': {
+      const { lista } = i as De<'para'>;
+      return {
+        ocurrio: `En la vuelta ${d.vuelta}, for tomó ${formatear(d.valor, 'repr')} de ${lista}.`,
+        porque: 'for toma los elementos en orden, uno en cada vuelta.',
+        cambio: `${d.nombre} recibe ${formatear(d.valor, 'repr')}.`,
+      };
+    }
+    case 'agotar': {
+      const { lista } = i as De<'para'>;
+      return {
+        ocurrio: d.vueltas
+          ? `No quedan elementos en ${lista}: el ciclo terminó tras ${d.vueltas} ${d.vueltas === 1 ? 'vuelta' : 'vueltas'}.`
+          : `${lista} no tiene elementos: for no dio ninguna vuelta.`,
+        porque: 'for termina cuando no queda ningún elemento por tomar.',
+        cambio: 'No cambió ningún dato.',
+      };
+    }
+    case 'comparar':
+      return {
+        ocurrio: `${formatear(d.valor, 'repr')} ${d.operador} ${d.umbral} es ${d.resultado ? 'verdadero' : 'falso'}.`,
+        porque:
+          d.operador === '>'
+            ? '> significa «mayor que»: un valor igual no la cumple.'
+            : '>= significa «mayor o igual que»: un valor igual la cumple.',
+        cambio: 'No cambió ningún dato.',
+      };
+    case 'comprobar-vacia':
+      return {
+        ocurrio: `not ${d.nombre} es ${d.resultado ? 'verdadero' : 'falso'}.`,
+        porque: d.resultado
+          ? 'Una lista sin elementos cuenta como falsa, y not la invierte.'
+          : 'Una lista con elementos cuenta como verdadera, y not la invierte.',
+        cambio: 'No cambió ningún dato.',
+      };
+    case 'agregar':
+      return {
+        ocurrio: `append() agregó ${formatear(d.valor, 'repr')} al final de ${d.nombre}.`,
+        porque: 'append() cambia la misma lista: no crea otra ni reemplaza elementos.',
+        cambio: `Lista ${d.lista}: ${contenido(antes, d.lista)} → ${contenido(despues, d.lista)}.`,
+      };
+    case 'definir': {
+      const { parametro } = i as De<'definir'>;
+      return {
+        ocurrio: `Se definió la función ${d.funcion}.`,
+        porque: 'def guarda las líneas con sangría y todavía no las ejecuta.',
+        cambio: `Existe ${d.funcion}, una función que recibe ${parametro}.`,
+      };
+    }
+    case 'llamar':
+      return {
+        ocurrio: `La línea ${linea(i)} llamó a ${d.funcion}() y espera su resultado.`,
+        porque: `${d.parametro} recibe la misma lista que ${d.argumento}: al llamar no se copia.`,
+        cambio: `Dentro de ${d.funcion}(), ${d.parametro} apunta a la lista ${d.lista}.`,
+      };
+    case 'devolver':
+      return {
+        ocurrio: `return entregó ${formatear(d.valor, 'repr')} y ${d.funcion}() terminó.`,
+        porque: d.media
+          ? `La suma es ${d.media.suma} y la cantidad es ${d.media.cantidad}. El signo / da un número de tipo float.`
+          : 'return sale de la función: las líneas que quedan dentro no se ejecutan.',
+        cambio: `Devuelto: ${formatear(d.valor, 'repr')}.`,
+      };
+    case 'recibir': {
+      const locales = antes.marco!.nombres.map((v) => v.nombre);
+      return {
+        ocurrio: `La línea ${linea(i)} recibió ${formatear(d.valor, 'repr')} y lo nombró ${d.nombre}.`,
+        porque: `Al volver de ${d.funcion}(), sus nombres locales dejan de existir.`,
+        cambio: `${d.nombre} guarda ${formatear(d.valor, 'repr')}. ${enumerar(locales)} ya no existe.`,
       };
     }
   }
 }
 
 /** Una sola oración: la causa y el efecto de la línea ejecutada, con los valores del estado. */
-function frase(i: Instruccion, d: Detalle, despues: Estado): string {
+function frase(i: Instruccion, d: Detalle, despues: Estado, vuelta: number | null): string {
   switch (d.clase) {
     case 'asignar-escalar':
       return d.valor.tipo === 'str'
@@ -152,7 +277,7 @@ function frase(i: Instruccion, d: Detalle, despues: Estado): string {
       if (d.posicion === null)
         return d.longitud === 0
           ? `La lista está vacía: el índice ${d.indice} no existe y no se crea ${destino}.`
-          : `Una lista de ${d.longitud} elementos no tiene índice ${d.indice}, así que no se crea ${destino}.`;
+          : `Una lista de ${d.longitud} ${d.longitud === 1 ? 'elemento' : 'elementos'} no tiene índice ${d.indice}, así que no se crea ${destino}.`;
       const efecto = `${destino} recibe ${valorDe(despues, destino)}`;
       return d.indice < 0
         ? `El índice ${d.indice} cuenta desde el final: ${efecto}, de la posición ${d.posicion}.`
@@ -173,26 +298,76 @@ function frase(i: Instruccion, d: Detalle, despues: Estado): string {
       return `Solo ${nombres[0]} apunta a la lista ${d.lista}: allí la posición ${d.posicion} ${cambio}${otras.join('')}.`;
     }
     case 'imprimir': {
-      const v = despues.nombres.find((n) => n.nombre === d.nombre)!.valor;
+      const v = valorDeNombre(despues, d.nombre)!;
       const lee = v.tipo === 'ref' ? `lee la lista ${v.lista}` : `lee ${d.nombre}`;
       return `print(${d.nombre}) ${lee}, así que la salida muestra ${d.texto}.`;
     }
+    case 'crear-diccionario':
+      return `Las llaves crean un diccionario y ${d.nombre} permite consultar cada entrada por su clave.`;
+    case 'leer-clave': {
+      const { destino, diccionario } = i as De<'leer-clave'>;
+      return d.tupla === null
+        ? `${diccionario} no tiene la clave ${texto(d.clave)}, así que la línea ${linea(i)} se detiene y no se crea ${destino}.`
+        : `La clave ${texto(d.clave)} selecciona ${enTupla(despues, d.tupla)} y ${destino} apunta a esa misma tupla.`;
+    }
+    case 'leer-posicion': {
+      const { destino, tupla } = i as De<'leer-posicion'>;
+      return d.posicion === null
+        ? `${tupla} tiene ${d.longitud} posiciones y no el índice ${d.indice}, así que no se crea ${destino}.`
+        : `El índice ${d.indice} señala la posición ${d.posicion} de ${tupla}, así que ${destino} recibe ${valorDe(despues, destino)}.`;
+    }
+    case 'tomar':
+      return `En la vuelta ${d.vuelta}, ${d.nombre} recibe ${formatear(d.valor, 'repr')}, de la posición ${d.posicion}.`;
+    case 'agotar':
+      return d.vueltas
+        ? `No quedan elementos por tomar, así que el ciclo termina.`
+        : `No hay elementos que tomar, así que el ciclo termina sin dar ninguna vuelta.`;
+    case 'comparar': {
+      const efecto = d.resultado ? 'se ejecuta' : 'no se ejecuta';
+      const cuando = vuelta === null ? '' : ' en esta vuelta';
+      return `${formatear(d.valor, 'repr')} ${d.operador} ${d.umbral} es ${d.resultado ? 'verdadero' : 'falso'}, así que el bloque del if ${efecto}${cuando}.`;
+    }
+    case 'comprobar-vacia':
+      return d.resultado
+        ? `${d.nombre} no tiene elementos, así que not ${d.nombre} es verdadero y se ejecuta el bloque del if.`
+        : `${d.nombre} tiene elementos, así que not ${d.nombre} es falso y el bloque del if se salta.`;
+    case 'agregar':
+      return `append() agrega ${formatear(d.valor, 'repr')} al final de la lista ${d.lista}, la de ${d.nombre}.`;
+    case 'definir':
+      return `def guarda la función ${d.funcion} sin ejecutar todavía sus líneas.`;
+    case 'llamar':
+      return `La línea ${linea(i)} llama a ${d.funcion}() y ${d.parametro} apunta a la misma lista que ${d.argumento}.`;
+    case 'devolver':
+      return d.media
+        ? `return calcula ${d.media.suma} / ${d.media.cantidad}, así que ${d.funcion}() devuelve ${formatear(d.valor, 'repr')}.`
+        : `return None sale de la función y entrega None sin calcular nada más.`;
+    case 'recibir':
+      return `La línea ${linea(i)} recibe ${formatear(d.valor, 'repr')} y lo nombra ${d.nombre}.`;
   }
 }
 
 /** Anuncia la próxima sentencia sin decir su resultado. */
-function proxima(s: Instruccion, i: Instruccion, estado: Estado): string {
+function proxima({ instruccion: s, didactico }: Siguiente, i: Instruccion, estado: Estado): string {
+  if (didactico) return `Ahora la línea ${linea(s)} recibirá lo que devolvió la función.`;
   switch (s.op) {
     case 'asignar-literal':
       return `Ahora se asignará ${literal(s.valor)} a ${s.nombre}.`;
     case 'imprimir': {
-      const v = estado.nombres.find((n) => n.nombre === s.nombre)?.valor;
+      const v = valorDeNombre(estado, s.nombre);
       if (i.op === 'escribir-indice' && v?.tipo === 'ref' && v.lista === 'A' && estado.listas.length > 1) return 'Ahora se imprimirá la lista original.';
       return `Ahora se imprimirá ${s.nombre}.`;
     }
-    default:
-      return `Ahora se ejecutará ${s.id}: ${codigo(s)}.`;
+    default: {
+      const fuente = codigo(s);
+      return `Ahora se ejecutará ${s.id}: ${fuente}${fuente.endsWith(':') ? '' : '.'}`;
+    }
   }
+}
+
+/** La visita que viene después en la traza: nunca se deduce del número de línea. */
+export interface Siguiente {
+  readonly instruccion: Instruccion;
+  readonly didactico: boolean;
 }
 
 export function narrar(
@@ -200,14 +375,15 @@ export function narrar(
   d: Detalle,
   antes: Estado,
   despues: Estado,
-  siguiente: Instruccion | undefined,
+  vuelta: number | null,
+  siguiente: Siguiente | undefined,
 ): Narracion {
   const fin = despues.excepcion
     ? `El programa se detuvo en la línea ${i.id.slice(1)}. No se ejecutan más líneas.`
     : 'El programa terminó.';
   return {
     ...actual(i, d, antes, despues),
-    frase: frase(i, d, despues),
+    frase: frase(i, d, despues, vuelta),
     siguiente: despues.excepcion || !siguiente ? fin : proxima(siguiente, i, despues),
   };
 }

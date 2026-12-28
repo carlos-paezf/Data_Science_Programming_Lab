@@ -10,7 +10,7 @@ const salida = process.argv[2] ? resolve(process.argv[2]) : null;
 
 const carpetasExcluidas = new Set([
   'node_modules', 'dist', '.claude', '.git', '__pycache__',
-  'coverage', 'reports', 'reportes', 'playwright-report', 'test-results', 'blob-report',
+  'coverage', 'reports', 'reportes', 'playwright-report', 'test-results', 'blob-report', '.vitest',
 ]);
 const archivosExcluidos = new Set([
   'Prompt_DSP_Claude_Code.md', 'INICIO_DSP.md', '.DS_Store', 'Thumbs.db',

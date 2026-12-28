@@ -1,7 +1,7 @@
 // Proyección, tamaños de texto, contraste, solapes, recortes, movimiento reducido y capturas.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { abrir, boton, casos, expect, paso, ruta, test, vigilarContexto, tamano, ejecutar, PANELES, panel, revelar, reposar } from './apoyo';
+import { abrir, boton, expect, paso, ruta, test, vigilarContexto, tamano, ejecutar, PANELES, panel, revelar, reposar, todos } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
 const RESOLUCIONES = [
@@ -14,7 +14,7 @@ const CAPTURAS = process.env.DSP_EVIDENCIA === '1' ? 'docs/evidencia' : 'test-re
 const sinDesplazamiento = (page: Page) =>
   page.evaluate(() => ({ alto: document.documentElement.scrollHeight - window.innerHeight, ancho: document.documentElement.scrollWidth - window.innerWidth }));
 
-for (const caso of casos) {
+for (const caso of todos) {
   test(`Presentación 1280×720 sin desplazamiento y legible: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante));
     for (let p = 0; p <= caso.pasos; p += 1) {

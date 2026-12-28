@@ -1,5 +1,7 @@
 import { buscar, buscarCapitulo } from '../content/buscar';
-import { generarTraza, puntoPrediccion } from './traza';
+import { definicionDeComparacion } from './alineacion';
+import { aplanar } from './programa';
+import { cotaEstructural, generarTraza, pasoDe, puntoPrediccion } from './traza';
 import type { ModoId } from './tipos';
 
 /** `vista`: se abrió la explicación sin responder, o ya se vio el resultado. */
@@ -47,17 +49,31 @@ const prediccionDe = (s: Sesion) => buscar(s.capituloId, s.varianteId).variante.
 const hayCompuerta = (s: Sesion): boolean => s.modo !== 'presentacion';
 const porResolver = (s: Sesion): boolean => hayCompuerta(s) && s.resolucion === 'pendiente';
 
-/** Líneas del programa (no pasos de la traza: tras una excepción hay menos pasos que líneas). */
+/** Líneas del programa (no pasos de la traza: con ciclos hay más, tras una excepción menos). */
 export function lineasDe(s: Sesion): number {
-  return buscar(s.capituloId, s.varianteId).variante.instrucciones.length;
+  return aplanar(buscar(s.capituloId, s.varianteId).variante.instrucciones).length;
+}
+
+/** El resultado de la predicción ya se ha visto o se ha respondido. */
+export function resuelta(s: Sesion): boolean {
+  return s.modo === 'presentacion' ? s.cursor > prediccionEn(s) : s.resolucion !== 'pendiente';
+}
+
+/** Máximo del deslizador. Antes de resolver, y si el programa falla, no distingue variantes. */
+export function recorridoVisible(s: Sesion): number {
+  const traza = generarTraza(s.capituloId, s.varianteId);
+  if (resuelta(s) && !traza.pasos.at(-1)?.estado.excepcion) return traza.pasos.length;
+  const { variantes } = buscarCapitulo(s.capituloId);
+  return Math.max(...variantes.map((v) => cotaEstructural(v.instrucciones, generarTraza(s.capituloId, v.id))));
 }
 
 export function comparacionDisponible(s: Sesion): boolean {
+  const definicion = definicionDeComparacion(s.capituloId, s.varianteId);
   return (
-    buscar(s.capituloId, s.varianteId).variante.comparacion !== undefined &&
+    definicion !== null &&
     s.modo !== 'evaluacion' &&
-    s.cursor >= 3 &&
-    !s.reproduciendo
+    !s.reproduciendo &&
+    s.cursor >= pasoDe(generarTraza(s.capituloId, s.varianteId), definicion.desde)
   );
 }
 

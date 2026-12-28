@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de docs/hallazgos.md, «DSP-1.1 · Ronda 1» (diseño §8). R1-02, R1-03, R1-04 y R2-3
 // son de texto y los cubren las pruebas unitarias.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, copiarEnlace, cursor, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, tamano, test } from './apoyo';
+import { abrir, boton, copiarEnlace, cursor, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, tamano, test, esperarCodigo } from './apoyo';
 import { evaluacion, VARIANTES } from './contrato';
 
 const ANCHA = 'body, body button, body select, body input { font-family: Verdana, "DejaVu Sans", sans-serif !important }';
@@ -37,7 +37,7 @@ for (const modoCaso of ['presentacion', 'exploracion']) {
       await copiarEnlace(page);
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(esperado);
       await page.reload();
-      await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
+      await esperarCodigo(page, v.codigo);
       await expect(page).toHaveURL(esperado);
     });
   }

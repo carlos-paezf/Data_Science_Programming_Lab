@@ -1,8 +1,9 @@
 // Regresiones de docs/hallazgos.md, «DSP-1.1 · Ronda 3»: R3-11, R3-12 y R1-09.
 // L-1 y L-2 (Linux con DejaVu) ya los cubren comparacion.spec.ts y revision11b.spec.ts.
 import type { Page } from '@playwright/test';
-import { abrir, abrirDetalles, BASES, boton, casos, ejecutar, expect, paso, pasosReferencia, region, revelar, ruta, tamano, test, velocidad } from './apoyo';
-import { evaluacion, VARIANTES } from './contrato';
+import { abrir, abrirDetalles, BASES, boton, ejecutar, esDelBanco, expect, paso, pasosReferencia, region, revelar, ruta, tamano, test, todos, velocidad, avanzar } from './apoyo';
+import { evaluacion, VARIANTES, VARIANTES_BANCO } from './contrato';
+import { formaDe } from './contenido';
 
 const ANCHA = 'body, body button, body select, body input { font-family: Verdana, "DejaVu Sans", sans-serif !important }';
 const reposar = (page: Page) =>
@@ -69,7 +70,9 @@ for (const fuente of ['normal', 'ancha'] as const) {
           // Las 11 variantes en la combinación base (100 %, fuente normal, proyección y móvil). Las medidas reservadas
           // salen del capítulo, así que el resto de combinaciones usa una variante por capítulo.
           const base = fuente === 'normal' && t === '100' && ancho !== 1363;
-          for (const v of base ? VARIANTES : VARIANTES.filter((x) => ['tipos/invalido', 'indices/vacia', 'referencias/copia'].includes(x.nombre))) {
+          const publicadas = base ? VARIANTES : VARIANTES.filter((x) => ['tipos/invalido', 'indices/vacia', 'referencias/copia'].includes(x.nombre));
+          // El banco (R16.6): en sus ventanas, con la fuente del sistema.
+          for (const v of [...publicadas, ...(fuente === 'normal' && ancho !== 1363 ? VARIANTES_BANCO : [])]) {
             test(`R3-11/12 salida y diagrama quietos: ${v.nombre}, ${modo}, ${ancho}×${alto}, ${t} %, ${fuente}`, async ({ page }) => {
               await page.setViewportSize({ width: ancho, height: alto });
               await abrir(page, modo === 'evaluacion' ? evaluacion(v.capitulo, v.version) : ruta(v.capitulo, v.variante, modo));
@@ -151,12 +154,26 @@ for (const variante of ['alias', 'copia', 'alias-fuera', 'copia-fuera']) {
 
 // ---- R1-10 (ronda 4): ningún contador visible enseña un valor que no sea el anterior o el actual ----
 // Se mira por píxeles: cada fotograma ha de ser idéntico al reposo anterior o al reposo siguiente, en ese orden.
-const METRICAS = ['nombres', 'listas', 'impresiones'] as const;
-const SINGULARES = { nombres: 'nombre', listas: 'lista', impresiones: 'impresión' };
-/** Valores reales tras `p` líneas, de la referencia CPython. */
-const cuentas = (capitulo: string, variante: string, p: number) => {
+const SINGULARES = { nombres: 'nombre', listas: 'lista', tuplas: 'tupla', diccionarios: 'diccionario', impresiones: 'impresión' } as const;
+type Metrica = keyof typeof SINGULARES;
+/** Los programas con diccionario cuentan diccionarios y tuplas en lugar de listas; los de escalares no cuentan listas. */
+const metricasDe = (capitulo: string): readonly Metrica[] =>
+  todos.some((c) => c.capitulo === capitulo && c.visitas.some((_, i) => Object.keys(pasosReferencia(capitulo, c.variante)[i]?.diccionarios ?? {}).length))
+    ? ['nombres', 'diccionarios', 'tuplas', 'impresiones']
+    : todos.some((c) => c.capitulo === capitulo && formaDe(c.capitulo, c.variante) !== 'escalares')
+      ? ['nombres', 'listas', 'impresiones']
+      : ['nombres', 'impresiones'];
+/** Valores reales tras `p` pasos, de la referencia CPython. Los nombres locales también se cuentan. */
+const cuentas = (capitulo: string, variante: string, p: number): Record<Metrica, number> => {
   const e = p === 0 ? null : pasosReferencia(capitulo, variante)[p - 1]!;
-  return { nombres: e ? e.nombres.length : 0, listas: e ? Object.keys(e.listas).length : 0, impresiones: e ? e.salida.length : 0 };
+  const cuantos = (o: object | undefined) => Object.keys(o ?? {}).length;
+  return {
+    nombres: e ? e.nombres.length + (e.local?.nombres.length ?? 0) : 0,
+    listas: cuantos(e?.listas),
+    tuplas: cuantos(e?.tuplas),
+    diccionarios: cuantos(e?.diccionarios),
+    impresiones: e ? e.salida.length : 0,
+  };
 };
 type Caja = { x: number; y: number; width: number; height: number };
 const tintas = async (page: Page, clip: Caja, cajas: Caja[]) =>
@@ -177,17 +194,17 @@ const tintas = async (page: Page, clip: Caja, cajas: Caja[]) =>
     [(await page.screenshot({ clip })).toString('base64'), clip, cajas] as const,
   );
 
-async function marco(page: Page) {
+async function marco(page: Page, capitulo: string) {
   const lista = page.locator('.metricas');
   // Al centro: «si hace falta» puede dejarlos bajo la barra fija, que entonces sale en la foto.
   await lista.evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const clip = (await lista.boundingBox())!;
-  const cajas = await Promise.all(METRICAS.map(async (m) => (await page.locator(`[data-metrica="${m}"]`).boundingBox())!));
+  const cajas = await Promise.all(metricasDe(capitulo).map(async (m) => (await page.locator(`[data-metrica="${m}"]`).boundingBox())!));
   return { clip, cajas };
 }
 /** El texto en reposo (que también es el accesible) coincide con la referencia. */
-async function textoReal(page: Page, esperado: ReturnType<typeof cuentas>) {
-  for (const m of METRICAS) {
+async function textoReal(page: Page, capitulo: string, esperado: ReturnType<typeof cuentas>) {
+  for (const m of metricasDe(capitulo)) {
     await expect.soft(page.locator(`[data-metrica="${m}"] dd`)).toHaveText(String(esperado[m]));
     await expect.soft(page.locator(`[data-metrica="${m}"] dt`)).toHaveText(esperado[m] === 1 ? SINGULARES[m] : m);
   }
@@ -199,9 +216,9 @@ async function transicion(page: Page, capitulo: string, variante: string, gesto:
   const desde = Number(await paso(page).inputValue());
   const hasta = gesto === 'avanzar' ? desde + 1 : gesto === 'retroceder' ? desde - 1 : gesto;
   const nombreGesto = `${typeof gesto === 'number' ? 'salto' : gesto} ${desde}→${hasta}`;
-  const reposo = await marco(page);
+  const reposo = await marco(page, capitulo);
   const antes = await tintas(page, reposo.clip, reposo.cajas);
-  const control = typeof gesto === 'number' ? paso(page) : gesto === 'avanzar' ? ejecutar(page) : boton(page, 'Retroceder');
+  const control = typeof gesto === 'number' ? paso(page) : gesto === 'avanzar' ? avanzar(page) : boton(page, 'Retroceder');
   await control.evaluate(async (e: HTMLElement, valor) => {
     if (valor === null) e.click();
     else {
@@ -213,7 +230,7 @@ async function transicion(page: Page, capitulo: string, variante: string, gesto:
   }, typeof gesto === 'number' ? gesto : null);
   await expect(paso(page)).toHaveValue(String(hasta));
   // Se vuelve a situar el bloque: el gesto puede haberlo movido.
-  const { clip, cajas } = await marco(page);
+  const { clip, cajas } = await marco(page, capitulo);
   const total = velocidadActual === '1' ? 1200 : 2400;
   const muestras: { t: number; cajas: number[][] }[] = [];
   for (let i = 0; i <= 20; i += 1) {
@@ -222,11 +239,11 @@ async function transicion(page: Page, capitulo: string, variante: string, gesto:
     muestras.push({ t, cajas: await tintas(page, clip, cajas) });
   }
   await reposar(page);
-  await textoReal(page, cuentas(capitulo, variante, hasta));
+  await textoReal(page, capitulo, cuentas(capitulo, variante, hasta));
   const despues = await tintas(page, clip, cajas);
   const previo = cuentas(capitulo, variante, desde);
   const real = cuentas(capitulo, variante, hasta);
-  METRICAS.forEach((m, k) => {
+  metricasDe(capitulo).forEach((m, k) => {
     const igual = (a: number[], b: number[]) => distancia(a, b) <= 3;
     if (previo[m] !== real[m] && igual(antes[k]!, despues[k]!)) fallos.push(`${nombreGesto} ${m}: la medida no distingue ${previo[m]} de ${real[m]}`);
     let llego = false;
@@ -243,7 +260,7 @@ async function transicion(page: Page, capitulo: string, variante: string, gesto:
 /** Los contadores solo existen con la predicción resuelta: se resuelve en Estudiar y se vuelve al paso 0. */
 async function resuelta(page: Page, capitulo: string, variante: string, base = '') {
   await abrir(page, ruta(capitulo, variante, 'exploracion', base));
-  const p = casos.find((c) => c.capitulo === capitulo && c.variante === variante)!.pausa;
+  const p = todos.find((c) => c.capitulo === capitulo && c.variante === variante)!.pausa;
   for (let i = 0; i < p; i += 1) await ejecutar(page).click();
   await revelar(page);
   await paso(page).fill('0');
@@ -254,19 +271,21 @@ async function preparar(page: Page, capitulo: string, variante: string, v: '1' |
   await abrirDetalles(page);
   // Mismo suavizado de texto en reposo y en el relevo: sin esto, el mismo «0» difiere en unos píxeles de borde.
   await page.addStyleTag({ content: '.metricas { transform: translateZ(0); }' });
-  await textoReal(page, cuentas(capitulo, variante, 0));
+  await textoReal(page, capitulo, cuentas(capitulo, variante, 0));
 }
 
 test.describe('R1-10', () => {
   // Solo para la hoja de estilo que iguala el suavizado.
   test.use({ bypassCSP: true });
 
-  for (const c of casos) {
-    for (const v of ['1', '0.5'] as const) {
+  for (const c of todos) {
+    // El banco, solo a 1×: el recorrido animado es lento y la velocidad ya se cubre con los publicados.
+    for (const v of esDelBanco(c.capitulo) ? (['1'] as const) : (['1', '0.5'] as const)) {
       test(`R1-10 contadores siempre reales: ${c.nombre} a ${v}×`, async ({ page }) => {
-        test.slow();
+        // El recorrido fotografía cada transición en los dos sentidos: el plazo crece con los pasos (16 en demoras).
+        test.setTimeout(60_000 + 30_000 * c.pasos);
         await preparar(page, c.capitulo, c.variante, v);
-        const fin = c.excepcion?.linea ?? c.pasos;
+        const fin = c.pasos;
         const fallos: string[] = [];
         const hacer = (g: Gesto) => transicion(page, c.capitulo, c.variante, g, v, fallos);
         for (let p = 0; p < fin; p += 1) await hacer('avanzar');
@@ -291,7 +310,10 @@ test.describe('R1-10', () => {
   const elementos = (page: Page) =>
     region(page, 'Diagrama').evaluate((r) => [
       ...[...r.querySelectorAll('[data-nombre]')].map((e) => `nombres|[data-nombre="${e.getAttribute('data-nombre')}"]`),
-      ...[...r.querySelectorAll('[data-lista]')].map((e) => `listas|[data-lista="${e.getAttribute('data-lista')}"]`),
+      // Lo que aún no existe guarda su sitio sin dibujarse.
+      ...[...r.querySelectorAll('[data-lista]')].filter((e) => !e.closest('.sitio-lista.ausente')).map((e) => `listas|[data-lista="${e.getAttribute('data-lista')}"]`),
+      ...[...r.querySelectorAll('.tupla[data-caja]')].map((e) => `tuplas|.tupla[data-caja="${e.getAttribute('data-caja')}"]`),
+      ...(r.querySelector('.caja-dic:not(.ausente)') ? ['diccionarios|.caja-dic'] : []),
       ...(r.querySelector('[aria-label="Salida"] pre') ? ['impresiones|[aria-label="Salida"] pre'] : []),
     ]);
   const opacidad = (page: Page, selector: string) =>
@@ -304,26 +326,28 @@ test.describe('R1-10', () => {
       return o;
     });
 
-  for (const c of casos) {
-    for (const v of ['1', '0.5'] as const) {
+  for (const c of todos) {
+    for (const v of esDelBanco(c.capitulo) ? (['1'] as const) : (['1', '0.5'] as const)) {
       test(`R1-11 el contador cambia cuando aparece su elemento: ${c.nombre} a ${v}×`, async ({ page }) => {
         test.slow();
         await preparar(page, c.capitulo, c.variante, v);
         const total = v === '1' ? 1200 : 2400;
         const fallos: string[] = [];
         let vistos = 0;
-        for (let p = 1; p <= (c.excepcion?.linea ?? c.pasos); p += 1) {
+        for (let p = 1; p <= c.pasos; p += 1) {
           await reposar(page);
           const habia = await elementos(page);
-          await ejecutar(page).evaluate(async (e: HTMLElement) => {
+          await avanzar(page).evaluate(async (e: HTMLElement) => {
             e.click();
             await Promise.resolve();
             document.getAnimations().forEach((a) => a.pause());
           });
           await expect(paso(page)).toHaveValue(String(p));
-          const nuevos = (await elementos(page)).filter((e) => !habia.includes(e)).map((e) => e.split('|') as [(typeof METRICAS)[number], string]);
+          // Un capítulo solo cuenta sus métricas: el de diccionario no tiene contador de listas.
+          const nuevos = (await elementos(page)).filter((e) => !habia.includes(e)).map((e) => e.split('|') as [Metrica, string])
+            .filter(([m]) => metricasDe(c.capitulo).includes(m));
           if (!nuevos.length) continue;
-          const { clip, cajas } = await marco(page);
+          const { clip, cajas } = await marco(page, c.capitulo);
           const muestras: { t: number; cajas: number[][]; o: number[] }[] = [];
           // Entre fronteras (t = 0,025·k + 0,0125 del total) para no caer en el instante exacto del cambio.
           for (let i = 0; i <= 40; i += 1) {
@@ -336,7 +360,7 @@ test.describe('R1-10', () => {
           await reposar(page);
           const despues = await tintas(page, clip, cajas);
           nuevos.forEach(([metrica, selector], n) => {
-            const k = METRICAS.indexOf(metrica);
+            const k = metricasDe(c.capitulo).indexOf(metrica);
             const aparece = muestras.find((m) => m.o[n]! > 0.01);
             const cambia = muestras.find((m) => distancia(m.cajas[k]!, despues[k]!) <= 3);
             vistos += 1;
@@ -351,7 +375,7 @@ test.describe('R1-10', () => {
 });
 
 // ---- R3-15: con T8 los paneles van plegados; al abrirlos, título y primera fila se pueden ver sobre la barra ----
-for (const c of casos) {
+for (const c of todos) {
   test(`R3-15 los detalles abiertos no quedan bajo la barra: ${c.nombre} a 1280×720`, async ({ page }) => {
     await abrir(page, ruta(c.capitulo, c.variante, 'presentacion'));
     await paso(page).fill(String(c.pasos));

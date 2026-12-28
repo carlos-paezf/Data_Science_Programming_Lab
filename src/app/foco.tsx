@@ -1,5 +1,11 @@
 import { useEffect, type RefObject } from 'react';
 
+/**
+ * La aplicación lo lanza antes de cambiar de vista por la dirección, para que un diálogo abierto se cierre mientras
+ * sigue en el documento. No basta otro oyente de `hashchange`: corre después, y React puede pintar entre los dos.
+ */
+export const ANTES_DE_NAVEGAR = 'dspl:antes-de-navegar';
+
 /** Lleva el foco al título solo si nada lo tiene: un selector usado para navegar lo conserva. */
 export function enfocarTitulo() {
   const activo = document.activeElement;

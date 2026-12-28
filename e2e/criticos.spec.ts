@@ -1,11 +1,11 @@
 // Recorridos críticos en raíz y subruta. Ninguno mide texto ni depende de la fuente del sistema.
-import { abrir, BASES, boton, ejecutar, elegir, expect, iniciar, opciones, paso, principal, region, revelar, ruta, sinPausa, test } from './apoyo';
+import { abrir, BASES, boton, ejecutar, elegir, expect, iniciar, opciones, paso, principal, region, revelar, ruta, sinPausa, test, avanzar, avanzarA, contadorDe, esperarCodigo } from './apoyo';
 import { textoOpcion } from './contenido';
 import { evaluacion, TITULOS, variante } from './contrato';
 
 for (const base of BASES) {
   test.describe(`${base ? 'subruta' : 'raíz'} críticos`, { tag: '@critico' }, () => {
-    test('índice → tres casos → vuelta', async ({ page }) => {
+    test('índice → seis casos → vuelta', async ({ page }) => {
       await page.goto(`./${base}`);
       for (const titulo of Object.values(TITULOS)) {
         await page.getByRole('link', { name: titulo, exact: true }).click();
@@ -16,14 +16,15 @@ for (const base of BASES) {
 
     // Qué celda queda marcada en L3, y de qué lista.
     const MARCAS: Record<string, string> = { 'indices/ultimo': 'A2 lee', 'indices/primero': 'A0 lee', 'referencias/alias': 'A1 cambio', 'referencias/copia': 'B1 cambio' };
-    for (const nombre of ['tipos/texto', 'tipos/invalido', 'indices/ultimo', 'indices/primero', 'indices/vacia', 'referencias/alias', 'referencias/copia', 'referencias/copia-fuera']) {
+    for (const nombre of ['tipos/texto', 'tipos/invalido', 'indices/ultimo', 'indices/primero', 'indices/vacia', 'referencias/alias', 'referencias/copia', 'referencias/copia-fuera',
+      'coordenadas/sur-vertical', 'coordenadas/sede-ausente', 'coordenadas/posicion-ausente', 'demoras/mayor', 'demoras/sin-datos', 'promedio/varias', 'promedio/ninguna']) {
       const v = variante(nombre);
       test(`ejecutar el programa: ${nombre}`, async ({ page }) => {
         await abrir(page, ruta(v.capitulo, v.variante, 'presentacion', base));
         await sinPausa(page);
-        const fin = v.fallo ?? v.lineas;
+        const fin = v.pasos;
         for (let p = 1; p <= fin; p += 1) {
-          await ejecutar(page).click();
+          await avanzarA(page, v, p);
           if (p === 3 && MARCAS[nombre]) {
             const marcadas = () =>
               page.locator('[data-lista] [data-celda]:is(.lee, .cambio)').evaluateAll((celdas) =>
@@ -32,8 +33,8 @@ for (const base of BASES) {
             await expect.poll(marcadas).toEqual([MARCAS[nombre]]);
           }
         }
-        await expect(paso(page)).toHaveAttribute('aria-valuetext', `Línea ${fin} de ${v.lineas}`);
-        await expect(ejecutar(page)).toHaveCount(0);
+        await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(v, fin));
+        await expect(avanzar(page)).toHaveCount(0);
         await expect(principal(page)).toBeEnabled();
         await expect(region(page, 'Salida')).toContainText(v.salida[0] ?? 'Sin salida');
         if (v.excepcion) await expect(page.getByText(v.excepcion.mensaje).first()).toBeVisible();
@@ -42,11 +43,11 @@ for (const base of BASES) {
       });
     }
 
-    for (const nombre of ['tipos/entero', 'indices/fuera', 'referencias/copia']) {
+    for (const nombre of ['tipos/entero', 'indices/fuera', 'referencias/copia', 'coordenadas/sede-ausente', 'demoras/mayor', 'promedio/ninguna']) {
       const v = variante(nombre);
       test(`autoevaluación por enlace: ${nombre}`, async ({ page }) => {
         await abrir(page, evaluacion(v.capitulo, v.version, base));
-        await expect(page.locator('[data-linea] code')).toHaveText(v.codigo);
+        await esperarCodigo(page, v.codigo);
         await elegir(page, textoOpcion(v.capitulo, v.variante));
         await expect(paso(page), 'abre en p*').toHaveValue(String(v.pausa));
         await boton(page, 'Comprobar mi respuesta').click();
