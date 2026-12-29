@@ -23,6 +23,11 @@ DSP-2.1 ([docs/diseno-2.1.md](docs/diseno-2.1.md)):
 - Presentación no guarda ni borra intentos, y ver la demostración nunca cuenta como respuesta.
 - La explicación sale de la traza (`explicacionDe`), no de textos por caso.
 
+DSP-2.2 ([docs/diseno-2.2.md](docs/diseno-2.2.md)):
+
+- Color, letra y radio salen de las variables de `estilos.css`; el índice y el simulador comparten `src/ui/comunes.tsx`.
+- La tarjeta del índice es un solo enlace y la barra nunca tapa contenido ni foco (`e2e/dsp22.spec.ts`).
+
 ## Verificar
 
 ```sh

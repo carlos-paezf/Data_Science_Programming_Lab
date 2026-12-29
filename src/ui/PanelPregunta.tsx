@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { AccionSesion, Sesion } from '../domain';
 import type { Prediccion } from '../content';
+import { Rotulo } from './comunes';
 
 interface Props {
   prediccion: Prediccion;
@@ -22,7 +23,7 @@ export default function PanelPregunta({ prediccion: p, sesion, despachar }: Prop
   return (
     <>
       <div role="radiogroup" aria-labelledby="rotulo-prediccion" className="opciones">
-        <h2 id="rotulo-prediccion">Tu predicción · {p.opciones.length} opciones</h2>
+        <Rotulo id="rotulo-prediccion">Tu predicción · {p.opciones.length} opciones</Rotulo>
         {p.opciones.map((o) => (
           <label key={o.id} className="opcion">
             <input

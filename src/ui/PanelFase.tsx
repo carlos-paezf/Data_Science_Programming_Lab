@@ -1,5 +1,6 @@
 import type { AccionSesion, Estado, Explicacion, Fase, Operacion, Principal, Sesion } from '../domain';
 import type { Capitulo, Variante } from '../content';
+import { Rotulo } from './comunes';
 import TextoExplicacion from './Explicacion';
 import PanelCierre from './PanelCierre';
 import PanelPregunta from './PanelPregunta';
@@ -42,12 +43,12 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
         <>
           {/* En Presentación el objetivo ya está arriba. */}
           {sesion.modo === 'presentacion' ? (
-            <h2>Qué observar</h2>
+            <Rotulo>Qué observar</Rotulo>
           ) : (
             <>
-              <h2>Qué vas a lograr</h2>
+              <Rotulo>Qué vas a lograr</Rotulo>
               <p>{capitulo.objetivo}</p>
-              <h3>Qué observar</h3>
+              <Rotulo nivel={3}>Qué observar</Rotulo>
             </>
           )}
           <p>{primerCambio(variante)}</p>
@@ -55,7 +56,7 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
       )}
       {fase === 'avance' && (
         <>
-          <h2>Qué ocurrió</h2>
+          <Rotulo>Qué ocurrió</Rotulo>
           {explicacion ? <TextoExplicacion explicacion={explicacion} /> : <p className="frase">{frase}</p>}
           {principal.tipo === 'avanzar' && (
             <p className="secundario">

@@ -1,5 +1,6 @@
 import type { Ampliacion, Variante } from '../content';
 import type { Explicacion } from '../domain';
+import { Rotulo } from './comunes';
 import TextoExplicacion, { Reglas } from './Explicacion';
 import Expresion from './Expresion';
 import Reto from './Reto';
@@ -25,16 +26,16 @@ export default function PanelCierre({ variante, ampliacion, frase, explicacion, 
       {/* Proyectado, el estado y la explicación corren seguidos; en el resto, el grupo no cuenta. */}
       <div className="relato">
         <div className="estado-cierre">
-          <h2>{excepcion ? 'El programa se detuvo' : 'Programa terminado'}</h2>
+          <Rotulo>{excepcion ? 'El programa se detuvo' : 'Programa terminado'}</Rotulo>
           {/* Proyectado, el aviso queda para el lector de pantalla: la memoria ya anuncia la excepción. */}
           {excepcion && <p className={proyeccionBaja ? 'sr-only' : 'secundario'}>Es una excepción esperada del ejemplo, no un fallo del sitio.</p>}
         </div>
         {/* Al proyectar, el estado ya encabeza la caja: el rótulo queda solo para el lector de pantalla. */}
-        <h3 className={explicacion ? 'sr-only' : undefined}>Qué ocurrió</h3>
+        <Rotulo nivel={3} soloLector={explicacion !== null}>Qué ocurrió</Rotulo>
         {explicacion ? <TextoExplicacion explicacion={explicacion} /> : <p className="frase">{frase}</p>}
       </div>
       <div className="idea" data-idea tabIndex={-1}>
-        <h3>Idea clave</h3>
+        <Rotulo nivel={3}>Idea clave</Rotulo>
         <p>{variante.cierre.idea}</p>
       </div>
       {!explicacion && variante.expresion && <Expresion expresion={variante.expresion} />}

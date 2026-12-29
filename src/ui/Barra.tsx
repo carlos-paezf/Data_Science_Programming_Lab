@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import Icono from './iconos';
 
 interface Props {
@@ -119,6 +119,7 @@ export default function Barra(p: Props) {
           <Icono nombre="reiniciar" />Reiniciar
         </button>
         {!p.reproductorFijo && reproductor}
+        <span className="separador" aria-hidden="true" />
         <input
           className="paso"
           type="range"
@@ -128,6 +129,8 @@ export default function Barra(p: Props) {
           max={p.maximo}
           step={1}
           value={p.cursor}
+          // La parte recorrida se pinta hasta el botón del deslizador.
+          style={{ '--avance': p.maximo ? p.cursor / p.maximo : 0 } as CSSProperties}
           onKeyDown={(e) => {
             if (e.repeat && p.enPausa && ['ArrowRight', 'ArrowUp', 'PageUp', 'End'].includes(e.key)) e.preventDefault();
           }}

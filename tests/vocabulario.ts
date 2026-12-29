@@ -72,13 +72,13 @@ export const EN_INGLES = new Set('alias int list str assignment conversion copy 
 
 export const COMUNES: ReadonlySet<string> = new Set(
   `
-a ab acaba acepta acerca actúa adelantan además admite afecta agenda agrega agregado agregar agregó ahora ahí
+a ab abrir acaba acepta acerca activa actúa adelantan además admite afecta agenda agrega agregado agregar agregó ahora ahí
 ajusta ajustan ajustar ajuste al alcanzan algo alguna algunos alguno algún allí alta altura alturas ambas ambos buzón recado anota
 anotadas anotado ante anterior antes aparece aparecen aparecerá aparecerán aparecido aparezca aparta apartan
 aplica aplicado aplicar aporta aprobados aquí archivo arriba asterisco así atajos aunque ausencia ausente
 autoevaluación autoevaluarme autoevaluaste avanzando aviso ayuda añade años aún b bajo bandeja basta bodega busca buscado
 buscar búscala c cada caja cajas calcula calculado calcular calculó calificaciones cambia cambiar cambiarla
-cambiará cambias cambio cambios cambió camino cantidad capítulo casilla caso centímetros cerca cercana cercano
+cambiará cambias cambio cambios cambió camino cantidad capítulo casilla caso casos centímetros cerca cercana cercano
 cero cerrar cierto cifras cinco ciudad clase clima color colores comas comenta comienzo comillas como compara
 comparaciones comparación comparan comparar compartan comparten compartida compartir completa completo completó
 comprobación comprobar comprobarla comprueba comunitario con confunde confundir conjunto conserva conservan
@@ -124,7 +124,7 @@ reproducir resalta reserva resma resmas responde responder respuesta respuestas 
 resumen reto retraso retrasos retroceder revisa revés ruta rótulo s sabes sala saldo saldos sale salen salido
 salta salvo salón science se sea seco secuencia sede seguidos seguir seguirá segunda segundo según selecciona
 seleccionar sensor sensores separa separado ser sesión señala si siempre siendo siete significa significado
-signo signos sigue sigues siguiente sillas simples simulador sin sino sirve sitio situación sobre sola solo son su
+signo signos sigue sigues siguiente sillas simples simulación simulador sin sino sirve sitio situación sobre sola solo son su
 sucede suelto suma suman sumar superan supone sus sí tabla tal taller tamaño también tampoco tardanza tarde
 tareas te tecla teclado temperatura temperaturas tendrá tener tenga tercer tercera tercero termina terminado
 terminan terminar terminaron terminó texto textos tiene tienen toda todas todavía todo toma tomar tomaron tomó

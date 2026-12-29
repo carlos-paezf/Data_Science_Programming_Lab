@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type JSX } from 'react';
 import type { SentenciaId } from '../domain';
+import { Etiqueta, Rotulo } from './comunes';
 import Icono from './iconos';
-import { useProyeccionBaja } from './useAlaVista';
 
 const PATRON = /("[^"]*"|'[^']*')|(\b\d+\b)|(\b(?:int|print|sum|len)\b)|(\.[a-z_]+(?=\())|(\b(?:def|for|in|if|not|return|None)\b)|([=*+<>/-])/g;
 const CLASES = ['cadena', 'numero', 'funcion', 'funcion', 'clave', 'operador'];
@@ -57,7 +57,6 @@ export function visibles(n: number, activa: number, siguiente: number): readonly
 const sangria = (nivel: number | undefined) => (nivel ? ({ '--nivel': nivel } as CSSProperties) : undefined);
 
 export default function Codigo({ lineas, activa, proxima = null, error, anotacion, recogible: pedido = false, siguiente = null, reservas = [], pares = null }: Props) {
-  const proyeccionBaja = useProyeccionBaja();
   const [entero, setEntero] = useState(false);
   const recogible = pedido && lineas.length > 2;
   // Con bloques la línea que sigue no siempre es la de debajo; un programa lineal nunca rotula «sigue».
@@ -73,7 +72,7 @@ export default function Codigo({ lineas, activa, proxima = null, error, anotacio
       aria-label="Código"
     >
       <div className="titulo-codigo">
-        <h2 className={proyeccionBaja ? 'sr-only' : undefined}>Programa en Python</h2>
+        <Rotulo>Programa en Python</Rotulo>
         {recogible && (
           <button type="button" className="ver-lineas" aria-expanded={entero} onClick={() => setEntero(!entero)}>
             {entero ? 'Ver menos líneas' : `Ver las ${lineas.length} líneas`}
@@ -116,9 +115,13 @@ export default function Codigo({ lineas, activa, proxima = null, error, anotacio
               {l.id === proxima && <span className="marca-proxima">próxima</span>}
               {l.id === sigue && <span className="marca-proxima marca-sigue">sigue</span>}
               {l.id === (activa ?? proxima) && anotacion && (
-                <p className="anotacion" data-reserva={conBloques ? reservas[i]?.anotacion : undefined}>
-                  <span>{anotacion}</span>
-                </p>
+                <>
+                  {/* En la fila de la nota, bajo el número: no estrecha el código. */}
+                  {l.id === activa && <Etiqueta activa>activa</Etiqueta>}
+                  <p className="anotacion" data-reserva={conBloques ? reservas[i]?.anotacion : undefined}>
+                    <span>{anotacion}</span>
+                  </p>
+                </>
               )}
             </li>,
           ])}

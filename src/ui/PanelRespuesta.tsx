@@ -1,5 +1,6 @@
 import type { Sesion } from '../domain';
 import type { Ampliacion, Expresion as DatosExpresion, Prediccion } from '../content';
+import { Rotulo } from './comunes';
 import { Reglas } from './Explicacion';
 import Expresion from './Expresion';
 
@@ -19,7 +20,7 @@ export default function PanelRespuesta({ prediccion: p, ampliacion, sesion, ejec
   const demas = p.opciones.filter((o) => o !== elegida && !o.correcta);
   return (
     <>
-      <h2>Predicción</h2>
+      <Rotulo>Predicción</Rotulo>
       <div className={elegida?.correcta ? 'eleccion correcta' : 'eleccion'} tabIndex={-1} data-clave>
         {elegida ? (
           <>

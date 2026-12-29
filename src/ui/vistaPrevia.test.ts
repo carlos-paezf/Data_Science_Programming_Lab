@@ -72,16 +72,18 @@ const programas = [
 describe('vista previa de la tarjeta (R16)', () => {
   it.each(programas)('%s: no queda vacía y solo dice lo que está escrito en el programa', (nombre, instrucciones) => {
     const { previa } = vistaPrevia(instrucciones);
+    // Una tarjeta enseña una o dos líneas, no el programa.
     expect(previa.codigo.length).toBeGreaterThan(0);
+    expect(previa.codigo.length).toBeLessThanOrEqual(2);
     const fuente = aplanar(instrucciones).map((l) => codigo(l.instruccion)).join('\n');
     // El resultado no está escrito en el programa: si todo sale del texto, la tarjeta no puede adelantarlo.
-    for (const trozo of [...previa.codigo, ...(previa.celdas ?? [])]) {
+    for (const trozo of previa.codigo) {
       expect(trozo.trim()).not.toBe('');
       // Las consultas se componen con lo escrito (`paradas[-1]`, `sedes["N"][1]`): cada pieza está en el programa.
       for (const pieza of trozo.match(/"[^"]*"|-?\d+|[A-Za-z_]+/g) ?? []) expect(fuente, trozo).toContain(pieza);
     }
     const salida = trazarPrograma('previa', nombre, instrucciones).pasos.at(-1)!.estado.salida;
-    for (const linea of salida) if (!fuente.includes(linea)) expect([...previa.codigo, ...(previa.celdas ?? [])].join(' ')).not.toContain(linea);
+    for (const linea of salida) if (!fuente.includes(linea)) expect(previa.codigo.join(' ')).not.toContain(linea);
   });
 
   it('hay un programa mínimo de cada forma admitida', () => {

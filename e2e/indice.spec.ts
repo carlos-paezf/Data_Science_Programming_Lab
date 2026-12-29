@@ -19,15 +19,7 @@ async function tarjetasSinResolver(page: Page, lista: readonly (typeof VARIANTES
     const id = suyas[0]!.capitulo;
     const tarjeta = page.locator('.tarjetas > li').filter({ has: page.getByRole('link', { name: titulo, exact: true }) });
     await expect(tarjeta).toHaveCount(1);
-    // Los números de posición de las celdas no son texto del caso.
-    const texto = await tarjeta.evaluate((e) => {
-      const copia = e.cloneNode(true) as HTMLElement;
-      copia.querySelectorAll('.previa-celdas span').forEach((x) => x.remove());
-      document.body.append(copia);
-      const visible = copia.innerText;
-      copia.remove();
-      return visible;
-    });
+    const texto = await tarjeta.innerText();
     const propio = EN_SU_TARJETA[id];
     for (const trozo of propio?.dice ?? []) expect.soft(texto, `${id}: ${trozo}`).toContain(trozo);
     if (propio) expect.soft(texto, id).not.toMatch(propio.calla);

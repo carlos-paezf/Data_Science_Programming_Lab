@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { AccionSesion, Sesion } from '../domain';
 import type { Capitulo, Variante } from '../content';
+import { CabeceraApp, Marca } from './comunes';
 import Icono from './iconos';
 
 export type Cajon = 'ayuda' | 'docente' | 'opciones';
@@ -26,7 +27,8 @@ export default function Cabecera({ capitulo, variante, sesion, cajon, abrir, des
     </button>
   );
   return (
-    <header className="cabecera">
+    <CabeceraApp className="cabecera">
+      <Marca />
       <a className="volver enlace-toque" href="#/">
         <Icono nombre="volver" />
         Volver al índice
@@ -54,6 +56,6 @@ export default function Cabecera({ capitulo, variante, sesion, cajon, abrir, des
         {sesion.modo === 'presentacion' && boton('docente', 'Ayuda docente')}
         {boton('opciones', 'Opciones')}
       </div>
-    </header>
+    </CabeceraApp>
   );
 }

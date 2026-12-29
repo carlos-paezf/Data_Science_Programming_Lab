@@ -248,7 +248,9 @@ test.describe('a) modo inicial', () => {
 
   test('índice y Opciones describen los tres modos en orden', async ({ page }) => {
     await page.goto('./');
-    await expect(page.getByText('Sigue el programa paso a paso y observa cómo cambian los datos. Para practicar, elige Estudiar en Opciones.')).toBeVisible();
+    // DSP-2.2: el subtítulo y la orientación son dos textos; se siguen viendo ambos.
+    await expect(page.getByText('Sigue el programa paso a paso y observa cómo cambian los datos.')).toBeVisible();
+    await expect(page.getByText('Para practicar, elige Estudiar en Opciones.')).toBeVisible();
     await page.getByRole('link', { name: capitulos[0]!.titulo, exact: true }).click();
     await abrirOpciones(page);
     await expect(panel(page)).toContainText(/sigue la ejecución y lee la explicación de cada paso\./i);

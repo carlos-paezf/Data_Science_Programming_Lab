@@ -1,7 +1,8 @@
 # Sistema de diseño
 
 Reglas vigentes de la interfaz. El porqué y el detalle de estados están en [docs/diseno-1.2.md](docs/diseno-1.2.md) y, para ciclos, decisiones, diccionarios y funciones,
-en [docs/diseno-2.md](docs/diseno-2.md) (su §9 prevalece). Para Presentación prevalece [docs/diseno-2.1.md](docs/diseno-2.1.md). Si algo difiere, corrige ambos.
+en [docs/diseno-2.md](docs/diseno-2.md) (su §9 prevalece). Para Presentación prevalece [docs/diseno-2.1.md](docs/diseno-2.1.md)
+y para el aspecto, [docs/diseno-2.2.md](docs/diseno-2.2.md). Si algo difiere, corrige ambos.
 
 Cada pantalla debe responder tres preguntas: **¿Qué estoy intentando comprender? ¿Qué cambió al ejecutar esta instrucción? ¿Qué puedo intentar ahora?**
 
@@ -92,9 +93,8 @@ nunca dice algo de un paso que aún no se ejecutó.
   Proyectado en ventana baja, el código y el diagrama se reparten 11:9. En el cierre de Presentación, la frase y la razón van
   seguidas, igual que «Memoria» y «Salida», y «Ver más» comparte fila con la idea clave, para que quepa sin desplazar. La
   expresión compacta va debajo como lista, cada tramo junto a lo que selecciona y sin botones: al proyectar nadie pulsa. Para ganar sitio se compacta el panel, nunca el diagrama ni la letra.
-  A dos columnas y 48em de alto o menos se aprietan además los renglones, la frase vigente gana ancho (3:2) y el rótulo
-  «Programa en Python» y el aviso de excepción esperada quedan solo para el lector de pantalla (`.sr-only`, desde el
-  componente). El margen se mide también con una fuente ancha (DejaVu).
+  A dos columnas y 48em de alto o menos se aprietan además los renglones, la frase vigente gana ancho (3:2) y el aviso de excepción
+  esperada queda solo para el lector de pantalla (`.sr-only`, desde el componente). El margen se mide también con una fuente ancha (DejaVu).
   El contador reserva en la barra el alto de su rótulo más largo; en una columna va en renglones apretados para no
   pasar del alto de toque.
 - **Comparación:** el lado que omite un momento no repite la animación del paso anterior.
@@ -108,24 +108,49 @@ nunca dice algo de un paso que aún no se ejecutó.
 - **Valores enteros en su celda:** la letra cede hasta 14 px antes que partir un valor; el tamaño está acotado (R16.5,
   `LIMITES`).
 
+## Identidad visual
+
+El índice y el simulador comparten variables y piezas (`src/ui/comunes.tsx`). Antes de dibujar algo nuevo, usa una de estas:
+
+| Componente | Cuándo | Cuándo no |
+|---|---|---|
+| `CabeceraApp`, `Marca` | Franja superior de una vista completa | Títulos de panel o de diálogo |
+| `Rotulo` | Encabezado de un tema o de un panel | Títulos de vista, de tarjeta o de diálogo, ni dentro de `Detalles` (V11) |
+| `EncabezadoTema` | `Rotulo` de un grupo con su contador | Un panel del simulador: lleva solo `Rotulo` |
+| `TarjetaCaso` | Un caso en el índice; toda ella es el enlace | Si necesitas otro control dentro |
+| `Etiqueta` | Una o pocas palabras que no se pulsan: conceptos, contador | Botones o enlaces |
+| `Etiqueta activa` | Lo vigente, junto a `aria-current` | Como adorno o para «próxima» y «sigue» |
+| Panel (`.codigo`, `.escenario`, `.panel-fase`, `.panel`) | Bloque del simulador, con fondo, borde fino y radio de panel | Tarjetas del índice |
+
+- **Cian** es lo activo, el foco y lo que se lee; **verde**, abrir y lo hecho; **ámbar**, predicción y aviso. No los uses para decorar.
+- **Línea activa:** icono, borde y fondo cian, y el rótulo «activa» si la línea lleva nota. La próxima y la que sigue: trazo discontinuo y neutro.
+- **Explicación:** el panel de fase lleva filete cian y su rótulo, en los tres modos.
+- **Salida:** consola con su propia franja, siempre en su sitio dentro de Memoria.
+- **Barra:** tres grupos (avanzar y contador, reproducir, recorrido). Va en el flujo, reserva su alto y no tapa contenido ni foco.
+- **Ejemplo de la tarjeta:** una o dos líneas que salen de las instrucciones (`vistaPrevia.ts`), nunca el resultado.
+
 ## Variables
 
-En `:root` de `src/ui/estilos.css`. Usa la variable, no el valor.
+Colores y letra, en `:root` de `src/ui/estilos.css`; medidas, en `.dspl`. Usa la variable, no el valor.
+El texto secundario, el caso más justo, da 6,0:1 o más sobre cualquier fondo de la tabla.
 
 | Función | Variable | Valor |
 |---|---|---|
-| Fondo, superficie, hueco | `--fondo`, `--superficie`, `--hundido` | `#080c12`, `#111925`, `#03060a` |
-| Texto, texto secundario | `--texto`, `--secundario` | `#f5f7fa`, `#b6c4d4` |
-| Borde, línea suave | `--borde`, `--linea-suave` | `#5f738c`, `#243246` |
-| Acción y lectura | `--accion`, `--lectura` | `#4fd8ee` |
-| Nuevo, cambiado, acierto | `--cambio` | `#62dc98` |
-| Predicción y aviso | `--aviso` | `#ffc456` |
-| Excepción | `--fallo` | `#ff8589` |
+| Fondo y huecos; panel; cabecera y pie | `--fondo`, `--superficie`, `--superficie-2` | `#080c12`, `#111925`, `#0c131d` |
+| Puntero encima, pulsado | `--sobre`, `--pulsado` | `#192536`, `#223248` |
+| Texto, texto secundario | `--texto`, `--secundario` | `#e2e8f0`, `#94a3b8` |
+| Borde de control y de dato (3:1), de panel, línea suave | `--borde`, `--borde-panel`, `--linea-suave` | `#5b6b82`, `#273446`, `#1b2636` |
+| Activo, foco, acción y lectura | `--accion`, `--accion-viva`, `--accion-tenue`, `--lectura` | `#67e8f9`, `#a5f3fc`, `#0d2633`, `--accion` |
+| Abrir, nuevo, cambiado, acierto | `--cambio`, `--cambio-tenue` | `#4ade80`, `#0f2a1e` |
+| Predicción y aviso | `--aviso` | `#fbbf24` |
+| Excepción | `--fallo`, `--fallo-tenue` | `#fb7185`, `#2a1319` |
+| Código: funciones, palabras clave | `--azul`, `--violeta` | `#60a5fa`, `#a78bfa` |
+| Letra de texto, de código | `--sans`, `--mono` | Inter o Segoe UI; JetBrains Mono o Cascadia Code |
 | Espacio | `--e1`…`--e7` | 4, 8, 12, 16, 24, 32, 48 px, escalados con `--u` |
 | Margen de página | `--margen` | 12 a 24 px |
 | Letra | `--texto-pregunta`, `--texto-cuerpo`, `--texto-codigo`, `--texto-auxiliar` | 20, 16, 17, 14 px en 1280×720; mínimos 18, 14, 14, 12 |
 | Zona táctil | `--toque` | 44 px o más |
-| Radio | `--radio` | 8 px |
+| Radio de control, de panel, de tarjeta | `--radio`, `--radio-panel`, `--radio-tarjeta` | 7, 8, 10 px |
 
 El contenedor fija la separación con `gap`; los hijos no llevan márgenes externos. Texto normal con contraste de 4,5:1 o más.
 Tamaño de texto (85 a 140 %): `--k` multiplica toda la letra, también la del diagrama.
@@ -223,6 +248,9 @@ y a las comprobaciones de si algo está a la vista.
 | Lo que cambia se ve en una columna | `VistaCaso`, `desplazamiento.ts` | `src/ui/desplazamiento.test.ts`, `e2e/dsp2-vista.spec.ts` | Los tres casos de DSP-2 |
 | Ventana de código con «⋯» y «sigue» | `Codigo` | `e2e/dsp2-vista.spec.ts` | `demoras`, `promedio` |
 | Términos priorizados y en una fila | `Terminos` | `e2e/dsp2-vista.spec.ts`, `e2e/fugas.spec.ts`, `e2e/ajustes.spec.ts` | `promedio` |
+| Tarjeta enlazada, tema con contador | `TarjetaCaso`, `EncabezadoTema`, `vistaPrevia.ts` | `e2e/dsp22.spec.ts`, `src/ui/vistaPrevia.test.ts` | El índice y el del banco |
+| Línea activa con rótulo | `Codigo`, `Etiqueta` | `e2e/dsp22.spec.ts` | Cualquier caso |
+| La barra no tapa contenido ni foco | `Barra`, `estilos.css` | `e2e/dsp22.spec.ts` | Un caso por capítulo, 1280×720 y 390×844 |
 | Expresión compacta | `Expresion` | `e2e/dsp2.spec.ts` | `coordenadas` |
 | Comparación por momentos | `Comparador`, `TablaComparacion`, `src/domain/alineacion.ts` | `e2e/dsp2-comparacion.spec.ts`, `e2e/banco.spec.ts` | `demoras`, > y >= |
 

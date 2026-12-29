@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, type CSSProperties,
 import type { Decision as DatosDecision, Estado, Operacion, Paso, Vinculo } from '../domain';
 import { capitulos } from '../content';
 import { ajustarDiagrama } from './ajustarDiagrama';
+import { Rotulo } from './comunes';
 import Decision from './Decision';
 import { describirEstado } from './descripcion';
 import Estructuras from './Estructuras';
@@ -114,7 +115,7 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
     <section className={clases.filter(Boolean).join(' ')} aria-label="Diagrama" tabIndex={-1} ref={escena} style={{ '--notas': notas.anchas, '--notas-estrechas': notas.estrechas } as CSSProperties}>
       <p className="sr-only">{describirEstado(estado, negativos, forma)}</p>
       <div className="titulo-memoria">
-        <h2>En memoria</h2>
+        <Rotulo>En memoria</Rotulo>
         {accion}
       </div>
       <div
@@ -162,7 +163,7 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
       {forma === 'ciclo' && decision && <Decision decision={decision} previa={decisionPrevia} clase={detalle?.clase} />}
       {/* Solo aparece la primera salida: con renglones ya escritos, fundir la caja los borraría un momento. */}
       <section className={['salida', detalle?.clase === 'imprimir' && 'cambio', detalle?.clase === 'imprimir' && estado.salida.length > 1 && 'sigue'].filter(Boolean).join(' ')} aria-label="Salida">
-        <h2>Salida</h2>
+        <Rotulo>Salida</Rotulo>
         {/* El aviso de «sin salida» reserva su sitio: al imprimir, la caja no encoge ni sube. */}
         <div className="apilado-reservado">
           {estado.salida.length === 0 ? (
