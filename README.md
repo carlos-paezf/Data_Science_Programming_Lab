@@ -1,6 +1,6 @@
 # Data Science Programming Lab
 
-Aplicación web estática para estudiar sin docente, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
+Aplicación web estática para seguir y estudiar sin docente, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
 Incluye seis casos con 22 variantes:
 
 | Caso (`id`) | Trata de | Variantes (`v` en orden) |
@@ -17,7 +17,7 @@ El navegador no ejecuta Python: muestra una simulación escrita en TypeScript qu
 En uso no necesita cuenta, servidor propio ni servicios externos.
 
 Aplicación publicada: <https://carlos-paezf.github.io/Data_Science_Programming_Lab/>. Allí está lo del último push a `main` que
-superó el flujo de publicación. Hoy sigue en DSP-1.2: este README describe DSP-2, que no está publicado.
+superó el flujo de publicación: DSP-2. Este README describe DSP-2.1, que no está publicado.
 
 ## Requisitos
 
@@ -139,21 +139,37 @@ No abras `dist/index.html` con doble clic (`file://`): el navegador no carga as�
 | Dirección | Abre |
 |---|---|
 | `#/` | Índice |
-| `#/caso/referencias?modo=presentacion&v=02` | Un capítulo, un modo y una versión |
+| `#/caso/referencias` | Presentación de la variante predeterminada |
+| `#/caso/referencias?v=02` | Presentación de la versión 02 |
+| `#/caso/referencias?modo=exploracion&v=02` | Estudiar la versión 02 |
 | `#/caso/referencias?modo=evaluacion&v=02` | La autoevaluación de la versión 02 |
 | `#/caso/indices?modo=evaluacion` | La autoevaluación de la variante predeterminada |
 
 - Casos y variantes: los de la tabla del comienzo.
-- Vistas (`modo`): `exploracion` (Estudiar, predeterminada), `presentacion`, `evaluacion` (Autoevaluación).
+- Modos (`modo`): `presentacion` (predeterminado), `exploracion` (Estudiar) y `evaluacion` (Autoevaluarme).
 - `v` es la versión (`01` a `05`; `2` no equivale a `02`). La barra y «Copiar enlace» la usan en los tres modos.
   La correspondencia con las variantes está en la guía docente.
 - Los enlaces antiguos con `?variante=…` siguen sirviendo en cualquier modo y la barra pasa a mostrar `v`. No se combina
   con `v`. Sin versión se abre la predeterminada.
 - Los parámetros de seguimiento `utm_*`, `fbclid` y `gclid` se ignoran y desaparecen de la barra.
 - Un parámetro desconocido, o un valor no válido o repetido, muestra una explicación y la vuelta al índice.
-- La dirección pedida siempre gana sobre lo guardado en la pestaña.
+- La dirección pedida siempre gana sobre lo guardado en la pestaña. Se guarda un intento por caso, versión y modo:
+  un enlace de práctica retoma el suyo y practicar otra versión u otro modo no lo reemplaza. «Volver a estudiar» una versión sin estudio propio
+  sigue desde la autoevaluación que dejas. Presentación no guarda, borra ni muestra intentos.
+
+## Los tres modos
+
+| Modo | Qué hace |
+|---|---|
+| Presentación | Se abre al elegir un caso. Recorre el programa de principio a fin y explica cada paso, sin preguntas. Avanza a mano o con «Reproducir» |
+| Estudiar | Se detiene en una predicción, con pistas, explicación, reintento y reto |
+| Autoevaluarme | Empieza en la pregunta, con nombres que no adelantan la respuesta. Si ya te autoevaluaste en esa versión, sigue donde lo dejaste y deja reintentar |
+
+Se cambia en «Opciones».
 
 ## Cómo se estudia un caso
+
+En «Opciones», elige «Estudiar».
 
 1. Lee la pregunta y ejecuta las primeras líneas.
 2. Elige una predicción. Hay pistas, y «Ver explicación» si no sabes por dónde empezar.

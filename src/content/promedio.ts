@@ -23,7 +23,7 @@ const comun = (notas: readonly number[]) => ({
   instrucciones: programa(notas),
   anotaciones: {
     L1: 'Define la función promedio, que recibe datos. Definirla no ejecuta todavía sus líneas.',
-    L2: 'Pregunta si datos no tiene elementos.',
+    L2: 'Comprueba si datos no tiene elementos.',
     L3: 'Devuelve None y sale de la función.',
     L4: 'Devuelve la suma de datos dividida entre su cantidad.',
     L5: 'Crea la lista notas.',
@@ -62,7 +62,7 @@ const varias: Variante = {
   version: '01',
   etiqueta: 'Tres notas',
   etiquetaNeutra: 'Versión 1',
-  proposito: 'Seguir una llamada desde los datos que recibe hasta el valor que devuelve.',
+  proposito: 'Seguir una llamada desde sus datos hasta el valor que devuelve.',
   ...comun([3, 4, 5]),
   prediccion: resultado(
     [
@@ -108,6 +108,7 @@ const ninguna: Variante = {
     'not datos es verdadero: la línea 3 devuelve None y la función termina sin dividir.',
     'None',
   ),
+  demostracion: { tras: 'L3', texto: 'None aquí es «sin notas», no cero.' },
   cierre: {
     idea: 'None indica que no hay un resultado. No es lo mismo que un resultado igual a cero.',
     siguiente: { varianteId: 'un-cero', texto: 'Probar con una nota de cero' },
@@ -142,6 +143,7 @@ const unCero: Variante = {
     'datos tiene un elemento, así que not datos es falso. La línea 4 calcula 0 / 1 y devuelve 0.0 (en español, 0,0).',
     '0.0',
   ),
+  demostracion: { tras: 'L4', texto: 'La nota vale cero, pero existe: 0.0 es un promedio.' },
   cierre: {
     idea: 'Una lista con un cero no está vacía: hay una nota, y su valor es cero.',
     siguiente: null,
@@ -190,7 +192,7 @@ export const promedio: Capitulo = {
     { termino: 'print()', definicion: 'Orden que muestra en el cuadro «Salida» lo que recibe entre paréntesis ( ).', lineas: ['L7'] },
     { termino: 'variable', definicion: 'Un nombre que el programa da a un dato. Se dice que el nombre «apunta» a una lista cuando lleva a ella: lo muestra una flecha.', lineas: ['L5', 'L6'] },
     { termino: 'lista', definicion: 'Grupo ordenado de datos, cada uno un elemento, escrito entre corchetes [ ]. Cada uno tiene una posición, que se cuenta desde 0. [] es una lista vacía.', lineas: ['L2', 'L4', 'L5'] },
-    { termino: 'condición', definicion: 'Pregunta que se responde con verdadero (sí) o falso (no).', lineas: ['L2'] },
+    { termino: 'condición', definicion: 'Comprobación que se responde con verdadero (sí) o falso (no).', lineas: ['L2'] },
     { termino: 'sangría', definicion: 'Espacios al comienzo de una línea. Indican que la línea depende de la de arriba.', lineas: ['L2', 'L3', 'L4'] },
     { termino: 'bloque', definicion: 'Las líneas con sangría que dependen juntas de la línea de arriba, como la de un def o la de un if. La línea de arriba termina en dos puntos (:).', lineas: ['L1', 'L2', 'L3'] },
     { termino: 'nombre local', definicion: 'Nombre que solo existe mientras la función trabaja, como datos. En el dibujo aparece dentro de promedio().', lineas: ['L1', 'L4'] },
@@ -208,8 +210,8 @@ export const promedio: Capitulo = {
   },
   ayudaDocente: [
     'Distingue en voz alta definir la función y llamarla.',
-    'Sigue la flecha de datos hasta la lista antes de ejecutar la línea 2.',
-    'Pregunta a dónde va el valor que entrega return.',
-    'Compara «Sin notas» con «Una nota de cero»: ¿cuántos elementos tiene cada lista?',
+    'Al llamar a la función, sigue la flecha de datos hasta la lista.',
+    'Señala a dónde va el valor que entrega return.',
+    'Compara «Sin notas» con «Una nota de cero»: cuenta los elementos de cada lista.',
   ],
 };

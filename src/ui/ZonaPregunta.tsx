@@ -10,9 +10,11 @@ interface Props {
 
 const datos = (v: Variante) => v.datosPrevistos.map((d) => `${d.nombre} = ${d.texto}`);
 
-/** La única zona de pregunta: situación, datos, la pregunta vigente y los términos. */
+/** Situación, datos, la pregunta vigente (u objetivo, al presentar) y los términos. */
 export default function ZonaPregunta({ capitulo, variante, sesion }: Props) {
   const evaluacion = sesion.modo === 'evaluacion';
+  // Al presentar, en el sitio de la pregunta va el objetivo: la pregunta no se monta.
+  const presentacion = sesion.modo === 'presentacion';
   const enPrediccion = evaluacion || sesion.cursor >= puntoPrediccion(capitulo.id, variante.id);
   // Un término ligado al código solo se ofrece si ese texto está en el programa.
   const lineas = listado(capitulo.id, variante.id);
@@ -43,11 +45,11 @@ export default function ZonaPregunta({ capitulo, variante, sesion }: Props) {
   // En columna estrecha la situación y los datos se ven al empezar y en la autoevaluación.
   const recogido = !evaluacion && sesion.cursor > 0;
   // El alto se reserva con lo más largo del capítulo: ni el paso ni la variante mueven lo de debajo.
-  const preguntas = [...new Set(capitulo.variantes.flatMap((v) => [v.consigna, v.prediccion.pregunta]))];
+  const preguntas = [...new Set(capitulo.variantes.flatMap((v) => (presentacion ? [v.proposito] : [v.consigna, v.prediccion.pregunta])))];
   const reservaDatos = [...new Map(capitulo.variantes.map((v) => [datos(v).join('; '), v.datosPrevistos])).entries()];
 
   return (
-    <section className={recogido ? 'zona-pregunta recogida' : 'zona-pregunta'} aria-label="Pregunta">
+    <section className={recogido ? 'zona-pregunta recogida' : 'zona-pregunta'} aria-label={presentacion ? 'Objetivo' : 'Pregunta'}>
       <div className="contexto">
         <p>{capitulo.situacion}</p>
         <div className="apilado-reservado">
@@ -78,7 +80,7 @@ export default function ZonaPregunta({ capitulo, variante, sesion }: Props) {
       </div>
       <div className="apilado-reservado enunciado">
         <p className="pregunta-vigente" role="heading" aria-level={2} tabIndex={-1}>
-          {enPrediccion ? variante.prediccion.pregunta : variante.consigna}
+          {presentacion ? variante.proposito : enPrediccion ? variante.prediccion.pregunta : variante.consigna}
         </p>
         {preguntas.map((t) => (
           <p key={t} className="hueco-pregunta medida" data-hueco={t} aria-hidden="true" />

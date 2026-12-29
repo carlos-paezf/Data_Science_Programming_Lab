@@ -170,6 +170,12 @@ function rotulos(v: Variante): string[] {
 }
 const capituloDe = new Map<Variante, Capitulo>(capitulos.flatMap((c) => c.variantes.map((v) => [v, c] as const)));
 
+/** Lo que la traza dice en cada paso y lo propio del caso que Presentación le añade. */
+const narrado = (c: Capitulo, v: Variante): string[] => [
+  ...traza(c.id, v).pasos.flatMap((paso) => Object.values(paso.operacion.narracion) as (string | null)[]).filter((t): t is string => t !== null),
+  ...(v.demostracion ? [v.demostracion.texto] : []),
+];
+
 function textos(c: Capitulo, v: Variante, programa: string): string[] {
   const p = v.prediccion;
   const opciones = [...p.opciones, ...v.transferencia.opciones].flatMap((o) => [o.texto, o.explicacion]);
@@ -179,11 +185,11 @@ function textos(c: Capitulo, v: Variante, programa: string): string[] {
     v.etiquetaNeutra, ...(c.comparaciones ?? []).flatMap((x) => [x.nombre, ...x.rotulos, x.textoRetorno]),
     ...v.transferencia.codigo, c.ampliacion.regla, c.ampliacion.errorFrecuente, c.ampliacion.ejemplo,
     ...c.terminos.filter((t) => !t.enCodigo || programa.includes(t.enCodigo)).map((t) => t.definicion),
-    v.etiqueta, v.proposito, v.consigna, ...Object.values(v.anotaciones), ...v.datosPrevistos.map((d) => d.texto),
+    v.etiqueta, v.proposito, v.consigna, ...(Object.values(v.anotaciones) as string[]), ...v.datosPrevistos.map((d) => d.texto),
     p.pregunta, ...p.pistas, p.evidenciaVisible, p.comprobacion, p.justificacion, ...opciones,
     v.cierre.idea, v.cierre.siguiente?.texto ?? '', v.transferencia.situacion, v.transferencia.pregunta,
     v.expresion?.intro ?? '', ...(v.expresion?.tramos.map((t) => t.selecciona) ?? []), v.comparacion?.texto ?? '',
-    ...traza(c.id, v).pasos.flatMap((paso) => Object.values(paso.operacion.narracion)),
+    ...narrado(c, v),
     ...rotulos(v),
   ];
 }
@@ -236,7 +242,7 @@ const prosaDe = (c: Capitulo, v: Variante) => [
   c.ampliacion.regla, c.ampliacion.errorFrecuente, c.ampliacion.ejemplo, v.prediccion.comprobacion, ...v.prediccion.pistas,
   ...[...v.prediccion.opciones, ...v.transferencia.opciones].flatMap((o) => [o.texto, o.explicacion]),
   ...glosario.map((g) => g.definicion), ...deLaInterfaz(v),
-  ...traza(c.id, v).pasos.flatMap((paso) => Object.values(paso.operacion.narracion)),
+  ...narrado(c, v),
 ];
 
 const terminosDe = (c: Capitulo, programa: string) => c.terminos.filter((t) => !t.enCodigo || programa.includes(t.enCodigo));

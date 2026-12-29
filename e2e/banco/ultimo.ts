@@ -139,5 +139,5 @@ export const recados: Capitulo = {
     errorFrecuente: 'Creer que -1 sirve también en una lista vacía.',
     ejemplo: 'Con dias = ["lun", "mar"], dias[-1] es "mar".',
   },
-  ayudaDocente: ['Pide señalar el último elemento antes de ejecutar.'],
+  ayudaDocente: ['Señala el último elemento y su posición.'],
 };

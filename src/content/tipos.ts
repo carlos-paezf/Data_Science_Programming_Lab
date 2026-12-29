@@ -76,6 +76,8 @@ export interface Variante {
   readonly cierre: Cierre;
   readonly transferencia: Transferencia;
   readonly expresion?: Expresion;
+  /** Lo que Presentación añade en un paso posterior a la pausa y la narración no puede deducir. */
+  readonly demostracion?: { readonly tras: PuntoTraza; readonly texto: string };
 }
 export interface Ampliacion {
   readonly regla: string;

@@ -1,5 +1,6 @@
 import type { Sesion } from '../domain';
 import type { Ampliacion, Expresion as DatosExpresion, Prediccion } from '../content';
+import { Reglas } from './Explicacion';
 import Expresion from './Expresion';
 
 interface Props {
@@ -56,14 +57,7 @@ export default function PanelRespuesta({ prediccion: p, ampliacion, sesion, ejec
             </li>
           ))}
         </ul>
-        <dl>
-          <dt>Regla</dt>
-          <dd>{ampliacion.regla}</dd>
-          <dt>Error frecuente</dt>
-          <dd>{ampliacion.errorFrecuente}</dd>
-          <dt>Ejemplo</dt>
-          <dd><pre>{ampliacion.ejemplo}</pre></dd>
-        </dl>
+        <Reglas ampliacion={ampliacion} />
       </details>
     </>
   );

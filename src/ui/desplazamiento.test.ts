@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deltaDeDesplazamiento as delta } from './desplazamiento';
+import { nucleoDeExplicacion, deltaDeDesplazamiento as delta } from './desplazamiento';
 
 const t = (arriba: number, abajo: number) => ({ arriba, abajo });
 
@@ -20,5 +20,31 @@ describe('R13.3: un solo desplazamiento por paso', () => {
   it('ajusta el respiro a lo que sobra', () => {
     expect(delta([t(8, 40), t(100, 110)], [t(700, 785)], 782)).toBe(5.5);
     expect(delta([t(10, 792)], [], 782)).toBe(10);
+  });
+});
+
+describe('al presentar', () => {
+  const comienzo = { arriba: 500, abajo: 560 };
+  const entera = { arriba: 500, abajo: 700 };
+  const cerca = { arriba: 400, abajo: 440 };
+  const lejos = { arriba: 100, abajo: 140 };
+
+  it('la explicación va entera si cabe con todas las marcas', () => {
+    expect(nucleoDeExplicacion(comienzo, entera, [cerca], 300)).toEqual([entera, cerca]);
+    expect(delta(nucleoDeExplicacion(comienzo, entera, [cerca], 300), [], 300)).toBe(400);
+  });
+
+  it('si cabe pero no con todas las marcas, va entera con las que quepan', () => {
+    expect(nucleoDeExplicacion(comienzo, entera, [lejos, cerca], 300)).toEqual([entera, cerca]);
+    expect(delta(nucleoDeExplicacion(comienzo, entera, [lejos, cerca], 300), [], 300)).toBe(400);
+  });
+
+  it('si la explicación no cabe, manda su comienzo y entran las marcas que caben con él', () => {
+    expect(nucleoDeExplicacion(comienzo, entera, [lejos, cerca], 180)).toEqual([comienzo, cerca]);
+  });
+
+  it('marcas por encima y por debajo: el grupo elegido sigue cabiendo', () => {
+    const debajo = { arriba: 720, abajo: 840 };
+    expect(nucleoDeExplicacion(comienzo, entera, [debajo, cerca], 300)).toEqual([entera, cerca]);
   });
 });

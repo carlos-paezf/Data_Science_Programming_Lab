@@ -1,15 +1,15 @@
 import { glosario, type Capitulo, type Variante } from '../content';
+import { Reglas } from './Explicacion';
 
 /** Situación, objetivo y términos; regla y glosario solo cuando ya se resolvió. */
-export function AyudaCaso({ capitulo, variante, resuelta }: { capitulo: Capitulo; variante: Variante; resuelta: boolean }) {
-  const a = capitulo.ampliacion;
+export function AyudaCaso({ capitulo, variante, resuelta, objetivo }: { capitulo: Capitulo; variante: Variante; resuelta: boolean; objetivo: string }) {
   return (
     <>
       <div className="panel">
         <h2>Ayuda</h2>
         <p>{capitulo.situacion}</p>
         <h3>Objetivo</h3>
-        <p>{capitulo.objetivo}</p>
+        <p>{objetivo}</p>
         <h3>Datos de entrada</h3>
         <ul>
           {variante.datosPrevistos.map((d) => (
@@ -26,14 +26,7 @@ export function AyudaCaso({ capitulo, variante, resuelta }: { capitulo: Capitulo
           ))}
         </dl>
         {resuelta ? (
-          <dl>
-            <dt>Regla</dt>
-            <dd>{a.regla}</dd>
-            <dt>Error frecuente</dt>
-            <dd>{a.errorFrecuente}</dd>
-            <dt>Ejemplo</dt>
-            <dd><pre>{a.ejemplo}</pre></dd>
-          </dl>
+          <Reglas ampliacion={capitulo.ampliacion} />
         ) : (
           <p className="secundario">La regla, el ejemplo y el glosario aparecen después de la predicción.</p>
         )}

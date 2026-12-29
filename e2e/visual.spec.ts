@@ -77,13 +77,13 @@ for (const valor of ['85', '100', '115', '140']) {
   }
 }
 
-// Orden único (§5): pregunta, código, memoria, panel, detalles y barra.
-test('390 px: orden pregunta, código, diagrama, panel, detalles; en la barra solo quedan fijos tres controles', async ({ page }) => {
+// Orden único (§5): pregunta (en Presentación, el objetivo), código, memoria, panel, detalles y barra.
+test('390 px: orden objetivo, código, diagrama, panel, detalles; en la barra quedan fijos los controles de avance y reproducción', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrir(page, ruta('referencias', 'alias'));
   await paso(page).fill('3');
   const arriba = async (n: string) => (await page.getByRole('region', { name: n, exact: true }).boundingBox())!.y;
-  const ys = [await arriba('Pregunta'), await arriba('Código'), await arriba('Diagrama'), await arriba('Explicación'), (await page.locator('summary').filter({ hasText: /^Ver detalles/ }).boundingBox())!.y];
+  const ys = [await arriba('Objetivo'), await arriba('Código'), await arriba('Diagrama'), await arriba('Explicación'), (await page.locator('summary').filter({ hasText: /^Ver detalles/ }).boundingBox())!.y];
   expect(ys).toEqual([...ys].sort((a, b) => a - b));
   // Fijo es lo que sigue en el mismo punto de la ventana al desplazar; el resto va en el flujo.
   const posiciones = async (y: number) => {
@@ -96,7 +96,8 @@ test('390 px: orden pregunta, código, diagrama, panel, detalles; en la barra so
   const despues = await posiciones(60);
   expect(await page.evaluate(() => scrollY), 'la página tiene algo que desplazar').toBe(60);
   const fijos = antes.filter((c, i) => c.y >= 0 && c.y < 844 && Math.abs(despues[i]!.y - c.y) < 1).map((c) => c.nombre);
-  expect(fijos).toEqual(['Retroceder', 'Ejecutar línea 4']);
+  // El contador, el cuarto, no es un control. «Reproducir» está en la barra para poder pausar mientras la página se mueve.
+  expect(fijos).toEqual(['Retroceder', 'Reproducir', 'Ejecutar línea 4']);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const tope = (await boton(page, 'Retroceder').boundingBox())!.y;
   const ultimo = (await page.locator('summary').filter({ hasText: /^Ver detalles/ }).boundingBox())!;

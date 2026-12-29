@@ -59,6 +59,9 @@ export interface Narracion {
   readonly cambio: string;
   readonly siguiente: string;
   readonly frase: string; // una sola frase causal de la línea ejecutada
+  readonly razon: string | null; // el porqué que `frase` no dice; null si ya lo dice
+  readonly memoria: string; // qué cambió o se mantuvo en memoria
+  readonly consola: string; // qué cambió o se mantuvo en la salida
 }
 // Detalle para dibujar la transformación; unión discriminada por `clase`
 export type Detalle =

@@ -84,5 +84,5 @@ export const piezas: Capitulo = {
     errorFrecuente: 'Creer que un valor repetido se visita una sola vez.',
     ejemplo: 'Con notas = [3, 3], un for da dos vueltas.',
   },
-  ayudaDocente: ['Pide contar las vueltas antes de ejecutar.'],
+  ayudaDocente: ['Cuenta en voz alta las vueltas mientras avanza el ciclo.'],
 };

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  comparacionDisponible, contadorDe, decisionEn, estadoEn, faseDe, generarTraza, indicesNegativosVisibles, limite, operacionEn, principalDe, puntoPrediccion,
-  recorridoVisible, resuelta as estaResuelta, siguienteDe,
+  comparacionDisponible, contadorDe, decisionEn, estadoEn, explicacionDe, faseDe, generarTraza, indicesNegativosVisibles, limite, operacionEn, principalDe, puntoPrediccion,
+  recorridoVisible, resuelta as estaResuelta, siguienteDe, textoDe,
   type AccionSesion, type Sesion,
 } from '../domain';
 import { capitulos, listado } from '../content';
@@ -21,8 +21,8 @@ import Opciones from './Opciones';
 import PanelFase from './PanelFase';
 import { formaDe } from './medidas';
 import { esperaTrasPaso, PRIMER_PASO_MS } from './ritmo';
-import { deltaDeDesplazamiento } from './desplazamiento';
-import { mostrarConLoMinimo, todoALaVista, useAlaVista, useMedida } from './useAlaVista';
+import { deltaDeDesplazamiento, nucleoDeExplicacion } from './desplazamiento';
+import { mostrarConLoMinimo, techoDeBarra, todoALaVista, useAlaVista, useMedida } from './useAlaVista';
 import ZonaPregunta from './ZonaPregunta';
 
 interface Props {
@@ -60,15 +60,22 @@ function enMaquetaFinal<T>(medir: () => T): T {
   return medida;
 }
 
+/** Teclas que desplazan la página: quien las usa está leyendo. */
+const TECLAS_DE_LECTURA = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
+
 /**
  * R13: en una columna, tras un paso dado por la persona, el único desplazamiento de la página. Paso corriente:
  * lo marcado en el diagrama y, si cabe, la línea activa. Llegada a la pausa pendiente: la pregunta y la línea
- * y, si caben, las marcas. Sale solo de lo ya dibujado, así que no anticipa nada.
+ * y, si caben, las marcas. Al presentar, también en dos columnas: la
+ * explicación (entera si cabe con las marcas; si no, su comienzo) y, si cabe, la línea. Sale solo de lo ya
+ * dibujado, así que no anticipa nada.
  */
-function mostrarLoDelPaso(enPausa: boolean) {
+function mostrarLoDelPaso(enPausa: boolean, presentacion: boolean) {
   const escenario = document.querySelector('.caso > main .rejilla > .escenario');
   const barra = document.querySelector('.caso .barra');
-  if (!escenario || !barra || getComputedStyle(escenario).gridColumnStart === '2') return;
+  if (!escenario || !barra) return;
+  const dosColumnas = getComputedStyle(escenario).gridColumnStart === '2';
+  if (dosColumnas && !presentacion) return;
   const tramos = (elementos: Element[]) =>
     elementos
       .filter((e) => e.checkVisibility({ visibilityProperty: true }))
@@ -78,8 +85,19 @@ function mostrarLoDelPaso(enPausa: boolean) {
   const delta = enMaquetaFinal(() => {
     const marcas = tramos(todos(MARCAS_DEL_PASO));
     const linea = tramos(todos('.caso > main .codigo li.activa'));
+    // Al presentar, un respiro sobre la barra para que el último renglón no quede pegado.
+    const banda = techoDeBarra() - (presentacion ? 8 : 0);
+    if (presentacion) {
+      // De «Qué ocurrió»: el encabezado del panel y la frase son el comienzo; «Salida» es su último párrafo.
+      const [titulo] = tramos(todos('.caso > main .panel-fase h2'));
+      const [frase] = tramos(todos('.caso > main .panel-fase .frase'));
+      const [salida] = tramos(todos('.caso > main .panel-fase .salida-del-paso'));
+      if (!titulo || !frase || !salida) return deltaDeDesplazamiento(marcas, linea, banda);
+      const entera = { arriba: titulo.arriba, abajo: salida.abajo };
+      return deltaDeDesplazamiento(nucleoDeExplicacion({ arriba: titulo.arriba, abajo: frase.abajo }, entera, marcas, banda), linea, banda);
+    }
     const consigna = enPausa ? [...tramos(todos('.caso > main .pregunta-vigente')), ...linea] : marcas;
-    return deltaDeDesplazamiento(consigna, enPausa ? marcas : linea, barra.getBoundingClientRect().top);
+    return deltaDeDesplazamiento(consigna, enPausa ? marcas : linea, banda);
   });
   if (delta) window.scrollBy(0, delta);
 }
@@ -117,8 +135,11 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const maximo = limite(sesion);
   const alFinal = total > 0 && cursor >= total;
   const evaluacion = modo === 'evaluacion';
+  const presentacion = modo === 'presentacion';
+  const explicacion = presentacion ? explicacionDe(capituloId, varianteId, cursor) : null;
+  const explicado = explicacion ? textoDe(explicacion) : '';
   // La predicción sigue sin resolver: no se cuentan cosas ni se anticipan cambios.
-  const pendiente = cursor <= punto && (modo === 'presentacion' || sesion.resolucion === 'pendiente');
+  const pendiente = !presentacion && cursor <= punto && sesion.resolucion === 'pendiente';
   const resuelta = estaResuelta(sesion);
   const enPausa = fase === 'pregunta';
   const negativos = indicesNegativosVisibles(traza, cursor);
@@ -151,13 +172,35 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const clavePaso = `${capituloId}/${varianteId}/${cursor}`;
   const animar = animado === clavePaso && !cajon && !comparando;
 
-  /** El último cambio de paso lo pidió la persona: no la reproducción. */
-  const pasoDado = useRef(false);
+  /** Qué pidió el último cambio de paso: la persona, la reproducción o nada que lleve a él. */
+  const pasoDado = useRef<'persona' | 'tic' | null>(null);
+  /** Al reproducir, la página sigue a la explicación hasta que la persona se mueve por su cuenta. */
+  const siguiendo = useRef(true);
+  useEffect(() => {
+    // Gestos, no `scroll`: así el desplazamiento propio nunca se confunde con el de la persona.
+    const soltar = (e: Event) => {
+      const destino = e.target instanceof Element ? e.target : null;
+      if (e.type === 'keydown' && !TECLAS_DE_LECTURA.includes((e as KeyboardEvent).key)) return;
+      // El dedo que desliza desplaza la página desde cualquier sitio, también desde la barra; un toque no llega aquí.
+      if ((e.type === 'click' || e.type === 'focusin') && !destino?.closest('.caso > main, .caso > .cabecera')) return;
+      // La barra de desplazamiento de la ventana.
+      if (e.type === 'pointerdown' && destino !== document.documentElement) return;
+      siguiendo.current = false;
+    };
+    const gestos = ['wheel', 'touchmove', 'keydown', 'click', 'focusin', 'pointerdown'];
+    for (const g of gestos) window.addEventListener(g, soltar, { capture: true, passive: true });
+    return () => {
+      for (const g of gestos) window.removeEventListener(g, soltar, { capture: true });
+    };
+  }, []);
 
   const cursorPintado = useRef(cursor);
 
   const enviar = (a: AccionSesion) => {
-    pasoDado.current = a.tipo === 'avanzar' || a.tipo === 'retroceder' || a.tipo === 'saltar';
+    // Al presentar, los pasos reproducidos también llevan a lo que explican.
+    const pedido = a.tipo === 'avanzar' || a.tipo === 'retroceder' || a.tipo === 'saltar';
+    pasoDado.current = pedido ? 'persona' : presentacion && a.tipo === 'tic' ? 'tic' : null;
+    if (pedido || a.tipo === 'reproducir') siguiendo.current = true;
     if (a.tipo === 'avanzar' || a.tipo === 'tic') {
       if (cursor < maximo) {
         const clave = `${capituloId}/${varianteId}/${cursor + 1}`;
@@ -165,7 +208,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         setSinVer(clave);
         setVistos({ clave: '', cuales: [] });
       }
-    } else if (a.tipo !== 'pausar' && a.tipo !== 'velocidad' && a.tipo !== 'elegir' && a.tipo !== 'pedir-pista' && a.tipo !== 'pausar-en-prediccion') {
+    } else if (a.tipo !== 'pausar' && a.tipo !== 'velocidad' && a.tipo !== 'elegir' && a.tipo !== 'pedir-pista') {
       setAnimado(null);
       setSinVer(null);
     }
@@ -192,10 +235,10 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
     const atras = cursor < cursorPintado.current;
     cursorPintado.current = cursor;
     const dado = pasoDado.current;
-    pasoDado.current = false;
-    if (!dado || !movido) return;
-    // Solo las formas cuyo diagrama no cabe entero junto a la pregunta y el código.
-    if (['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))) mostrarLoDelPaso(fase === 'pregunta');
+    pasoDado.current = null;
+    if (!dado || !movido || (dado === 'tic' && !siguiendo.current)) return;
+    // Al presentar, toda forma lleva a su explicación; al practicar, solo las que no caben junto a la pregunta y el código.
+    if (presentacion || ['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))) mostrarLoDelPaso(fase === 'pregunta', presentacion);
     else if (atras) completarMarcaCortada();
   }, [sesion]);
 
@@ -267,7 +310,8 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
       huboTic.current = false;
       return;
     }
-    const espera = huboTic.current ? esperaTrasPaso(operacion?.narracion.frase ?? '', velocidad) : PRIMER_PASO_MS;
+    const leido = presentacion ? explicado : (operacion?.narracion.frase ?? '');
+    const espera = huboTic.current ? esperaTrasPaso(leido, velocidad) : PRIMER_PASO_MS;
     const id = window.setTimeout(() => {
       huboTic.current = true;
       enviarRef.current({ tipo: 'tic' });
@@ -275,6 +319,11 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
     return () => window.clearTimeout(id);
   }, [reproduciendo, velocidad, cursor, operacion]);
 
+  // En una columna la barra es lo fijo; en dos va dentro del pie.
+  const unaColumna = useMedida(() => {
+    const barra = document.querySelector('.caso .barra');
+    return barra !== null && getComputedStyle(barra).position === 'sticky';
+  }, false);
   const opcionesALaVista = useAlaVista(() => todos('.caso .panel-fase .opcion').slice(1, 2));
   const ideaALaVista = useAlaVista(() => todos('.caso [data-idea]'));
   // Sin memoria, tabular hasta la acción principal desplaza la página, oculta la idea y nunca se llega a la variante siguiente.
@@ -311,8 +360,9 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const rotulos =
     principal.tipo === 'comprobar'
       ? ['Ir a las opciones', 'Comprobar mi respuesta']
-      : fase === 'cierre'
-        ? ['Ver la idea clave', principal.tipo === 'siguiente' ? principal.texto : 'Elegir otro caso']
+      : // Al presentar, el alto de los rótulos del cierre se guarda desde el principio: los controles no se mueven.
+        presentacion || fase === 'cierre'
+        ? ['Ver la idea clave', variante.cierre.siguiente?.texto ?? 'Elegir otro caso']
         : [];
 
   // La acción principal: una por estado, decidida por el motor. La vista solo añade dos pasos de lectura.
@@ -482,8 +532,12 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
       : `Se ejecutó la línea ${operacion.sentencia.slice(1)}.`;
   // Lo que responde una condición, o que el ciclo se agote, no cambia la memoria: se dice con la frase.
   const decidido = clase === 'comparar' || clase === 'comprobar-vacia' || clase === 'agotar' ? ` ${operacion!.narracion.frase}` : '';
+  // Una excepción ya cierra la explicación diciendo que el programa se detiene.
+  const estadoFinal = fase === 'cierre' && !estado.excepcion ? 'Programa terminado. ' : '';
   const anuncio = reproduciendo
     ? ''
+    : presentacion
+    ? explicado && estadoFinal + explicado
     : fase === 'pregunta'
       ? `${ejecutada} ${variante.prediccion.pregunta}`.trim()
       : fase === 'respuesta'
@@ -552,7 +606,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
 
       {cajon && (
         <Dialogo key={cajon} nombre={NOMBRES_CAJON[cajon]} onCerrar={cerrarCajon}>
-          {cajon === 'ayuda' && <AyudaCaso capitulo={capitulo} variante={variante} resuelta={resuelta} />}
+          {cajon === 'ayuda' && <AyudaCaso capitulo={capitulo} variante={variante} resuelta={resuelta} objetivo={presentacion ? variante.proposito : capitulo.objetivo} />}
           {cajon === 'docente' && <AyudaDocente capitulo={capitulo} proposito={variante.proposito} comparable={variante.comparacion !== undefined} />}
           {cajon === 'opciones' && (
             <Opciones
@@ -638,6 +692,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             sesion={sesion}
             estado={estado}
             operacion={operacion}
+            explicacion={explicacion}
             principal={principal}
             comparable={comparable}
             despachar={enviar}
@@ -651,7 +706,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
 
       <Barra
         formasContador={formasContador}
-        principal={{ texto: accion.texto, icono: accion.tipo === 'avanzar', onApoyar: apoyarPrincipal, onActivar: activarPrincipal, reservas: rotulos.filter((r) => r !== accion.texto) }}
+        principal={{ texto: accion.texto, icono: accion.tipo === 'avanzar', sitioIcono: presentacion, onApoyar: apoyarPrincipal, onActivar: activarPrincipal, reservas: rotulos.filter((r) => r !== accion.texto) }}
         onRetroceder={() => cursor > 0 && enviar({ tipo: 'retroceder' })}
         sinAtras={cursor === 0}
         contador={contador}
@@ -659,6 +714,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         onReiniciar={() => (cursor > 0 || reproduciendo) && enviar({ tipo: 'reiniciar' })}
         sinReinicio={cursor === 0 && !reproduciendo}
         reproduciendo={reproduciendo}
+        reproductorFijo={presentacion && unaColumna}
         alFinal={alFinal}
         sinReproduccion={!reproduciendo && !alFinal && cursor >= maximo}
         onReproducir={() => (reproduciendo || alFinal || cursor < maximo) && alternarReproduccion()}

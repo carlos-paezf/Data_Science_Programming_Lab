@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { generarTraza, siguienteDe, type AccionSesion, type Sesion } from '../domain';
+import type { AccionSesion, Sesion } from '../domain';
 import type { Prediccion } from '../content';
 
 interface Props {
@@ -18,17 +18,6 @@ export default function PanelPregunta({ prediccion: p, sesion, despachar }: Prop
     pedida.current = false;
     if (sesion.pistas >= p.pistas.length) (lista.current?.lastElementChild as HTMLElement | null)?.focus();
   }, [sesion.pistas, p]);
-  if (sesion.modo === 'presentacion') {
-    return (
-      <>
-        <h2>Predicción</h2>
-        <p>
-          Comenta tu respuesta antes de ejecutar la línea{' '}
-          {siguienteDe(generarTraza(sesion.capituloId, sesion.varianteId), sesion.cursor)?.sentencia.slice(1)}.
-        </p>
-      </>
-    );
-  }
   const total = p.pistas.length;
   return (
     <>

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir as abrirCaso, abrirDetalles, boton, cerrar, combo, copiarEnlace, cursor, ejecutar, expect, lineaActiva, modo, panel, paso, ponerModo, region, ruta, sinPausa, test, velocidad } from './apoyo';
+import { abrir as abrirCaso, abrirDetalles, boton, cerrar, combo, copiarEnlace, cursor, ejecutar, expect, lineaActiva, modo, objetivo, panel, paso, ponerModo, region, revelar, ruta, test, velocidad } from './apoyo';
 
 /** Adelanta el reloj en tramos hasta el siguiente paso; los tiempos exactos se comprueban en movimiento.spec.ts. */
 async function siguiente(page: Page, tramo = 100) {
@@ -16,20 +16,18 @@ async function abrirConReloj(page: Page, url: string) {
   await page.clock.pauseAt(60_000);
 }
 
-test('reproducir, pausa en la predicción, continuar, final y «Repetir»', async ({ page }) => {
+test('reproducir sin detenerse en el antiguo punto, con su explicación, final y «Repetir»', async ({ page }) => {
   await abrirConReloj(page, ruta('referencias', 'alias'));
   await boton(page, 'Reproducir').click();
   await expect(boton(page, 'Pausar')).toBeVisible();
   await siguiente(page);
   await siguiente(page);
-  await expect(boton(page, 'Reproducir')).toBeVisible();
-  const prediccion = region(page, 'Predicción');
-  await expect(prediccion).toContainText('Comenta tu respuesta antes de ejecutar la línea 3');
-  await expect(page.locator('.pregunta-vigente')).toContainText('¿cambiará cupos?');
+  // En el antiguo punto de predicción sigue reproduciendo y explica el paso; no pregunta.
+  await expect(boton(page, 'Pausar')).toBeVisible();
+  await expect(region(page, 'Explicación')).toContainText('Memoria:');
+  await expect(region(page, 'Explicación')).toContainText(/Sigue\b.*línea 3/);
+  await expect(region(page, 'Predicción')).toHaveCount(0);
   await expect(page.getByRole('radiogroup', { name: 'Tu predicción' })).toHaveCount(0);
-  await page.clock.runFor(20_000);
-  expect(await cursor(page), 'no avanza solo tras la pausa').toBe(2);
-  await boton(page, 'Reproducir').click();
   await siguiente(page);
   await siguiente(page);
   await expect(boton(page, 'Repetir')).toBeVisible();
@@ -40,9 +38,8 @@ test('reproducir, pausa en la predicción, continuar, final y «Repetir»', asyn
 });
 
 for (const valor of ['0.5', '2'] as const) {
-  test(`velocidad ${valor} sin pausa: cambia el ritmo, no los valores`, async ({ page }) => {
+  test(`velocidad ${valor}: cambia el ritmo, no los valores`, async ({ page }) => {
     await abrirConReloj(page, ruta('indices', 'ultimo'));
-    await sinPausa(page);
     await velocidad(page, valor);
     await boton(page, 'Reproducir').click();
     // A 0,5× cada paso dura varios segundos: con tramos de 100 ms las órdenes agotaban el plazo. El tramo sigue
@@ -67,7 +64,8 @@ test('cambiar variante o modo durante la reproducción la detiene y no quedan te
   await ponerModo(page, 'Estudiar');
   await expect(boton(page, 'Reproducir')).toBeVisible();
   await page.clock.runFor(10_000);
-  expect(await cursor(page)).toBe(1);
+  // Sin intento guardado, la práctica empieza de cero (DSP-2.1 P5) y nada la mueve sola.
+  expect(await cursor(page)).toBe(0);
   // Avanzar y el deslizador también detienen.
   await boton(page, 'Reproducir').click();
   await ejecutar(page).click();
@@ -76,7 +74,6 @@ test('cambiar variante o modo durante la reproducción la detiene y no quedan te
 
 test('cambiar la velocidad entre reproducciones cambia el ritmo desde ese momento', async ({ page }) => {
   await abrirConReloj(page, ruta('indices', 'ultimo'));
-  await sinPausa(page);
   await boton(page, 'Reproducir').click();
   await siguiente(page);
   // Abrir «Opciones» pausa; el paso y el orden no cambian.
@@ -145,7 +142,7 @@ test('teclado: sin efecto en controles de formulario ni con modificadores; Espac
   expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   // Los controles de «Opciones» tampoco disparan atajos.
   await boton(page, 'Opciones').click();
-  for (const control of [combo(page, 'Velocidad'), combo(page, 'Tamaño de texto'), modo(page, 'Presentación'), page.getByRole('checkbox', { name: 'Pausar en la predicción' })]) {
+  for (const control of [combo(page, 'Velocidad'), combo(page, 'Tamaño de texto'), modo(page, 'Presentación'), modo(page, 'Estudiar')]) {
     await control.focus();
     await page.keyboard.press('r');
     await page.keyboard.press('f');
@@ -207,6 +204,10 @@ test('detalles a demanda en las tres vistas; la ayuda docente es la del capítul
   await cerrar(page);
   await ponerModo(page, 'Estudiar');
   await expect(boton(page, 'Ayuda docente')).toHaveCount(0);
+  // La práctica empieza de cero: se vuelve a la línea 3 por su compuerta.
+  await paso(page).fill('2');
+  await revelar(page);
+  await ejecutar(page).click();
   await abrirDetalles(page);
   await expect(region(page, 'Historial').getByRole('listitem')).toHaveCount(3);
 });
@@ -224,6 +225,6 @@ test('portapapeles y pantalla completa no disponibles: campo manual en el diálo
   await page.keyboard.press('f');
   const aviso = page.getByText(/pantalla completa no está disponible/).filter({ visible: true }).first();
   await expect(aviso).toContainText('F11');
-  const [a, p] = [(await aviso.boundingBox())!, (await page.locator('.pregunta-vigente').boundingBox())!];
-  expect(a.y >= p.y + p.height || a.y + a.height <= p.y, 'el aviso no cae sobre la pregunta').toBe(true);
+  const [a, p] = [(await aviso.boundingBox())!, (await objetivo(page).boundingBox())!];
+  expect(a.y >= p.y + p.height || a.y + a.height <= p.y, 'el aviso no cae sobre el objetivo').toBe(true);
 });

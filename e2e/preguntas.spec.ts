@@ -1,6 +1,6 @@
 // Nada ajeno al código distingue éxito de fallo antes de responder; una pregunta por momento.
 import type { Page } from '@playwright/test';
-import { abrir, boton, cerrar, combo, cursor, expect, opciones, panel, paso, principal, pregunta, region, revelar, ruta, test, contadorDe, pasosReferencia } from './apoyo';
+import { abrir, boton, cerrar, combo, cursor, expect, maximoPresentacion, objetivo, opciones, panel, paso, principal, pregunta, region, revelar, ruta, test, contadorDe, pasosReferencia } from './apoyo';
 import { glosario } from '../src/content';
 import { capituloDe, lineaDeIndice, varianteDe } from './contenido';
 import { evaluacion, VARIANTES, VARIANTES_BANCO, variante } from './contrato';
@@ -57,7 +57,7 @@ for (const [bien, mal] of EXITO_FALLO) {
   const b = variante(mal);
   for (const modoCaso of ['presentacion', 'exploracion', 'evaluacion'] as const) {
     test(`${modoCaso}: ${bien} y ${mal} no se distinguen antes de responder`, async ({ page }) => {
-      const huellas = [];
+      const huellas: Awaited<ReturnType<typeof huella>>[][] = [];
       for (const v of [a, b]) {
         await page.goto('about:blank');
         await abrir(page, ruta(v.capitulo, v.variante, modoCaso));
@@ -70,7 +70,10 @@ for (const [bien, mal] of EXITO_FALLO) {
           if (patron) expect(momentos.at(-1)!.anuncio, 'el anuncio no dice el resultado').not.toMatch(patron);
         huellas.push(momentos);
       }
-      expect(huellas[1]).toEqual(huellas[0]);
+      // DSP-2.1: en Presentación el anuncio explica cada paso con sus datos y no hay predicción que proteger. Se exige
+      // que no anuncie el desenlace (arriba) y que los controles no lo delaten.
+      const comparable = (m: typeof huellas) => (modoCaso === 'presentacion' ? m.map((x) => x.map(({ anuncio: _, ...resto }) => resto)) : m);
+      expect(comparable(huellas)[1]).toEqual(comparable(huellas)[0]);
     });
   }
 }
@@ -78,10 +81,11 @@ for (const [bien, mal] of EXITO_FALLO) {
 for (const v of [...VARIANTES, ...VARIANTES_BANCO]) {
   test(`contador y salto al final: ${v.nombre}`, async ({ page }) => {
     await abrir(page, ruta(v.capitulo, v.variante));
-    await expect(paso(page)).toHaveAttribute('max', String(v.maximo));
+    const maximo = maximoPresentacion(v);
+    await expect(paso(page)).toHaveAttribute('max', String(maximo));
     await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(v, 0));
     await expect(page.getByText(contadorDe(v, 0), { exact: true })).toBeVisible();
-    await paso(page).fill(String(v.maximo));
+    await paso(page).fill(String(maximo));
     await expect(paso(page)).toHaveValue(String(v.pasos));
     await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(v, v.pasos));
     await expect(page.getByText(contadorDe(v, v.pasos), { exact: true })).toBeVisible();
@@ -89,40 +93,51 @@ for (const v of [...VARIANTES, ...VARIANTES_BANCO]) {
     await expect(principal(page)).not.toHaveText(/Programa (terminado|detenido)|Ejecutar/);
   });
 
-  test(`una sola pregunta, arriba, y cambia en p*: ${v.nombre}`, async ({ page }) => {
-    for (const modoCaso of ['presentacion', 'exploracion']) {
-      await page.goto('about:blank');
-      await abrir(page, ruta(v.capitulo, v.variante, modoCaso));
-      await expect(pregunta(page)).toHaveCount(1);
-      await expect(pregunta(page), `${modoCaso}: consigna`).toHaveText(v.consigna);
-      await expect(region(page, 'Pregunta').locator('.pregunta-vigente')).toHaveCount(1);
-      await paso(page).fill(String(v.pausa));
-      await expect(pregunta(page), `${modoCaso}: en p*`).toHaveText(v.pregunta);
-      await expect(page.getByText(v.pregunta, { exact: true }), 'una sola vez a la vista').toHaveCount(1);
-      await expect(page.locator('.panel-fase'), 'no se repite en el panel').not.toContainText(v.pregunta);
+  test(`un solo enunciado arriba; la pregunta solo en la práctica y cambia en p*: ${v.nombre}`, async ({ page }) => {
+    const proposito = varianteDe(v.capitulo, v.variante).proposito;
+    await abrir(page, ruta(v.capitulo, v.variante));
+    for (const p of [0, v.pausa]) {
+      await paso(page).fill(String(p));
+      await expect(objetivo(page)).toContainText(proposito);
+      await expect(page.getByText(proposito, { exact: true }).filter({ visible: true }), 'una sola vez a la vista').toHaveCount(1);
+      await expect(page.locator('.panel-fase'), 'no se repite en el panel').not.toContainText(proposito);
+      await expect(page.getByText(v.pregunta, { exact: true })).toHaveCount(0);
+      await expect(page.getByText(v.consigna, { exact: true })).toHaveCount(0);
     }
+    await page.goto('about:blank');
+    await abrir(page, ruta(v.capitulo, v.variante, 'exploracion'));
+    await expect(pregunta(page)).toHaveCount(1);
+    await expect(pregunta(page), 'consigna').toHaveText(v.consigna);
+    await expect(region(page, 'Pregunta').locator('.pregunta-vigente')).toHaveCount(1);
+    await paso(page).fill(String(v.pausa));
+    await expect(pregunta(page), 'en p*').toHaveText(v.pregunta);
+    await expect(page.getByText(v.pregunta, { exact: true }), 'una sola vez a la vista').toHaveCount(1);
+    await expect(page.locator('.panel-fase'), 'no se repite en el panel').not.toContainText(v.pregunta);
     await page.goto('about:blank');
     await abrir(page, evaluacion(v.capitulo, v.version));
     await expect(pregunta(page), 'autoevaluación: siempre la pregunta').toHaveText(v.pregunta);
     await expect(page.getByText(v.consigna)).toHaveCount(0);
   });
 
-  test(`Ayuda y ayuda docente en p* no dicen el resultado: ${v.nombre}`, async ({ page }) => {
+  test(`Presentación: la ayuda docente no dice el resultado y la Ayuda no cambia al cruzar p*: ${v.nombre}`, async ({ page }) => {
     await abrir(page, ruta(v.capitulo, v.variante));
     await paso(page).fill(String(v.pausa));
-    for (const nombre of ['Ayuda', 'Ayuda docente']) {
-      await boton(page, nombre).click();
-      if (nombre === 'Ayuda docente') {
-        const dicho = await panel(page).innerText();
-        for (const patron of [AVISOS, LITERALES[v.capitulo]]) if (patron) expect.soft(dicho, nombre).not.toMatch(patron);
-      } else await sinAmpliacion(page, v);
+    await boton(page, 'Ayuda docente').click();
+    const dicho = await panel(page).innerText();
+    for (const patron of [AVISOS, LITERALES[v.capitulo]]) if (patron) expect.soft(dicho, 'Ayuda docente').not.toMatch(patron);
+    await cerrar(page);
+    const ayuda = async () => {
+      await boton(page, 'Ayuda').click();
+      await expect(panel(page)).toContainText(/error frecuente/i);
+      await expect(panel(page)).toContainText(/ejemplo/i);
+      await expect(panel(page)).toContainText(/glosario/i);
+      const texto = await panel(page).innerText();
       await cerrar(page);
-    }
+      return texto;
+    };
+    const enElPunto = await ayuda();
     await paso(page).fill(String(v.pausa + 1));
-    await boton(page, 'Ayuda').click();
-    await expect(panel(page)).toContainText(/error frecuente/i);
-    await expect(panel(page)).toContainText(/ejemplo/i);
-    await expect(panel(page)).toContainText(/glosario/i);
+    expect(await ayuda()).toBe(enElPunto);
   });
 
   test(`en Estudiar, la Ayuda completa llega al resolver: ${v.nombre}`, async ({ page }) => {
@@ -134,6 +149,7 @@ for (const v of [...VARIANTES, ...VARIANTES_BANCO]) {
     await revelar(page);
     await boton(page, 'Ayuda').click();
     await expect(panel(page)).toContainText(/error frecuente/i);
+    await expect(panel(page)).toContainText(/ejemplo/i);
     await expect(panel(page)).toContainText(/glosario/i);
     await expect(opciones(page)).toHaveCount(0);
   });

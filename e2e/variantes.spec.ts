@@ -1,7 +1,7 @@
 // Las 22 variantes de punta a punta. Los valores esperados salen de la referencia CPython; el orden de las líneas,
 // de las matrices escritas a mano. Un paso no es una línea: hay vueltas, ámbito local y «recibir».
 import type { Page } from '@playwright/test';
-import { abrirDetalles, avanzar, avanzarA, BASES, boton, casos, contadorDe, expect, lineal, paso, pasosReferencia, principal, ruta, test, type Caso, type PasoReferencia, ejecutar, esperarCodigo } from './apoyo';
+import { abrirDetalles, avanzar, avanzarA, BASES, boton, casos, contadorDe, expect, lineal, paso, pasosReferencia, ponerModo, principal, ruta, test, type Caso, type PasoReferencia, ejecutar, esperarCodigo } from './apoyo';
 import { capitulos } from '../src/content';
 import { formaDe, lineaDeIndice } from './contenido';
 
@@ -19,8 +19,8 @@ const objetoDe = (n: Nombre) => n.lista ?? n.tupla ?? n.diccionario;
 const esObjeto = (n: Nombre) => objetoDe(n) !== undefined;
 const porTexto = <T,>(filas: T[]) => [...filas].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
-/** `pendiente`: con la predicción sin resolver no hay contadores (sus valores en esos pasos, en revision11c.spec.ts). */
-function esperado(c: Caso, r: PasoReferencia | undefined, indexado: boolean, pendiente: boolean) {
+/** En Presentación no hay predicción pendiente: los contadores dicen la verdad en todos los pasos (DSP-2.1 P10). */
+function esperado(c: Caso, r: PasoReferencia | undefined, indexado: boolean) {
   const locales = (r?.local?.nombres ?? []) as Nombre[];
   const nombres = [...((r?.nombres ?? []) as Nombre[]), ...locales];
   const conDiccionario = pasosReferencia(c.capitulo, c.variante).some((x) => Object.keys((x as { diccionarios?: object }).diccionarios ?? {}).length > 0);
@@ -41,9 +41,7 @@ function esperado(c: Caso, r: PasoReferencia | undefined, indexado: boolean, pen
     ]),
     salida: r?.salida.join('\n') ?? '',
     excepcion: r?.excepcion ? `${r.excepcion.clase}: ${r.excepcion.mensaje}` : '',
-    metricas: pendiente
-      ? []
-      : conDiccionario
+    metricas: conDiccionario
         ? [nombres.length, Object.keys(r?.diccionarios ?? {}).length, Object.keys(r?.tuplas ?? {}).length, r?.salida.length ?? 0]
         // Por forma: un programa de escalares no puede tener listas y no las cuenta.
         : formaDe(c.capitulo, c.variante) === 'escalares'
@@ -152,7 +150,7 @@ for (const base of BASES) {
           // Los rótulos negativos aparecen desde que se ejecuta la primera línea que accede por índice.
           const acceso = lineaDeIndice(caso.capitulo, caso.variante);
           const indexado = acceso > 0 && caso.visitas.slice(0, p).some((x) => x.linea === acceso);
-          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(caso, referencia[p - 1], indexado, p <= caso.pausa));
+          await expect.poll(() => leer(page), { message: `paso ${p}` }).toEqual(esperado(caso, referencia[p - 1], indexado));
           await expect(paso(page)).toHaveAttribute('aria-valuetext', contadorDe(caso, p));
           const r = referencia[p - 1];
           if (base && r) {
@@ -235,8 +233,14 @@ test('cambiar de capítulo por el índice y de variante desde el selector', asyn
   await page.getByRole('link', { name: 'Tipos de datos', exact: true }).click();
   await page.getByRole('link', { name: 'Volver al índice' }).click();
   await page.getByRole('link', { name: 'Índices de una lista', exact: true }).click();
-  await expect(page).toHaveURL(/#\/caso\/indices\?modo=exploracion&v=01$/);
+  await expect(page).toHaveURL(/#\/caso\/indices\?modo=presentacion&v=01$/);
   await page.getByRole('combobox', { name: 'Variante', exact: true }).selectOption({ label: 'Lista vacía, índice -1' });
-  await expect(page).toHaveURL(/modo=exploracion&v=02$/);
+  await expect(page).toHaveURL(/modo=presentacion&v=02$/);
   await expect(page.locator('[data-linea="L1"] code')).toHaveText('paradas = []');
+  // El selector conserva el modo también en Estudiar.
+  await ponerModo(page, 'Estudiar');
+  await expect(page).toHaveURL(/modo=exploracion&v=02$/);
+  await page.getByRole('combobox', { name: 'Variante', exact: true }).selectOption({ index: 0 });
+  await expect(page).toHaveURL(/modo=exploracion&v=\d\d$/);
+  await expect(page).not.toHaveURL(/v=02$/);
 });

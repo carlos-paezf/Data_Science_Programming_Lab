@@ -206,3 +206,37 @@ Tres revisores por candidata, la suite y el barrido. Solo lo que cambió el prod
 | 12 | Windows | media | Con 8 procesos, los recorridos largos agotaban el plazo | 5 procesos; plazos intactos |
 
 Límites aceptados: apartado «Límites» de `docs/informe-2.md`.
+
+# DSP-2.1
+
+Tres revisores (Progreso; Explicaciones; Uso: navegación, accesibilidad y práctica) y las suites. Solo lo que cambió el producto o queda como límite.
+
+| Candidata | Origen | Severidad | Hallazgo | Decisión |
+|---|---|---|---|---|
+| a | Progreso | alta | Una autoevaluación resuelta se borraba al pasar por Presentación y elegir Estudiar | corregido, con prueba |
+| a | Progreso | alta | Un estudio resuelto se perdía tras autoevaluarse en otra versión | corregido, con prueba |
+| a | Progreso | media | Practicar otra versión borraba el intento anterior | corregido, con prueba |
+| a | Explicaciones | media | Ideas sin explicar: los números de la división, qué lista no cambia, la causa del `KeyError` y el desglose de la expresión | corregido, con prueba |
+| a | Uso | media | En teléfono, Reproducir escondía «Pausar» y movía la página a quien estaba leyendo | corregido, con prueba |
+| a | Uso | media | La explicación quedaba cortada aunque cabía; con colores forzados no se veía el deslizador | corregido, con prueba |
+| g | Progreso | alta | «Volver a estudiar» llevaba a otra versión y borraba la respuesta | causa repetida, un solo intento por caso: ahora hay uno por caso, versión y modo |
+| g | Explicaciones | baja | Una razón repetida, el rango de índices oculto y el punto decimal sin explicar | corregido |
+| g | Uso | baja | Deslizar desde la barra no soltaba el seguimiento; idea clave tapada a 600 px de alto | corregido, con prueba |
+| h | Suite completa | media | La barra medía 72 px a 390 px de ancho, con un tope de 62 | corregido; tope intacto |
+| i | Progreso | — | Sin hallazgos | — |
+| i | Uso | media | Opciones prometía empezar en la pregunta aunque ya hubiera respuesta | corregido el texto, con prueba |
+| i | Linux | media | Con fuente ancha, una frase añadida en la ronda anterior hacía desbordar 6 px el cierre de `promedio` | corregido: frase más corta |
+| j | Explicaciones y Uso | baja | La primera corrección de Opciones prometía «verás tu respuesta» también a quien solo respondió en Estudiar o la dejó en el cierre | corregido, con prueba |
+| k | Los tres | — | Sin hallazgos | — |
+| i | Explicaciones | baja | «Responde verdadero o falso» podía leerse como consigna | corregido, con prueba |
+
+Límites anteriores a DSP-2.1:
+
+- Al avanzar muy deprisa en `promedio`, la flecha de `datos` queda a unos píxeles de su caja.
+- En una columna, el deslizador puede quedar oculto al moverlo con las flechas.
+- El foco se pierde al retroceder con ← desde un control del cierre.
+- Los atajos R y F no se pueden desactivar (WCAG 2.1.4).
+- Reproducir solo anuncia el final a los lectores de pantalla.
+- No hay estilos de impresión.
+
+Además, con inercia del panel táctil, pulsar Reproducir puede soltar el seguimiento; vuelve al pausar y reproducir.

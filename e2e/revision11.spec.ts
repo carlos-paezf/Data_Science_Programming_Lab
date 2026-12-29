@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de docs/hallazgos.md, «DSP-1.1 · Ronda 1» (diseño §8). R1-02, R1-03, R1-04 y R2-3
 // son de texto y los cubren las pruebas unitarias.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, copiarEnlace, cursor, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, tamano, test, esperarCodigo } from './apoyo';
+import { abrir, boton, copiarEnlace, cursor, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, tamano, test, esperarCodigo } from './apoyo';
 import { evaluacion, VARIANTES } from './contrato';
 
 const ANCHA = 'body, body button, body select, body input { font-family: Verdana, "DejaVu Sans", sans-serif !important }';
@@ -89,7 +89,6 @@ for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('referencias', 'alias'));
       await tamano(page, t);
-      await sinPausa(page);
       await paso(page).fill('3');
       await boton(page, 'Comparar con copy()').click();
       const dialogo = page.locator('dialog:modal');
@@ -178,7 +177,6 @@ async function fotogramasDeL3(page: Page, mirar: (t: number) => Promise<void>) {
 }
 async function antesDeL3(page: Page, capitulo: string, variante: string) {
   await abrir(page, ruta(capitulo, variante));
-  await sinPausa(page);
   await paso(page).fill('2');
   await dosFotogramas(page);
   await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
@@ -244,7 +242,6 @@ test.describe('fuente ancha', () => {
       await page.setViewportSize({ width: ancho, height: alto });
       await abrir(page, ruta('indices', variante));
       await page.addStyleTag({ content: ANCHA });
-      await sinPausa(page);
       for (const t of ['85', '100', '115', '140']) {
         await tamano(page, t);
         for (const p of ['2', '3']) {
@@ -292,7 +289,6 @@ for (const [capitulo, variante] of [['indices', 'ultimo'], ['indices', 'primero'
   test(`R1-05 las flechas quedan dentro del diagrama a 320px (${capitulo}/${variante})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await abrir(page, ruta(capitulo, variante));
-    await sinPausa(page);
     for (const t of ['85', '100', '115', '140']) {
       await tamano(page, t);
       for (const p of ['2', '3']) {
@@ -314,11 +310,11 @@ for (const [capitulo, variante] of [['indices', 'ultimo'], ['indices', 'primero'
   });
 }
 
-// R1-06 y R2-6: una tecla mantenida o un doble clic no cruzan la pausa.
+// R1-06 y R2-6: una tecla mantenida o un doble clic no cruzan la pausa. La pausa es de la práctica (DSP-2.1).
 for (const [capitulo, variante, pausa] of [['tipos', 'texto', 1], ['indices', 'ultimo', 2], ['referencias', 'copia', 2]] as const) {
   for (const tecla of ['ArrowRight', 'Enter', 'Space'] as const) {
     test(`R2-6 ${tecla} mantenida no cruza la pausa (${capitulo})`, async ({ page }) => {
-      await abrir(page, ruta(capitulo, variante));
+      await abrir(page, ruta(capitulo, variante, 'exploracion'));
       if (tecla !== 'ArrowRight') await ejecutar(page).focus();
       for (let i = 0; i < 8; i += 1) await page.keyboard.down(tecla);
       await page.keyboard.up(tecla);
@@ -329,7 +325,7 @@ for (const [capitulo, variante, pausa] of [['tipos', 'texto', 1], ['indices', 'u
   }
   for (const clics of [2, 3]) {
     test(`R1-06 ${clics} clics seguidos en «Ejecutar línea» no cruzan la pausa (${capitulo})`, async ({ page }) => {
-      await abrir(page, ruta(capitulo, variante));
+      await abrir(page, ruta(capitulo, variante, 'exploracion'));
       await paso(page).fill(String(pausa - 1));
       await ejecutar(page).click({ clickCount: clics, delay: 30 });
       await dosFotogramas(page);

@@ -122,5 +122,5 @@ export const ciudades: Capitulo = {
     errorFrecuente: 'Creer que el ciclo ordena los elementos antes de recorrerlos.',
     ejemplo: 'Con notas = [3, 1], un for toma primero el 3.',
   },
-  ayudaDocente: ['Pide decir qué dato tiene ciudad en cada vuelta.'],
+  ayudaDocente: ['Señala en cada vuelta qué dato tiene ciudad.'],
 };

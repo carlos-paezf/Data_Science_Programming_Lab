@@ -34,6 +34,23 @@ export const textosLibres = ({ id, titulo, situacion, variantes }: Capitulo): [c
 
 export function validarCapitulo(capitulo: Capitulo): void {
   validarForma(capitulo);
+  for (const v of capitulo.variantes) {
+    const { demostracion } = v;
+    if (!demostracion) continue;
+    const rechazar = (motivo: string): never => {
+      throw new ConfiguracionInvalida(`${capitulo.id}/${v.id}: ${motivo}`);
+    };
+    if (!demostracion.texto.trim()) rechazar('demostracion necesita un texto');
+    const traza = trazarPrograma(capitulo.id, v.id, v.instrucciones);
+    let paso = 0;
+    try {
+      paso = pasoDe(traza, demostracion.tras);
+    } catch (e) {
+      if (!(e instanceof ConfiguracionInvalida)) throw e;
+      rechazar(`demostracion: ${e.message}`);
+    }
+    if (paso <= pasoDe(traza, v.prediccion.pausaTras)) rechazar('demostracion va en un paso posterior a la pausa');
+  }
   // Los puntos de una comparación se resuelven sobre las dos ejecuciones antes de que alguien la abra.
   for (const definicion of capitulo.comparaciones ?? []) {
     const lados = definicion.variantes.map((id) => {

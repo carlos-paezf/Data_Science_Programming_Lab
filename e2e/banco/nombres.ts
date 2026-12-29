@@ -134,5 +134,5 @@ export const nombres: Capitulo = {
     errorFrecuente: 'Creer que cada nombre guarda su propia lista.',
     ejemplo: 'dias.copy() crea otra lista.',
   },
-  ayudaDocente: ['Pide seguir las flechas antes de ejecutar la línea 3.'],
+  ayudaDocente: ['Sigue las flechas antes y después de la línea 3.'],
 };

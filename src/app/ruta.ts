@@ -1,11 +1,10 @@
 import { capitulos } from '../content';
 import { buscar } from '../content/buscar';
-import type { ModoId, Sesion } from '../domain';
+import { MODO_POR_DEFECTO, type ModoId, type Sesion } from '../domain';
 
 export type Ruta =
   | { tipo: 'indice' }
-  // `versionExplicita`: la dirección nombra el ejercicio (`v`, o `variante`).
-  | { tipo: 'caso'; capituloId: string; varianteId: string; modo: ModoId; versionExplicita: boolean }
+  | { tipo: 'caso'; capituloId: string; varianteId: string; modo: ModoId }
   // `capituloId` solo aparece si el capítulo existe.
   | { tipo: 'error'; mensaje: string; capituloId?: string };
 
@@ -79,13 +78,12 @@ export function analizarRuta(hash: string): Ruta {
   const porVersion = capitulo.variantes.find((v) => v.version === version);
   if (version !== undefined && !porVersion) return error('El parámetro «v» no es válido para este capítulo.');
   const varianteId = porVersion?.id ?? variantes[0] ?? capitulo.variantePredeterminada;
-  const modo = modos[0] ?? 'exploracion';
+  const modo = modos[0] ?? MODO_POR_DEFECTO;
   if (!capitulo.variantes.some((v) => v.id === varianteId)) {
     return error('El parámetro «variante» no es válido para este capítulo.');
   }
   if (!esModo(modo)) return error('El parámetro «modo» no es válido.');
-  const versionExplicita = version !== undefined || variantes.length > 0;
-  return { tipo: 'caso', capituloId: capitulo.id, varianteId, modo, versionExplicita };
+  return { tipo: 'caso', capituloId: capitulo.id, varianteId, modo };
 }
 
 /** Fragmento del enlace. Nombra la versión en los tres modos: la variante anunciaría el resultado. */

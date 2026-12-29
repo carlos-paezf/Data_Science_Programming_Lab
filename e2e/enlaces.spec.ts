@@ -157,7 +157,6 @@ for (const [nombre, cambio] of [
   ['cursor no entero', { cursor: 1.5 }],
   ['opción inexistente', { opcion: 'zz' }],
   ['comprobada sin opción', { resolucion: 'comprobada', opcion: null }],
-  ['otra variante', { varianteId: 'nada' }],
 ] as const) {
   test(`dspl:estudio con ${nombre}: se descarta sin romper`, async ({ page }) => {
     await abrir(page, ruta('referencias', 'copia', 'exploracion'));
@@ -165,9 +164,7 @@ for (const [nombre, cambio] of [
     await page.evaluate((c) => {
       const clave = Object.keys(sessionStorage).find((k) => k.startsWith('dspl:estudio'))!;
       const dato = JSON.parse(sessionStorage.getItem(clave)!);
-      // Una entrada por capítulo, bien sea por clave o dentro del objeto.
-      const entrada = dato.cursor === undefined ? dato.referencias : dato;
-      Object.assign(entrada, c);
+      Object.assign(dato.referencias.copia.exploracion, c);
       sessionStorage.setItem(clave, JSON.stringify(dato));
     }, cambio);
     await page.reload();
@@ -176,6 +173,32 @@ for (const [nombre, cambio] of [
     await expect(boton(page, 'Volver a intentar')).toHaveCount(0);
   });
 }
+
+test('dspl:estudio con otra variante: se descarta sin romper', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  await ejecutar(page).click();
+  await page.evaluate(() => {
+    const dato = JSON.parse(sessionStorage.getItem('dspl:estudio')!);
+    sessionStorage.setItem('dspl:estudio', JSON.stringify({ referencias: { nada: dato.referencias.copia } }));
+  });
+  await page.reload();
+  await expect(paso(page)).toHaveValue('0');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('lo guardado con el formato anterior se retoma, con su estudio de origen', async ({ page }) => {
+  await abrir(page, ruta('referencias', 'copia', 'exploracion'));
+  await page.evaluate(() => {
+    const origen = { varianteId: 'alias', cursor: 1, resolucion: 'pendiente', opcionElegida: null, pistas: 0 };
+    const anterior = { varianteId: 'copia', modo: 'evaluacion', cursor: 2, resolucion: 'comprobada', opcion: 'o2', pistas: 0, origen };
+    sessionStorage.setItem('dspl:estudio', JSON.stringify({ referencias: anterior }));
+  });
+  await page.goto('about:blank');
+  await abrir(page, ruta('referencias', 'copia', 'evaluacion'));
+  await expect(region(page, 'Predicción')).toContainText('Elegiste:');
+  await abrir(page, ruta('referencias', 'alias', 'exploracion'));
+  await expect(paso(page)).toHaveValue('1');
+});
 
 test('v también vale fuera de la autoevaluación', async ({ page }) => {
   for (const m of ['presentacion', 'exploracion']) {

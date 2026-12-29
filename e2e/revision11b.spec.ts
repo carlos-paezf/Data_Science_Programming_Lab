@@ -1,6 +1,6 @@
 // Una regresión por hallazgo de docs/hallazgos.md, «DSP-1.1 · Ronda 2».
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, sinPausa, test, avanzarA } from './apoyo';
+import { abrir, boton, ejecutar, expect, opciones, paso, pregunta, region, revelar, ruta, test, avanzarA } from './apoyo';
 import { evaluacion, variante, VARIANTES, VARIANTES_BANCO } from './contrato';
 
 const fotograma = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -80,7 +80,6 @@ async function flechasQuietas(page: Page, raiz: Locator, control: Locator) {
 
 async function antesDe(page: Page, v: string, p: number) {
   await abrir(page, ruta('referencias', v));
-  await sinPausa(page);
   await paso(page).fill(String(p));
   await reposar(page);
 }
@@ -202,18 +201,19 @@ test.describe('táctil', () => {
 
   for (const [ancho, alto] of [[390, 844], [320, 640], [1280, 720]] as const) {
     for (const nombre of ['tipos/texto', 'indices/ultimo', 'referencias/copia']) {
-      test(`R3-10 doble toque en la pausa ejecuta una sola línea: ${nombre} a ${ancho}px`, async ({ page }) => {
+      test(`R3-10 doble toque al llegar a la pausa ejecuta una sola línea: ${nombre} a ${ancho}px`, async ({ page }) => {
         await page.setViewportSize({ width: ancho, height: alto });
         const v = variante(nombre);
-        await abrir(page, ruta(v.capitulo, v.variante));
-        await paso(page).fill(String(v.pausa));
+        await abrir(page, ruta(v.capitulo, v.variante, 'exploracion'));
+        await paso(page).fill(String(v.pausa - 1));
         await reposar(page);
         const b = (await ejecutar(page).boundingBox())!;
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
         await page.waitForTimeout(80);
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
         await fotograma(page);
-        await expect(paso(page)).toHaveValue(String(v.pausa + 1));
+        await expect(paso(page)).toHaveValue(String(v.pausa));
+        await expect(boton(page, 'Volver a intentar')).toHaveCount(0);
       });
     }
   }

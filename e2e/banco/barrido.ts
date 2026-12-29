@@ -74,7 +74,7 @@ function variante(id: string, capitulo: Capitulo, lado: Lado, n: number, giro: n
     anotaciones: Object.fromEntries(
       Object.entries(base.anotaciones).map(([linea, texto]) => {
         const i = planas(instrucciones).find((x) => x.id === linea);
-        return [linea, i?.op === 'si' && i.condicion.clase === 'comparar' ? `Pregunta si ${i.condicion.nombre} cumple la regla.` : texto];
+        return [linea, i?.op === 'si' && i.condicion.clase === 'comparar' ? `Comprueba si ${i.condicion.nombre} cumple la regla.` : texto];
       }),
     ),
     instrucciones,

@@ -654,10 +654,10 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       ejemplo: '"5" * 2 da "55". int("5") * 2 da 10.',
     },
     ayudaDocente: [
-      'Muestra la línea 1 y pregunta qué distingue a "7" de 7.',
-      'Pide la predicción antes de ejecutar la línea 2.',
-      'Compara «Texto "7"» con «int() con "7"»: ¿qué cambia en la línea 2?',
-      'Cierra con «int() con "7x"»: pregunta qué nombres habrá en memoria después de la línea 2.',
+      'Señala en la línea 1 las comillas de "7" y, en memoria, el tipo de unidades.',
+      'En la línea 2, sigue el dato desde unidades hasta resultado y relaciona lo que hace * con ese tipo.',
+      'Compara «Texto "7"» con «int() con "7"»: el dato es el mismo y cambia la línea 2.',
+      'Cierra con «int() con "7x"»: señala que en memoria no aparece resultado.',
     ],
   },
   {
@@ -700,9 +700,9 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
     },
     ayudaDocente: [
       'Cuenten en voz alta los elementos y sus posiciones, desde 0.',
-      'Detente tras la línea 2 y pide predecir qué hará la línea 3.',
-      'Pregunta cuál es el último índice válido y compáralo con la longitud.',
-      'Compara con «Lista vacía, índice -1»: ¿cuántas posiciones hay para consultar?',
+      'En la línea 2 señala el valor de i; en la línea 3, la celda que se lee o la que no existe.',
+      'Compara el último índice válido con la longitud: es uno menos.',
+      'Compara con «Lista vacía, índice -1»: allí no hay ninguna posición para consultar.',
     ],
   },
   {
@@ -741,10 +741,10 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
       ejemplo: 'Si a = [[1]] y b = a.copy(), entonces b[0] y a[0] son la misma lista interior.',
     },
     ayudaDocente: [
-      'Antes de la línea 2 pregunta cuántas listas habrá.',
-      'Sigue las flechas de cupos y prueba.',
-      'Ejecuta la línea 3, retrocede un paso y vuelve a avanzar.',
-      'Compara «Asignación directa» con «Copia con copy()» y pregunta cuándo usarían cada una.',
+      'Tras la línea 2, señala cuántas listas hay y a cuál llega cada flecha.',
+      'Sigue las flechas de cupos y prueba antes y después de la línea 3.',
+      'Retrocede un paso y vuelve a avanzar para comparar la lista antes y después de escribir.',
+      'Compara «Asignación directa» con «Copia con copy()»: cambia la línea 2 y, con ella, cuántas listas hay.',
     ],
   },
   coordenadas,

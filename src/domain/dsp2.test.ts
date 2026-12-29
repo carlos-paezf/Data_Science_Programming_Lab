@@ -311,8 +311,9 @@ describe('recorrido visible, contador y acción principal', () => {
     expect(recorridoVisible(tras('indices', 'fuera'))).toBe(4);
   });
 
-  it('en Presentación se resuelve al pasar la pausa', () => {
-    expect([8, 9].map((p) => resuelta(sesion('demoras', 'mayor', p)))).toEqual([false, true]);
+  it('en Presentación no hay nada que proteger; en Estudiar, solo responder resuelve', () => {
+    expect([8, 9].map((p) => resuelta(sesion('demoras', 'mayor', p, 'exploracion')))).toEqual([false, false]);
+    expect([8, 9].map((p) => resuelta(sesion('demoras', 'mayor', p)))).toEqual([true, true]);
   });
 
   it('el contador no dice cuántos pasos habrá', () => {

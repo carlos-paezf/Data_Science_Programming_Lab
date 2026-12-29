@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-/** Borde superior de lo que queda fijo abajo. */
-function techoDeBarra() {
+/** Borde superior de lo que queda fijo abajo: en dos columnas, el pie entero (la barra va dentro, con relleno). */
+export function techoDeBarra() {
   const barra = document.querySelector('.caso .barra');
-  return barra ? barra.getBoundingClientRect().top : window.innerHeight;
+  if (!barra) return window.innerHeight;
+  const pie = barra.closest('.pie-controles');
+  return (pie && getComputedStyle(pie).position === 'sticky' ? pie : barra).getBoundingClientRect().top;
 }
 
 export function todoALaVista(elementos: Element[]) {
@@ -32,6 +34,13 @@ export function useAlaVista(buscar: () => Element[]): boolean {
 }
 
 /** Una medida de lo que hay en pantalla, repetida al desplazar, cambiar el tamaño o desplegar. */
+/** Presentación a dos columnas en una ventana baja (proyector): ahí sobra lo que ya se ve en otra parte. */
+export const useProyeccionBaja = () =>
+  useMedida(() => {
+    const pie = document.querySelector('.modo-presentacion .pie-controles');
+    return pie !== null && getComputedStyle(pie).position === 'sticky' && matchMedia('(max-height: 48em)').matches;
+  }, false);
+
 export function useMedida<T extends string | boolean>(tomar: () => T, inicial: T): T {
   const [valor, setValor] = useState<T>(inicial);
   const medir = () => setValor(tomar());

@@ -127,7 +127,7 @@ describe('validarCapitulo', () => {
     variantes: programas.map((instrucciones, n) => {
       const { comparacion, ...v } = base.variantes[0]!;
       const siguiente = n + 1 < programas.length ? { varianteId: `v${n + 1}`, texto: 'Seguir' } : null;
-      return { ...v, consigna: '.', etiqueta: '.', id: `v${n}`, version: `0${n + 1}`, etiquetaNeutra: `Versión ${n + 1}`, instrucciones, prediccion: { ...v.prediccion, pregunta: '.', pausaTras: pausaDe(instrucciones), esperado: { ...v.prediccion.esperado, en: undefined } }, anotaciones: Object.fromEntries(aplanar(instrucciones).map((l) => [l.instruccion.id, 'a'])), cierre: { ...v.cierre, siguiente } };
+      return { ...v, demostracion: undefined, consigna: '.', etiqueta: '.', id: `v${n}`, version: `0${n + 1}`, etiquetaNeutra: `Versión ${n + 1}`, instrucciones, prediccion: { ...v.prediccion, pregunta: '.', pausaTras: pausaDe(instrucciones), esperado: { ...v.prediccion.esperado, en: undefined } }, anotaciones: Object.fromEntries(aplanar(instrucciones).map((l) => [l.instruccion.id, 'a'])), cierre: { ...v.cierre, siguiente } };
     }),
     comparaciones: [],
   });

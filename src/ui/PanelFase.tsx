@@ -1,5 +1,6 @@
-import type { AccionSesion, Estado, Fase, Operacion, Principal, Sesion } from '../domain';
+import type { AccionSesion, Estado, Explicacion, Fase, Operacion, Principal, Sesion } from '../domain';
 import type { Capitulo, Variante } from '../content';
+import TextoExplicacion from './Explicacion';
 import PanelCierre from './PanelCierre';
 import PanelPregunta from './PanelPregunta';
 import PanelRespuesta from './PanelRespuesta';
@@ -11,6 +12,8 @@ interface Props {
   sesion: Sesion;
   estado: Estado;
   operacion: Operacion | null;
+  /** Solo en Presentación y desde el primer paso. */
+  explicacion: Explicacion | null;
   principal: Principal;
   /** La comparación ya se puede abrir: se avisa de lo que mostrará. */
   comparable: boolean;
@@ -29,7 +32,7 @@ function primerCambio(v: Variante) {
   return 'Ejecuta la línea 1 y mira qué aparece en memoria.';
 }
 
-export default function PanelFase({ fase, capitulo, variante, sesion, estado, operacion, principal, comparable, despachar }: Props) {
+export default function PanelFase({ fase, capitulo, variante, sesion, estado, operacion, explicacion, principal, comparable, despachar }: Props) {
   const prediccion = fase === 'pregunta' || fase === 'respuesta';
   const frase = operacion?.narracion.frase ?? '';
   const reintentar = () => despachar({ tipo: 'reintentar' });
@@ -37,16 +40,23 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
     <section className={prediccion ? 'panel-fase prediccion' : 'panel-fase explicacion'} aria-label={prediccion ? 'Predicción' : 'Explicación'} data-fase={fase}>
       {fase === 'inicio' && (
         <>
-          <h2>Qué vas a lograr</h2>
-          <p>{capitulo.objetivo}</p>
-          <h3>Qué observar</h3>
+          {/* En Presentación el objetivo ya está arriba. */}
+          {sesion.modo === 'presentacion' ? (
+            <h2>Qué observar</h2>
+          ) : (
+            <>
+              <h2>Qué vas a lograr</h2>
+              <p>{capitulo.objetivo}</p>
+              <h3>Qué observar</h3>
+            </>
+          )}
           <p>{primerCambio(variante)}</p>
         </>
       )}
       {fase === 'avance' && (
         <>
           <h2>Qué ocurrió</h2>
-          <p className="frase">{frase}</p>
+          {explicacion ? <TextoExplicacion explicacion={explicacion} /> : <p className="frase">{frase}</p>}
           {principal.tipo === 'avanzar' && (
             <p className="secundario">
               Sigue: {principal.vuelve ? 'volver a' : 'ejecutar'} la línea {principal.linea}.
@@ -68,11 +78,12 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
       {fase === 'cierre' && (
         <PanelCierre
           variante={variante}
+          ampliacion={capitulo.ampliacion}
           frase={frase}
+          explicacion={explicacion}
           excepcion={Boolean(estado.excepcion)}
           onReintentar={sesion.modo !== 'presentacion' && sesion.resolucion !== 'pendiente' ? reintentar : null}
           conEnlace={principal.tipo !== 'otro-caso'}
-          proyeccion={sesion.modo === 'presentacion'}
         />
       )}
       {comparable && <p className="secundario nota-comparar">Al comparar verás el resultado de los dos programas.</p>}

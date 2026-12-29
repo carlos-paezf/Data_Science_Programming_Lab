@@ -171,5 +171,5 @@ export const conversion: Capitulo = {
     errorFrecuente: 'Creer que un texto con dígitos ya es un número.',
     ejemplo: '"ab" * 2 da "abab".',
   },
-  ayudaDocente: ['Pide decir el tipo de cuota_mes antes de ejecutar la línea 2.'],
+  ayudaDocente: ['Señala el tipo de cuota_mes y qué hace con él la línea 2.'],
 };

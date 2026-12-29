@@ -1,6 +1,6 @@
 // Una regresión por hallazgo de la ronda 2 (docs/hallazgos.md), con su variante vecina.
 import type { Page, Route } from '@playwright/test';
-import { abrir, boton, casos, combo, copiarEnlace, ERRORES_DEL_ABORTO, expect, panel, paso, pregunta, region, revelar, ruta, test, PANELES, tamano, ejecutar, sinPausa, comprobarSinComillas } from './apoyo';
+import { abrir, boton, casos, combo, copiarEnlace, ERRORES_DEL_ABORTO, expect, opciones, panel, paso, pregunta, region, revelar, ruta, test, PANELES, tamano, ejecutar, comprobarSinComillas } from './apoyo';
 import { auditar, terminarAnimaciones } from './auditoria';
 
 const reposar = async (page: Page) => {
@@ -14,15 +14,18 @@ const foco = (page: Page) =>
   });
 const FOCO_UTIL = { cuerpo: false, deshabilitado: false };
 
-// R1b-1 con §5: en Presentación la pausa solo dice «Comenta tu respuesta…»; la de Estudiar la vigila fugas.spec.ts.
+// R1b-1 con DSP-2.1 (P14): en el antiguo punto Presentación explica lo ejecutado, no pregunta y no adelanta el
+// desenlace; la pausa de Estudiar la vigila fugas.spec.ts.
 for (const caso of casos) {
-  test(`R1b-1 la pausa de Presentación no adelanta nada: ${caso.nombre}`, async ({ page }) => {
+  test(`R1b-1 Presentación en el antiguo punto no adelanta nada: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante, 'presentacion'));
     await paso(page).fill(String(caso.pausa));
-    const literal = `Comenta tu respuesta antes de ejecutar la línea ${caso.visitas[caso.pausa]!.linea}`;
-    const texto = await region(page, 'Predicción').innerText();
-    expect(texto).toContain(literal);
-    expect(texto.replace(literal, '').replace(/predicci[oó]n|\./gi, '').trim(), 'texto añadido').toBe('');
+    await expect(region(page, 'Predicción')).toHaveCount(0);
+    await expect(opciones(page)).toHaveCount(0);
+    const zona = region(page, 'Explicación');
+    await expect(zona).toContainText(new RegExp(`Sigue\\b.*línea ${caso.visitas[caso.pausa]!.linea}\\b`));
+    await expect(zona).not.toContainText(/comenta tu respuesta/i);
+    if (caso.excepcion) await expect(zona).not.toContainText(caso.excepcion.clase);
   });
 }
 
@@ -30,7 +33,6 @@ for (const caso of casos) {
 for (const [variante, i] of [['ultimo', -1], ['primero', 0], ['fuera', 3], ['vacia', -1]] as const) {
   test(`R1b-2 «Por qué» de i en L2 es cierto (${variante})`, async ({ page }) => {
     await abrir(page, ruta('indices', variante));
-    await sinPausa(page);
     await paso(page).fill('2');
     comprobarSinComillas(await page.locator('main').innerText(), i);
     await paso(page).fill('3');

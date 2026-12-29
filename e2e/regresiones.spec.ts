@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de docs/hallazgos.md.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, abrirDetalles, boton, casos, combo, copiarEnlace, cursor, ERRORES_DEL_ABORTO, expect, opciones, panel, paso, pregunta, region, reposar, ruta, test, ejecutar, tamano, sinPausa, cerrar, PANELES, comprobarSinComillas, VERSIONES } from './apoyo';
+import { abrir, abrirDetalles, boton, casos, combo, copiarEnlace, cursor, ERRORES_DEL_ABORTO, expect, opciones, panel, paso, pregunta, region, reposar, ruta, test, ejecutar, tamano, cerrar, PANELES, comprobarSinComillas, VERSIONES } from './apoyo';
 
 const enfocado = (page: Page) =>
   page.evaluate(() => {
@@ -53,7 +53,6 @@ test('R2-4 foco tras ver la explicación, comprobar y volver a intentar', async 
 for (const [capitulo, variante, total] of [['referencias', 'alias', 4], ['tipos', 'invalido', 2]] as const) {
   test(`R2-4 Espacio ${total + 1} veces sobre la acción principal no reinicia (${capitulo}/${variante})`, async ({ page }) => {
     await abrir(page, ruta(capitulo, variante));
-    await sinPausa(page);
     await ejecutar(page).focus();
     // Tecla mantenida: la repetición nunca pasa de ejecutar a «siguiente».
     for (let i = 0; i <= total + 3; i += 1) await page.keyboard.down('Space');
@@ -233,7 +232,6 @@ const leido = async (page: Page) => {
 
 test('R1-1 ninguna frase del entero afirma algo falso de los decimales', async ({ page }) => {
   await abrir(page, ruta('indices', 'ultimo'));
-  await sinPausa(page);
   for (const p of ['2', '3']) {
     await paso(page).fill(p);
     const texto = await leido(page);
@@ -258,7 +256,6 @@ test('R1-2 con la lista vacía, la regla del último índice va en función de l
 // R1-6: el alcance superficial se explica una vez resuelto, al modificar la copia.
 test('R1-6 al modificar la copia se dice que copy() es superficial', async ({ page }) => {
   await abrir(page, ruta('referencias', 'copia'));
-  await sinPausa(page);
   await paso(page).fill('3');
   const texto = await leido(page);
   expect.soft(texto).toMatch(/superficial/);

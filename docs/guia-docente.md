@@ -1,44 +1,48 @@
-# Guía docente · DSP-2
+# Guía docente · DSP-2.1
 
-No proyectes esta guía durante una predicción: contiene las respuestas.
+No proyectes esta guía durante una práctica: contiene las respuestas.
 
-## Tres vistas
+## Tres modos
 
-| Vista | Para qué | Cómo se abre |
+| Modo | Para qué | Cómo se abre |
 |---|---|---|
-| Estudiar | Trabajo autónomo: pregunta, pistas, explicación, reintento y reto. Es la predeterminada | Desde el índice |
-| Presentación | Proyectar y conversar: la pregunta sin opciones, sin bloqueo | «Opciones» → «Presentación» |
-| Autoevaluación | Responder una versión concreta, a partir de su pregunta | «Opciones» → «Autoevaluarme», o un enlace |
+| Presentación | Seguir el programa de principio a fin con la explicación de cada paso, sin preguntas. Es el predeterminado | Desde el índice, o un enlace sin modo |
+| Estudiar | Trabajo autónomo: pregunta, pistas, explicación, reintento y reto | «Opciones» → «Estudiar», o un enlace |
+| Autoevaluarme | Responder una versión concreta, a partir de su pregunta | «Opciones» → «Autoevaluarme», o un enlace |
 
 El estudiante no necesita tu aprobación en ningún momento: puede responder, pedir pistas, ver la explicación, repetir o salir cuando quiera.
+Presentar un caso no guarda, borra ni muestra el intento de nadie.
 
 ## Uso en clase
 
-1. Abre un caso y elige «Presentación» en «Opciones».
-2. Lee la consigna en voz alta y pide anticipar el primer cambio.
-3. Pulsa «Ejecutar línea 1» y sigue paso a paso. El botón siempre nombra la próxima línea.
-4. En la pausa aparece la pregunta. Recoge respuestas y pide justificarlas con lo que se ve.
-5. Ejecuta la línea clave. «Retroceder» permite repetirla.
-6. Cambia de caso con «Variante».
+1. Abre un caso desde el índice: entra en Presentación, sin empezar.
+2. Lee el objetivo y los datos de entrada.
+3. Pulsa «Ejecutar línea 1» y sigue paso a paso, o «Reproducir». El botón siempre nombra la próxima línea.
+4. Cada paso dice qué ocurrió, por qué y qué cambió o siguió igual. «Pausar» lo deja en pantalla el tiempo que haga falta.
+5. «Retroceder» repite un paso con su explicación.
+6. Cambia de programa con «Variante».
+7. Para practicar, cada quien elige «Estudiar» o «Autoevaluarme» en «Opciones».
 
 | Control | Para qué |
 |---|---|
 | Botón principal de la barra | El paso siguiente: ejecutar una línea, comprobar la respuesta o probar la variante siguiente |
-| «Retroceder», «Reiniciar», deslizador | Repasar. En Estudiar y Autoevaluación no pasan de una pregunta sin resolver |
-| «Reproducir» / «Pausar» / «Repetir» | Avance automático, que se detiene en la pregunta |
+| «Retroceder», «Reiniciar», deslizador | Repasar. En Estudiar y Autoevaluarme no pasan de una pregunta sin resolver |
+| «Reproducir» / «Pausar» / «Repetir» | Avance automático. En Presentación llega al final; en los otros modos se detiene en la pregunta |
 | «¿Qué significa?» | Definiciones que no anticipan la respuesta |
 | «Ver detalles» | Inspector, antes y después, historial y contadores |
-| «Ayuda» | Situación, objetivo y términos. Regla, error frecuente y ejemplo, solo tras responder |
+| «Ayuda» | Situación, objetivo y términos. Regla, error frecuente y ejemplo: siempre en Presentación; en los otros modos, tras responder |
 | «Ayuda docente» | Propósito de la variante y sugerencias. Solo en Presentación |
-| «Opciones» | Vista, tamaño de texto, velocidad, pausa en la predicción, enlace, pantalla completa y atajos |
+| «Opciones» | Modo, tamaño de texto, velocidad, enlace, pantalla completa y atajos |
 
 Teclado: `Espacio` reproduce o pausa, `→` ejecuta el paso siguiente, `←` retrocede, `R` reinicia, `F` alterna la pantalla
 completa y `Esc` cierra. Si el foco está en un selector, el deslizador o una casilla, los atajos no actúan.
 Los índices negativos de las celdas aparecen solo desde que se ejecuta la línea 3.
 
+En las secciones que siguen, la consigna, la pausa y la pregunta son las de Estudiar y Autoevaluarme.
+
 ## Tipos de datos
 
-Pausa después de la línea 1. Pregunta qué distingue a `"7"` de `7`.
+Pausa después de la línea 1. Qué señalar: las comillas distinguen `"7"` de `7`.
 
 | Variante | Consigna | Pregunta de la pausa | Respuesta |
 |---|---|---|---|
@@ -133,12 +137,12 @@ En «Retrasos en minutos», las reglas `>` y `>=` se comparan desde la línea 4 
 
 ## Demostración de tres minutos
 
-| Tiempo | Acción | Qué decir o preguntar |
+| Tiempo | Acción | Qué señalar |
 |---|---|---|
-| 0:00 | Abre «Referencias y copias de listas» (vista Presentación, «Asignación directa, índice 1») | Lee la consigna |
-| 0:20 | «Ejecutar línea 1» y «Ejecutar línea 2» | Dos flechas: ¿cuántas listas hay? |
-| 0:45 | Detente en la pregunta de la pausa (línea 2) | Recoge la predicción y pide justificarla con las flechas |
-| 1:20 | «Ejecutar línea 3» | `cupos` cambió: ¿qué objeto alcanzó la escritura? |
+| 0:00 | Abre «Referencias y copias de listas» («Asignación directa, índice 1») | Lee el objetivo |
+| 0:20 | «Ejecutar línea 1» y «Ejecutar línea 2» | Dos flechas y una sola lista |
+| 0:45 | Quédate en la línea 2 | La explicación: asignar no copia la lista. Sigue las dos flechas |
+| 1:20 | «Ejecutar línea 3» | `cupos` cambió: la escritura llegó a la lista que comparten |
 | 1:45 | «Comparar con copy()» y luego «Volver a la línea 2» | Una lista a la izquierda, dos a la derecha |
 | 2:05 | «Ejecutar línea 3» | Cambia A a la izquierda y B a la derecha |
 | 2:30 | «Ejecutar línea 4» | Izquierda imprime `[2, 0, 3]`; derecha, `[2, 1, 3]` |
@@ -146,7 +150,7 @@ En «Retrasos en minutos», las reglas `>` y `>=` se comparan desde la línea 4 
 
 ## Transferencia
 
-Al terminar cada variante, «Reto: aplica la idea en otra situación» plantea otro programa con opciones y explicación. Sus respuestas se
+En Estudiar y Autoevaluarme, al terminar cada variante, «Reto: aplica la idea en otra situación» plantea otro programa con opciones y explicación. Sus respuestas se
 contrastan con CPython. Para conversar en clase: **¿qué imprimiría cada programa si la línea 3 fuera `prueba[0] = 9`?**
 
 - **Asignación directa:** `[9, 1, 3]`. Los dos nombres llegan a la misma lista.
@@ -172,7 +176,7 @@ respuesta ni selección, y la dirección no nombra la variante. Esta tabla es so
 | 04 | "E", posición 1 | | |
 | 05 | "S", posición 2 | | |
 
-El estudiante elige, pulsa «Comprobar mi respuesta» y lee por qué. Puede volver a intentarlo o pulsar «Volver a estudiar», que lo devuelve a donde estaba.
+El estudiante elige, pulsa «Comprobar mi respuesta» y lee por qué. Puede volver a intentarlo o pulsar «Volver a estudiar», que abre Estudiar en la misma versión, como la hubiera dejado.
 La aplicación no envía respuestas: indica por qué medio quieres recibir la justificación.
 
 ### Límites
@@ -207,9 +211,9 @@ actividades calificables.
 
 | Minutos | Momento | Qué hacer | Qué contrastar |
 |---|---|---|---|
-| 10 | Inicio | Abre el índice y explica qué es predecir antes de ejecutar | Línea frente a paso |
+| 10 | Inicio | Abre el índice y recorre un caso corto con su explicación | Línea frente a paso |
 | 45 | Contexto y dos casos | Sedes en un plano y Retrasos en minutos, en «Presentación» | Clave frente a índice; `>` frente a `>=` |
 | 10 | Pausa | | |
 | 35 | Tercer caso y práctica | Notas de un grupo; después cada quien elige un caso en «Estudiar» y prueba el reto | Sin notas frente a nota de cero |
 | 10 | Reserva | Preguntas pendientes o una variante que faltó | |
-| 10 | Cierre | Cada quien dice, si quiere, una idea que cambió su predicción | Qué dato cambió y qué no |
+| 10 | Cierre | Cada quien dice, si quiere, una idea que cambió su forma de leer el programa | Qué dato cambió y qué no |

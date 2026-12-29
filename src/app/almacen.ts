@@ -1,57 +1,57 @@
-// Una entrada por capítulo en sessionStorage: el último ejercicio estudiado y en qué estado quedó.
+// En sessionStorage, por capítulo: un intento por versión y modo de práctica.
 import { capitulos } from '../content';
-import type { Capitulo } from '../content';
-import { generarTraza, puntoPrediccion, type Origen } from '../domain';
+import type { Variante } from '../content';
+import { generarTraza, puntoPrediccion, type Intento, type ModoPractica, type Practicas } from '../domain';
 
 export const CLAVE = 'dspl:estudio';
 const CLAVE_ANTERIOR = 'dspl:evaluacion'; // formato de DSP-1.1: se ignora y se borra
 
-export interface Guardado {
-  readonly varianteId: string;
-  readonly modo: 'exploracion' | 'evaluacion';
-  readonly cursor: number;
-  readonly resolucion: Origen['resolucion'];
-  readonly opcion: string | null;
-  readonly pistas: number;
-  readonly origen: Origen | null; // solo en evaluación
-}
-
-type Guardados = ReadonlyMap<string, Guardado>;
+type Guardados = ReadonlyMap<string, Practicas>;
 export type Soporte = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export interface Almacen {
-  leer(capituloId: string): Guardado | undefined;
-  guardar(capituloId: string, entrada: Guardado): void;
-  borrar(capituloId: string): void;
+  leer(capituloId: string): Practicas | undefined;
+  guardar(capituloId: string, varianteId: string, modo: ModoPractica, intento: Intento): void;
 }
 
+const MODOS: readonly ModoPractica[] = ['exploracion', 'evaluacion'];
 const esObjeto = (valor: unknown): valor is Record<string, unknown> =>
   typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 const esEnteroHasta = (n: unknown, maximo: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= maximo;
 
-/** Estado de estudio coherente con su variante, o null. */
-function estudio(capitulo: Capitulo, dato: unknown, opcion: 'opcion' | 'opcionElegida'): Origen | null {
+/** Intento coherente con su variante, o null. */
+function intento(capituloId: string, variante: Variante, dato: unknown): Intento | null {
   if (!esObjeto(dato)) return null;
-  const { varianteId, cursor, resolucion, pistas } = dato;
-  const variante = capitulo.variantes.find((v) => v.id === varianteId);
-  if (!variante || (resolucion !== 'pendiente' && resolucion !== 'comprobada' && resolucion !== 'vista')) return null;
-  const elegida = dato[opcion];
-  const valida = variante.prediccion.opciones.find((o) => o.id === elegida)?.id ?? null;
-  if (elegida !== null && valida === null) return null;
+  const { cursor, resolucion, opcion, pistas } = dato;
+  if (resolucion !== 'pendiente' && resolucion !== 'comprobada' && resolucion !== 'vista') return null;
+  const valida = variante.prediccion.opciones.find((o) => o.id === opcion)?.id ?? null;
+  if (opcion !== null && valida === null) return null;
   if (resolucion === 'comprobada' && valida === null) return null;
   if (resolucion === 'vista' && valida !== null) return null;
   const limite =
     resolucion === 'pendiente'
-      ? puntoPrediccion(capitulo.id, variante.id)
-      : generarTraza(capitulo.id, variante.id).pasos.length;
+      ? puntoPrediccion(capituloId, variante.id)
+      : generarTraza(capituloId, variante.id).pasos.length;
   if (!esEnteroHasta(cursor, limite) || !esEnteroHasta(pistas, variante.prediccion.pistas.length)) return null;
-  return { varianteId: variante.id, cursor, resolucion, opcionElegida: valida, pistas };
+  return { cursor, resolucion, opcion: valida, pistas };
 }
 
-/** Conserva solo las entradas que corresponden a un estado posible. */
-export function interpretar(texto: string | null): Map<string, Guardado> {
-  const guardados = new Map<string, Guardado>();
+/** El formato de una pestaña abierta antes: un intento por caso, y en evaluación el `origen` estudiado. */
+function actualizar(entrada: Record<string, unknown>): Record<string, unknown> {
+  const { varianteId, modo, origen } = entrada;
+  if (typeof varianteId !== 'string') return entrada;
+  const nueva: Record<string, unknown> = {};
+  if (modo === 'evaluacion' && esObjeto(origen) && typeof origen.varianteId === 'string')
+    nueva[origen.varianteId] = { exploracion: { ...origen, opcion: origen.opcionElegida } };
+  if (typeof modo === 'string')
+    nueva[varianteId] = { ...(nueva[varianteId] as object | undefined), [modo]: entrada };
+  return nueva;
+}
+
+/** Conserva solo los intentos que corresponden a un estado posible. */
+export function interpretar(texto: string | null): Map<string, Practicas> {
+  const guardados = new Map<string, Practicas>();
   let datos: unknown;
   try {
     datos = JSON.parse(texto ?? 'null');
@@ -63,13 +63,16 @@ export function interpretar(texto: string | null): Map<string, Guardado> {
   for (const capitulo of capitulos) {
     const entrada = Object.hasOwn(datos, capitulo.id) ? datos[capitulo.id] : undefined;
     if (!esObjeto(entrada)) continue;
-    const { modo } = entrada;
-    const actual = estudio(capitulo, entrada, 'opcion');
-    if (!actual || (modo !== 'exploracion' && modo !== 'evaluacion')) continue;
-    const { opcionElegida, ...resto } = actual;
-    // Un origen no válido se descarta sin perder lo demás.
-    const origen = modo === 'evaluacion' ? estudio(capitulo, entrada.origen, 'opcionElegida') : null;
-    guardados.set(capitulo.id, { ...resto, modo, opcion: opcionElegida, origen });
+    const actual = actualizar(entrada);
+    const validas = capitulo.variantes.flatMap((v) => {
+      const porModo = actual[v.id];
+      const validos = MODOS.flatMap((m) => {
+        const i = esObjeto(porModo) ? intento(capitulo.id, v, porModo[m]) : null;
+        return i ? [[m, i] as const] : [];
+      });
+      return validos.length ? [[v.id, Object.fromEntries(validos)] as const] : [];
+    });
+    if (validas.length) guardados.set(capitulo.id, Object.fromEntries(validas));
   }
   return guardados;
 }
@@ -115,10 +118,11 @@ export function crearAlmacen(soporte: Soporte | null = soporteDelNavegador()): A
 
   return {
     leer: (capituloId) => todo().get(capituloId),
-    guardar: (capituloId, entrada) => escribir(new Map(todo()).set(capituloId, entrada)),
-    borrar: (capituloId) => {
-      const guardados = new Map(todo());
-      if (guardados.delete(capituloId)) escribir(guardados);
+    guardar: (capituloId, varianteId, modo, intento) => {
+      const guardados = todo();
+      const caso = guardados.get(capituloId);
+      const suyo = { ...caso?.[varianteId], [modo]: intento };
+      escribir(new Map(guardados).set(capituloId, { ...caso, [varianteId]: suyo }));
     },
   };
 }

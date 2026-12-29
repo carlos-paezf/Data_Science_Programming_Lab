@@ -271,7 +271,7 @@ describe('correcciones de la primera revisión', () => {
     expect(narracion('tipos', 'texto', 3).porque).toBe('print() muestra un texto sin las comillas que lo delimitan.');
     expect(narracion('tipos', 'entero', 3).porque).toBe('print() muestra un entero con sus dígitos.');
     expect(narracion('referencias', 'alias', 4).porque).toBe(
-      'print() muestra una lista tal como se escribe: entre corchetes y con comas.',
+      'print() muestra una lista con sus corchetes y comas.',
     );
   });
 });

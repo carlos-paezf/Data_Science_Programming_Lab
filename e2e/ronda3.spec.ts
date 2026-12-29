@@ -1,7 +1,7 @@
 // Una regresión por hallazgo de la ronda 3 (docs/hallazgos.md), con su variante vecina.
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
-import { abrir, boton, copiarEnlace, expect, panel, paso, ruta, sinPausa, test, tamano, PANELES } from './apoyo';
+import { abrir, boton, copiarEnlace, expect, panel, paso, ruta, test, tamano, PANELES } from './apoyo';
 
 /** Columnas (celdas o etiqueta `i`) sobre las que cae la punta de la flecha de `paradas`. */
 const puntaSobre = (page: Page) =>
@@ -93,7 +93,10 @@ async function comprobarTrasAtras(page: Page, titulo: string | null) {
 for (const nombre of PANELES) {
   test(`R2c-3 Atrás a otro capítulo con «${nombre}» abierto`, async ({ page }) => {
     await dosCapitulos(page);
-    // «Ayuda docente» solo existe en Presentación.
+    // «Ayuda docente» solo existe en Presentación. La entrada anterior es otra dirección (Estudiar), para que
+    // Atrás cambie de verdad.
+    await page.evaluate(() => (location.hash = '#/caso/referencias?modo=exploracion'));
+    await expect(page).toHaveURL(/modo=exploracion/);
     await page.evaluate(() => (location.hash = '#/caso/referencias?modo=presentacion'));
     await page.evaluate(() => history.back());
     await page.evaluate(() => history.forward());
@@ -134,7 +137,6 @@ const DIALOGOS: ReadonlyArray<readonly [string, (page: Page) => Promise<void>]> 
   ['el campo manual', copiarEnlace],
   ['la comparación', async (page) => {
     await sinEntrada(page, ruta('referencias', 'alias'));
-    await sinPausa(page);
     await paso(page).fill('3');
     await boton(page, 'Comparar con copy()').click();
   }],

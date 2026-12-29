@@ -100,3 +100,11 @@ it.each(capitulos)('$id: los términos solo cambian entre variantes por `enCodig
     expect(c.terminos.some((t) => t.termino === clase && !t.enCodigo), clase).toBe(true);
   expect(new Set(c.terminos.map((t) => t.termino)).size).toBe(c.terminos.length);
 });
+
+// DSP-2.1 P22: lo que Presentación toma del contenido no pide predecir, responder ni detenerse.
+const PIDE = /predi[cg]|predec|pregunt|respuest|respond|anticip|adivin|\bpide\b|\bdetente\b|opci[oó]n|elige|comenta|[¿?]/i;
+
+it.each(capitulos)('$id: la ayuda docente, los objetivos y lo que se añade al presentar no piden nada', (c) => {
+  const textos = [...c.ayudaDocente, ...c.variantes.flatMap((v) => [v.proposito, v.demostracion?.texto ?? ''])];
+  for (const texto of textos) expect(texto).not.toMatch(PIDE);
+});

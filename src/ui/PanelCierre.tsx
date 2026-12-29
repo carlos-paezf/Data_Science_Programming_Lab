@@ -1,40 +1,59 @@
-import type { Variante } from '../content';
+import type { Ampliacion, Variante } from '../content';
+import type { Explicacion } from '../domain';
+import TextoExplicacion, { Reglas } from './Explicacion';
 import Expresion from './Expresion';
 import Reto from './Reto';
+import { useProyeccionBaja } from './useAlaVista';
 
 interface Props {
   variante: Variante;
+  ampliacion: Ampliacion;
   frase: string;
+  /** Presentación: sustituye a la frase sola y el reto deja sitio a «Ver más». */
+  explicacion: Explicacion | null;
   excepcion: boolean;
   /** Solo donde hubo predicción resuelta que repetir. */
   onReintentar: (() => void) | null;
   /** La acción principal ya lleva al índice: no se repite el enlace. */
   conEnlace: boolean;
-  /** Al proyectar, el estado ya encabeza la caja: el rótulo queda solo para el lector de pantalla. */
-  proyeccion: boolean;
 }
 
-export default function PanelCierre({ variante, frase, excepcion, onReintentar, conEnlace, proyeccion }: Props) {
+export default function PanelCierre({ variante, ampliacion, frase, explicacion, excepcion, onReintentar, conEnlace }: Props) {
+  const proyeccionBaja = useProyeccionBaja();
   return (
     <>
-      <div className="estado-cierre">
-        <h2>{excepcion ? 'El programa se detuvo' : 'Programa terminado'}</h2>
-        {excepcion && <p className="secundario">Es una excepción esperada del ejemplo, no un fallo del sitio.</p>}
+      {/* Proyectado, el estado y la explicación corren seguidos; en el resto, el grupo no cuenta. */}
+      <div className="relato">
+        <div className="estado-cierre">
+          <h2>{excepcion ? 'El programa se detuvo' : 'Programa terminado'}</h2>
+          {/* Proyectado, el aviso queda para el lector de pantalla: la memoria ya anuncia la excepción. */}
+          {excepcion && <p className={proyeccionBaja ? 'sr-only' : 'secundario'}>Es una excepción esperada del ejemplo, no un fallo del sitio.</p>}
+        </div>
+        {/* Al proyectar, el estado ya encabeza la caja: el rótulo queda solo para el lector de pantalla. */}
+        <h3 className={explicacion ? 'sr-only' : undefined}>Qué ocurrió</h3>
+        {explicacion ? <TextoExplicacion explicacion={explicacion} /> : <p className="frase">{frase}</p>}
       </div>
-      <h3 className={proyeccion ? 'sr-only' : undefined}>Qué ocurrió</h3>
-      <p className="frase">{frase}</p>
       <div className="idea" data-idea tabIndex={-1}>
         <h3>Idea clave</h3>
         <p>{variante.cierre.idea}</p>
       </div>
-      {variante.expresion && <Expresion expresion={variante.expresion} proyeccion={proyeccion} />}
+      {!explicacion && variante.expresion && <Expresion expresion={variante.expresion} />}
       <div className="fin">
-        <Reto key={variante.id} reto={variante.transferencia} />
+        {explicacion ? (
+          <details>
+            <summary>Ver más</summary>
+            <Reglas ampliacion={ampliacion} />
+          </details>
+        ) : (
+          <Reto key={variante.id} reto={variante.transferencia} />
+        )}
         <div className="botones">
           {onReintentar && <button type="button" onClick={onReintentar}>Volver a intentar</button>}
           {conEnlace && <a className="enlace-toque" href="#/">Elegir otro caso</a>}
         </div>
       </div>
+      {/* Proyectada no tiene controles: va al final y el pie comparte fila con la idea clave. */}
+      {explicacion && variante.expresion && <Expresion expresion={variante.expresion} leida />}
     </>
   );
 }

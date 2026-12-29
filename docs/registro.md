@@ -19,6 +19,13 @@
 
 ## DSP-2
 
-- **Estado:** GO CONDICIONAL en local el 2026-12-27 (`docs/informe-2.md`); abierta la intermitencia de R1-10 en Windows. Candidata 12, huella `4c453a0a0d33`, sobre `8518669`. Sin commit ni publicación.
+- **Estado:** GO CONDICIONAL en local el 2026-12-27 (`docs/informe-2.md`); abierta la intermitencia de R1-10 en Windows. Candidata 12, huella `4c453a0a0d33`, sobre `8518669`. Publicado el 2026-12-27 con `861b2ff`; flujo de GitHub correcto, sitio sin revisar en navegador.
 - **Contrato:** `docs/diseno-2.md` (prevalece §9, hasta R17). **Pruebas:** `docs/pruebas-2.md`. **Casos nuevos:** `docs/guia-caso.md`. **Clase:** `docs/guia-docente.md`.
-- **Próxima acción:** commit y push solo si el docente lo pide; el push a `main` publica. Observar en teléfono si los estudiantes despliegan el código en la pausa.
+- **Próxima acción:** observar en teléfono si los estudiantes despliegan el código en la pausa.
+
+## DSP-2.1
+
+- **Estado:** GO CONDICIONAL en local, 2026-12-28, candidata k (`d506f8f490d5`), sobre `861b2ff`. Sin commit ni publicación.
+- **Contrato:** `docs/diseno-2.1.md`. **Pruebas:** `docs/pruebas-2.1.md`. **Informe:** `docs/informe-2.1.md`.
+- **Condición abierta:** R1-10 en Windows, un problema de captura heredado de DSP-2.
+- **Próxima acción:** decidir el commit y la publicación, y si `playwright.config.ts` baja de 5 a 3 procesos.

@@ -1,6 +1,6 @@
 // Recorridos autónomos de DSP-1.2: una persona sola, sin docente, con toque o con teclado.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, BASES, boton, comprobarRespuesta, copiarEnlace, cursor, ejecutar, elegir, expect, iniciar, opciones, paso, pregunta, principal, region, reposar, ruta, test, vigilarContexto } from './apoyo';
+import { abrir, BASES, boton, comprobarRespuesta, copiarEnlace, cursor, ejecutar, elegir, expect, iniciar, modo, opciones, panel, paso, ponerModo, pregunta, principal, region, reposar, revelar, ruta, test, vigilarContexto } from './apoyo';
 import { textoOpcion, varianteDe } from './contenido';
 import { evaluacion, EXPLICACION_ALIAS, PISTA_ALIAS, RETO_CORRECTA, SIGUIENTE, SITUACIONES, TITULOS, variante } from './contrato';
 
@@ -33,7 +33,11 @@ for (const base of BASES) {
         await page.goto(`./${base}`);
         await expect(page.getByText('Cada caso es independiente. Si empiezas con Python, prueba primero «Tipos de datos».')).toBeVisible();
         await tocar(page.getByRole('link', { name: TITULOS.tipos, exact: true }));
-        // Entra en Estudiar, con la situación y el vocabulario desde el paso 0.
+        // La tarjeta abre Presentación; desde Opciones se pasa a Estudiar, con la situación y el vocabulario desde el paso 0.
+        await expect(page).toHaveURL(/modo=presentacion&v=01$/);
+        await tocar(boton(page, 'Opciones'));
+        await tocar(modo(page, 'Estudiar'));
+        if (await panel(page).count()) await tocar(panel(page).getByRole('button', { name: /^Cerrar/ }));
         await expect(page).toHaveURL(/modo=exploracion&v=01$/);
         await expect(page.getByText(SITUACIONES.tipos)).toBeVisible();
         // D1: en una columna los términos se despliegan con un botón.
@@ -127,6 +131,13 @@ for (const base of BASES) {
         await page.goto(`./${base}`);
         await activar(page, page.getByRole('link', { name: TITULOS.referencias, exact: true }));
         await expect(paso(page)).toBeVisible();
+        await expect(page).toHaveURL(/modo=presentacion&v=\d\d$/);
+        // A Estudiar, también solo con teclado.
+        await activar(page, boton(page, 'Opciones'));
+        await tabHasta(page, modo(page, 'Presentación'));
+        await page.keyboard.press('ArrowDown');
+        if (await panel(page).count()) await page.keyboard.press('Escape');
+        await expect(page).toHaveURL(/modo=exploracion&v=\d\d$/);
         await activar(page, principal(page));
         await activar(page, principal(page));
         await limpia(page, 2);
@@ -191,6 +202,7 @@ for (const base of BASES) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`./${base}`);
       await page.getByRole('link', { name: TITULOS.indices, exact: true }).click();
+      await ponerModo(page, 'Estudiar');
       await ejecutar(page).click();
       await ejecutar(page).click();
       await elegir(page, textoOpcion('indices', 'ultimo'));
@@ -221,18 +233,21 @@ for (const base of BASES) {
       await otra.close();
       expect(problemas).toEqual([]);
 
-      // Otra versión explícita empieza limpia, y volver a la primera también: no se traslada nada.
+      // Practicar otra versión empieza limpio y no reemplaza nada: la primera vuelve como estaba.
       await page.evaluate(() => (location.hash = '#/caso/indices?modo=exploracion&v=03'));
       await expect(page.locator('[data-linea="L2"] code')).toHaveText('i = 3');
       await expect(paso(page)).toHaveValue('0');
-      await page.evaluate((h) => (location.hash = h), new URL(direccion).hash);
-      await expect(paso(page)).toHaveValue('0');
-
-      // La tarjeta del índice (sin versión) empieza de nuevo.
       await ejecutar(page).click();
+      await page.evaluate((h) => (location.hash = h), new URL(direccion).hash);
+      await comoEstaba('volver desde otra versión');
+
+      // La tarjeta del índice (sin versión) abre Presentación desde el paso 0; el intento queda para Estudiar.
       await page.getByRole('link', { name: 'Volver al índice' }).click();
       await page.getByRole('link', { name: TITULOS.indices, exact: true }).click();
+      await expect(page).toHaveURL(/modo=presentacion&v=01$/);
       await expect(paso(page)).toHaveValue('0');
+      await ponerModo(page, 'Estudiar');
+      await comoEstaba('desde la tarjeta');
     });
 
     test('autoevaluación por enlace: responder, volver a estudiar antes y después', { tag: '@critico' }, async ({ page }) => {
@@ -410,15 +425,19 @@ test.describe('si lo esencial no cabe (320×640)', () => {
 
   test('«Ver qué cambió» (C13) es secundario, no aparece en la pregunta y lleva al dato', async ({ page }) => {
     let vistas = 0;
-    for (const [c, v] of [['referencias', 'copia'], ['indices', 'ultimo'], ['tipos', 'invalido']] as const) {
+    for (const [c, v, m] of (['presentacion', 'exploracion'] as const).flatMap((m) =>
+      ([['referencias', 'copia'], ['indices', 'ultimo'], ['tipos', 'invalido']] as const).map(([c, v]) => [c, v, m] as const))) {
       await page.goto('about:blank');
-      await abrir(page, ruta(c, v));
+      await abrir(page, ruta(c, v, m));
       const enlace = boton(page, 'Ver qué cambió');
       await expect(enlace, 'inicio').toHaveCount(0);
       for (let i = 0; i < variante(`${c}/${v}`).pasos; i += 1) {
         await page.keyboard.press('ArrowRight');
         await reposar(page);
-        if (await region(page, 'Predicción').count()) await expect(enlace, 'pregunta').toHaveCount(0);
+        if (await boton(page, 'Ver explicación').count()) {
+          await expect(enlace, 'pregunta').toHaveCount(0);
+          await revelar(page);
+        }
         if (await enlace.count()) {
           vistas += 1;
           await expect(enlace).not.toHaveClass(/principal/);
@@ -437,7 +456,10 @@ test.describe('si lo esencial no cabe (320×640)', () => {
 for (const [nombre, correcta] of Object.entries(RETO_CORRECTA)) {
   test(`reto de ${nombre}: la respuesta correcta es ${correcta}`, async ({ page }) => {
     const [capitulo, v] = nombre.split('/') as [string, string];
-    await abrir(page, ruta(capitulo, v));
+    // El reto es de la práctica: se llega en Estudiar, con la predicción resuelta.
+    await abrir(page, ruta(capitulo, v, 'exploracion'));
+    for (let i = 0; i < variante(nombre).pausa; i += 1) await page.keyboard.press('ArrowRight');
+    await revelar(page);
     await paso(page).fill((await paso(page).getAttribute('max'))!);
     await reto(page).locator('summary').click();
     await reto(page).getByRole('radio', { name: correcta, exact: true }).check();

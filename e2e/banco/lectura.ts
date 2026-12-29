@@ -146,5 +146,5 @@ export const lectura: Capitulo = {
     errorFrecuente: 'Contar las posiciones desde 1.',
     ejemplo: 'Con dias = ["lun", "mar"], dias[0] es "lun".',
   },
-  ayudaDocente: ['Pide señalar la posición 0 antes de ejecutar.'],
+  ayudaDocente: ['Señala la posición 0 en la lista y el dato que guarda.'],
 };

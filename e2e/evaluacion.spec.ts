@@ -32,7 +32,6 @@ test('la compuerta resiste deslizador, atajos, Reproducir y reloj', async ({ pag
   await boton(page, 'Opciones').click();
   await expect(page.getByRole('radiogroup', { name: 'Modo' })).toHaveCount(0);
   await expect(boton(page, 'Autoevaluarme')).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: 'Pausar en la predicción' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(boton(page, 'Ayuda docente')).toHaveCount(0);
   await expect(boton(page, 'Volver a estudiar')).toBeVisible();
@@ -55,7 +54,7 @@ for (const base of BASES) {
     await enPausa(page);
     await elegir(page, textoOpcion('referencias', 'copia'));
     for (const [hash, codigo, url, en] of [
-      ['#/caso/referencias', 'prueba = cupos', /modo=exploracion&v=03$/, '0'],
+      ['#/caso/referencias', 'prueba = cupos', /modo=presentacion&v=03$/, '0'],
       ['#/caso/referencias?modo=presentacion&v=02', 'prueba = cupos.copy()', /modo=presentacion&v=02$/, '0'],
       ['#/caso/referencias?modo=evaluacion&v=04', 'prueba = cupos.copy()', /modo=evaluacion&v=04$/, '2'],
       ['#/caso/referencias?variante=copia&modo=exploracion', 'prueba = cupos.copy()', /modo=exploracion&v=02$/, '0'],
@@ -113,8 +112,8 @@ test('autoevaluación ya respondida: volver a estudiar conserva el cursor y la e
   await expect(modo(page, 'Estudiar')).toBeChecked();
 });
 
-// C4: Presentación conserva sin mostrar; al volver a Estudiar, solo lo pendiente que ya pasó de p* queda «visto».
-test('Estudiar ↔ Presentación conserva resolución, opción y pistas; ver el resultado sin responder cuenta como visto', async ({ page }) => {
+// DSP-2.1 P3 y P5: Presentación no muestra ni toca el intento; ver el resultado allí no lo da por visto.
+test('Estudiar ↔ Presentación conserva resolución, opción y pistas, aunque la demostración pase del punto', async ({ page }) => {
   await abrir(page, ruta('referencias', 'alias', 'exploracion'));
   await enPausa(page);
   await elegir(page, textoOpcion('referencias', 'alias', false));
@@ -133,9 +132,10 @@ test('Estudiar ↔ Presentación conserva resolución, opción y pistas; ver el 
   await cambiar('Presentación');
   await paso(page).fill('3');
   await cambiar('Estudiar');
-  await expect(paso(page)).toHaveValue('3');
-  await boton(page, 'Retroceder').click();
-  await expect(region(page, 'Predicción')).toContainText('Viste la explicación sin responder.');
+  await expect(paso(page)).toHaveValue('2');
+  await expect(opciones(page).getByRole('radio', { name: textoOpcion('referencias', 'alias', false), exact: true })).toBeChecked();
+  await expect(region(page, 'Predicción')).toContainText('Pista 1 de 3');
+  await expect(page.getByText('Viste la explicación sin responder.')).toHaveCount(0);
 });
 
 test('pestaña nueva con el enlace de la barra: mismo programa, sin responder', async ({ page, context }) => {

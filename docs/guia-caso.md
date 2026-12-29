@@ -25,6 +25,25 @@ Si en el banco falla una comprobación común, hay dos salidas:
 
 No se copia una pantalla, no se añade una rama ni CSS para un caso, no se sube una tolerancia ni se retira la prueba.
 
+## Los tres modos salen solos
+
+El mismo objeto sirve a Presentación (el modo por defecto), Estudiar y Autoevaluarme. No hay que declarar nada por modo:
+
+- **Presentación** explica cada paso con `narracion.frase`, `razon`, `memoria` y `consola`, que escribe el motor con los valores de la
+  traza. Usa `proposito` como objetivo, y `cierre.idea` y `ampliacion` al final. No monta consigna, pregunta, opciones, pistas ni reto.
+- **Estudiar** y **Autoevaluarme** usan `consigna`, `prediccion` y `transferencia`.
+
+Lo único que puedes añadir es `demostracion`, y solo si la justificación de la predicción dice algo de tu caso que el motor no puede
+deducir (por ejemplo, que el número leído es la posición vertical):
+
+```ts
+demostracion: { tras: 'L3', texto: 'Es la posición vertical de la sede.' }, // un punto posterior a la pausa
+```
+
+Para comprobarlo, abre el caso sin modo y recorre todos los pasos: ¿cada uno dice qué ocurrió, por qué y qué cambió o siguió igual?
+¿Queda dicha la razón de la respuesta, en el paso en que ya se ve? ¿Nada adelanta un paso futuro? Las pruebas de
+`e2e/dsp21.spec.ts` y las unitarias recorren tu caso sin añadir filas; no juzgan si la explicación enseña bien.
+
 ## 1. Elige una forma admitida
 
 La lista es cerrada: un programa es de una de estas formas, o `validarPrograma` lo rechaza con un motivo que nombra lo
@@ -188,6 +207,7 @@ export const miCaso: Capitulo = {
 | `situacion` | Una o dos frases, ciertas en todas las variantes |
 | `terminos` | Todo nombre, función, símbolo y excepción que la persona pueda no conocer, y toda palabra técnica que se vea en el caso (también en narración y rótulos), con definición neutral. Define `print()`. Define siempre «excepción» («Ver detalles» muestra la palabra), con el mismo texto que en `src/content`; si alguna variante falla, también el nombre del error, sin `enCodigo`. `lineas` dice en qué líneas se ofrece primero; sin él puede quedar tras «Más términos». `enCodigo` lo limita a los programas que tienen ese texto; no lo uses con algo que cambia entre variantes, como `>=`: dos variantes hermanas dejarían de ofrecer lo mismo antes de resolver (`e2e/fugas.spec.ts`) |
 | `invitacion` | Pregunta del índice, sin respuesta |
+| `ayudaDocente` | Qué señalar y qué comparar. Se ve en Presentación: no pide predecir, detenerse ni responder |
 | `variantes` | El mismo programa con un cambio cada vez; `version` estable, `01`…`NN`, sin relación con el resultado ni con el orden del arreglo |
 | `variantePredeterminada` | La que se abre y la de la vista previa del índice. Es siempre la primera del arreglo, tenga la `version` que tenga |
 | `anotaciones` | Qué hace cada línea, sin decir su resultado; debe ser cierta en todas sus visitas |
@@ -195,6 +215,7 @@ export const miCaso: Capitulo = {
 Reglas por variante:
 
 - `etiquetaNeutra` («Versión 1») es la que se ve en autoevaluación: no delata el resultado.
+- `proposito` se lee como objetivo al abrir el caso: una frase declarativa que no adelanta el resultado.
 - `consigna` y `prediccion.pregunta` se entienden sin haber oído una clase y no delatan el desenlace. Las variantes que
   comparten desenlace incierto usan la misma pregunta.
 - Opciones: se recomiendan cuatro (se admiten tres, si no hay una cuarta que enseñe algo), de longitud parecida, una correcta, en posiciones distintas entre variantes. La explicación de cada
@@ -305,7 +326,7 @@ expresion: { intro: '…', tramos: [{ codigo: 'sedes', selecciona: '…' }, { co
    el máximo de pasos que puede quedar por delante, contados a mano sobre la variante más larga.
 3. Ejecuta `npm run typecheck`, `npm test` (ya revisa en el banco las palabras sin clasificar o sin término y las opciones de error),
    `npm run build` y todas las pruebas comunes que recorren el banco:
-   `npx playwright test banco matriz fugas celdas dsp2-vista dsp2-r14 dsp2-r15 revision11c`
+   `npx playwright test banco matriz fugas celdas dsp2-vista dsp2-r14 dsp2-r15 dsp21 revision11c`
 4. Comprueba que nada quede tapado en un teléfono: `npx playwright test matriz -g "lo esencial|al empezar"` (lo mide
    `e2e/matriz.spec.ts`). Si el diagrama o la línea quedan tapados a 320 o 390 px, acorta por este orden: `situacion`,
    `consigna`, `pregunta`, lista. Ejemplo: los máximos de la tabla son un freno y no se cumplen con cualquier dato.
@@ -315,7 +336,7 @@ expresion: { intro: '…', tramos: [{ codigo: 'sedes', selecciona: '…' }, { co
    caracteres (`e2e/banco/barrido.ts`).
    Deja holgura: la fuente cambia entre sistemas, y un texto que ocupa justo un renglón en Windows puede ocupar dos en
    Linux, donde se publica. Haz la última comprobación en Linux.
-5. Recórrelo como quien llega solo, en un teléfono y al 140 %: ¿qué intento comprender?, ¿qué cambió?, ¿qué puedo hacer?
+5. Recórrelo en los tres modos como quien llega solo, en un teléfono y al 140 %: ¿qué intento comprender?, ¿qué cambió?, ¿qué puedo hacer?
 6. Para publicarlo, en un mismo cambio: muévelo a `src/content/<id>.ts` (ajusta sus `import`), añádelo al final de
    `capitulos`, quítalo de la lista de `e2e/banco/capitulos.ts` y escribe **a mano** los resultados esperados en las
    tablas de abajo (si salieran del motor, no detectarían un error suyo). `e2e/banco.spec.ts` deja de probarlo solo.

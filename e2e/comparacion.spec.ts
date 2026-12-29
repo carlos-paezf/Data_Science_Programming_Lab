@@ -1,6 +1,6 @@
 // Bloque D: comparación asignación / copia.
 import type { Page } from '@playwright/test';
-import { abrir, boton, ejecutar, expect, modo, paso, principal, region, reposar, revelar, ruta, sinPausa, test } from './apoyo';
+import { abrir, boton, ejecutar, expect, modo, paso, principal, region, reposar, revelar, ruta, test } from './apoyo';
 import { auditar } from './auditoria';
 import { evaluacion } from './contrato';
 
@@ -51,7 +51,6 @@ const flechasDentro = (page: Page) =>
 
 async function abrirComparacion(page: Page, origen: Origen, en = 3) {
   await abrir(page, ruta('referencias', origen));
-  await sinPausa(page);
   await paso(page).fill(String(en));
   await boton(page, abreDesde[origen]).click();
   await expect(dialogo(page)).toBeVisible();

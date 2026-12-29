@@ -1,8 +1,9 @@
 import { codigo, literal } from '../content/codigo';
 import { formatear, formatearDiccionario, valorDeNombre } from './formato';
-import type { Detalle, Estado, Instruccion, ListaId, Narracion } from './tipos';
+import type { Detalle, Estado, Instruccion, ListaId, Narracion, Valor } from './tipos';
 
-type Actual = Omit<Narracion, 'siguiente' | 'frase'>;
+type Actual = Pick<Narracion, 'ocurrio' | 'porque' | 'cambio'>;
+type Explicado = Pick<Narracion, 'razon' | 'memoria' | 'consola'>;
 
 const nombresDe = (e: Estado, lista: ListaId): string[] =>
   [...e.nombres, ...(e.marco?.nombres ?? [])]
@@ -30,6 +31,18 @@ const validos = (n: number) => `Los índices válidos van de -${n} a ${n - 1}.`;
 function rango(n: number): string {
   return n === 0 ? 'La lista está vacía: ningún índice es válido.' : `La longitud es ${n}. ${validos(n)} El último índice es ${n - 1}, no ${n}.`;
 }
+
+/** Cómo print() muestra cada tipo. */
+const MUESTRA: Record<Valor['tipo'], string> = {
+  str: 'print() muestra un texto sin las comillas que lo delimitan.',
+  int: 'print() muestra un entero con sus dígitos.',
+  ref: 'print() muestra una lista con sus corchetes y comas.',
+  float: 'print() muestra un float con su punto decimal.',
+  NoneType: 'print() muestra None tal como se escribe.',
+  tuple: 'print() muestra una tupla entre paréntesis.',
+  dict: 'print() muestra un diccionario entre llaves.',
+  function: '', // no se imprimen funciones
+};
 
 function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Actual {
   const fallo = despues.excepcion;
@@ -124,16 +137,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       const tipo = valorDeNombre(despues, d.nombre)!.tipo;
       return {
         ocurrio: `print() mostró el valor de ${d.nombre}.`,
-        porque: {
-          str: 'print() muestra un texto sin las comillas que lo delimitan.',
-          int: 'print() muestra un entero con sus dígitos.',
-          ref: 'print() muestra una lista tal como se escribe: entre corchetes y con comas.',
-          float: 'print() muestra un float con su punto decimal.',
-          NoneType: 'print() muestra None tal como se escribe.',
-          tuple: 'print() muestra una tupla entre paréntesis.',
-          dict: 'print() muestra un diccionario entre llaves.',
-          function: '', // no se imprimen funciones
-        }[tipo],
+        porque: MUESTRA[tipo],
         cambio: `La salida recibe ${d.texto}.`,
       };
     }
@@ -313,7 +317,7 @@ function frase(i: Instruccion, d: Detalle, despues: Estado, vuelta: number | nul
     case 'leer-posicion': {
       const { destino, tupla } = i as De<'leer-posicion'>;
       return d.posicion === null
-        ? `${tupla} tiene ${d.longitud} posiciones y no el índice ${d.indice}, así que no se crea ${destino}.`
+        ? `La tupla de ${tupla} no tiene índice ${d.indice}, así que no se crea ${destino}.`
         : `El índice ${d.indice} señala la posición ${d.posicion} de ${tupla}, así que ${destino} recibe ${valorDe(despues, destino)}.`;
     }
     case 'tomar':
@@ -344,6 +348,223 @@ function frase(i: Instruccion, d: Detalle, despues: Estado, vuelta: number | nul
     case 'recibir':
       return `La línea ${linea(i)} recibe ${formatear(d.valor, 'repr')} y lo nombra ${d.nombre}.`;
   }
+}
+
+/** Un nombre y lo que guarda, como se diría en voz alta. */
+function guarda(e: Estado, nombre: string): string {
+  const v = valorDeNombre(e, nombre)!;
+  switch (v.tipo) {
+    case 'ref':
+      return `la lista ${v.lista}, ${contenido(e, v.lista)}`;
+    case 'tuple':
+      return `la tupla ${enTupla(e, v.tupla)}`;
+    case 'dict':
+      return `el diccionario ${formatearDiccionario(e, e.diccionarios.find((x) => x.id === v.diccionario)!)}`;
+    case 'str':
+      return `el texto ${formatear(v, 'repr')}`;
+    case 'int':
+    case 'float':
+      return `${formatear(v, 'repr')}, de tipo ${v.tipo}`;
+    default:
+      return formatear(v, 'repr');
+  }
+}
+
+/** Las listas a las que el bloque de esta sentencia puede agregar. */
+function receptoras(i: Instruccion): string[] {
+  if (i.op === 'agregar') return [i.lista];
+  return 'cuerpo' in i ? [...new Set(i.cuerpo.flatMap(receptoras))] : [];
+}
+
+const siguenEn = (e: Estado, nombres: readonly string[]): string =>
+  enumerar(nombres.map((n) => `${n} sigue en ${contenido(e, (valorDeNombre(e, n) as { lista: ListaId }).lista)}`));
+
+const DESDE_CERO = 'Las posiciones se cuentan desde 0.';
+const cuenta = (longitud: number, indice: number, posicion: number) =>
+  indice < 0 ? `${longitud} + (${indice}) = ${posicion}: la longitud más el índice da la posición.` : DESDE_CERO;
+
+/** Por qué no existe un índice: con uno no negativo basta nombrar las posiciones; con uno negativo, el rango. */
+function fuera(nombre: string, longitud: number, indice: number): string {
+  const validos = `los índices válidos van de -${longitud} a ${longitud - 1}`;
+  if (indice < 0) return validos;
+  const posiciones = Array.from({ length: longitud }, (_, n) => String(n));
+  return `${nombre} tiene ${longitud === 1 ? 'solo la posición' : 'las posiciones'} ${enumerar(posiciones)}; ${validos}`;
+}
+
+/** El porqué que la frase no dice y qué pasó con la memoria. La salida se trata aparte. */
+function razonYMemoria(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Omit<Explicado, 'consola'> {
+  const fallo = despues.excepcion;
+  const esUn = fallo ? `Es un ${fallo.clase}: ` : '';
+  switch (d.clase) {
+    case 'asignar-escalar':
+      return { razon: null, memoria: `se agrega el nombre ${d.nombre}.` };
+    case 'crear-lista':
+      return { razon: null, memoria: `ahora existen la lista ${d.lista}, ${contenido(despues, d.lista)}, y el nombre ${d.nombre}.` };
+    case 'repetir-texto': {
+      const { origen, destino } = i as De<'repetir'>;
+      return {
+        razon: /^\d+$/.test(d.texto) ? 'Una cadena de dígitos no se convierte sola en número.' : null,
+        memoria: `queda ${destino} con ${texto(d.resultado)}, de tipo str; ${origen} sigue en ${texto(d.texto)}.`,
+      };
+    }
+    case 'convertir-multiplicar': {
+      const { origen, destino } = i as De<'convertir-multiplicar'>;
+      return fallo
+        ? {
+            razon: `${esUn}int() exige que todo el texto represente un entero.`,
+            memoria: `${destino} no existe y ${origen} sigue en ${texto(d.texto)}.`,
+          }
+        : {
+            razon: `Así * multiplica dos enteros, ${d.entero} * ${d.factor}, y no repite texto.`,
+            memoria: `queda ${destino} con ${d.resultado}, de tipo int; ${origen} sigue siendo el texto ${texto(d.texto)}.`,
+          };
+    }
+    case 'leer-indice': {
+      const { destino, lista } = i as De<'leer-indice'>;
+      if (d.posicion === null)
+        return {
+          razon: d.longitud
+            ? `${esUn}${fuera(lista, d.longitud, d.indice)}.`
+            : `${esUn}no hay posiciones que contar, ni desde el inicio ni desde el final.`,
+          memoria: `${destino} no existe y ${siguenEn(despues, [lista])}.`,
+        };
+      return {
+        razon: cuenta(d.longitud, d.indice, d.posicion),
+        memoria: `queda ${destino} con ${valorDe(despues, destino)}; la lista ${d.lista} no cambia.`,
+      };
+    }
+    case 'compartir':
+      return { razon: null, memoria: `se agrega el nombre ${d.destino}, sin crear otra lista: la lista ${d.lista} sigue en ${contenido(despues, d.lista)}.` };
+    case 'copiar':
+      return {
+        razon: null,
+        memoria: `ahora existen la lista ${d.a}, ${contenido(despues, d.a)}, y el nombre ${d.destino}; la lista ${d.de} no cambia.`,
+      };
+    case 'escribir-indice': {
+      if (d.posicion === null) {
+        const { lista } = i as De<'escribir-indice'>;
+        const [una, ...demas] = despues.listas.map((l) => ({ id: l.id, en: contenido(despues, l.id) }));
+        return {
+          // El rango sin nombrar las posiciones: la tarjeta de cierre no tiene sitio para ambos.
+          razon: `${esUn}${fuera(lista, d.longitud, -1)}, y asignar por índice no añade elementos.`,
+          memoria: demas.length
+            ? `ninguna lista cambia: ${enumerar([`${una!.id} sigue en ${una!.en}`, ...demas.map((l) => `${l.id} en ${l.en}`)])}.`
+            : `la lista ${una!.id} sigue en ${una!.en}.`,
+        };
+      }
+      const otras = despues.listas.filter((l) => l.id !== d.lista);
+      return {
+        razon: cuenta(d.longitud, d.indice, d.posicion),
+        memoria:
+          (contenido(antes, d.lista) === contenido(despues, d.lista)
+            ? `la lista ${d.lista} sigue en ${contenido(despues, d.lista)}`
+            : `la lista ${d.lista} pasa de ${contenido(antes, d.lista)} a ${contenido(despues, d.lista)}`) +
+          otras.map((l) => `; la lista ${l.id} sigue en ${contenido(despues, l.id)}`).join('') +
+          '.',
+      };
+    }
+    case 'imprimir': {
+      const { tipo } = valorDeNombre(despues, d.nombre)!;
+      return {
+        razon: tipo === 'float' ? `print() muestra ${d.texto} con punto (en español, ${d.texto.replace('.', ',')}).` : MUESTRA[tipo],
+        memoria: `sin cambios; ${d.nombre} sigue con ${guarda(despues, d.nombre)}.`,
+      };
+    }
+    case 'crear-diccionario':
+      return { razon: null, memoria: `se agrega ${d.nombre}, con ${guarda(despues, d.nombre).replace('el diccionario ', '')}.` };
+    case 'leer-clave': {
+      const { destino, diccionario } = i as De<'leer-clave'>;
+      return d.tupla === null
+        ? {
+            razon: `${esUn}las claves de ${diccionario} son ${enumerar(d.claves.map(texto))}, y Python no elige otra.`,
+            memoria: `${destino} no existe y ${diccionario} no cambia.`,
+          }
+        : {
+            razon: 'Entre los corchetes de un diccionario va una clave, no una posición.',
+            memoria: `queda ${destino}, otro nombre para la tupla ${enTupla(despues, d.tupla)}; ${diccionario} no cambia.`,
+          };
+    }
+    case 'leer-posicion': {
+      const { destino, tupla } = i as De<'leer-posicion'>;
+      const sigue = `${tupla} sigue en ${enTupla(despues, (valorDeNombre(despues, tupla) as { tupla: string }).tupla)}`;
+      return d.posicion === null
+        ? { razon: `${esUn}${fuera(tupla, d.longitud, d.indice)}.`, memoria: `${destino} no existe y ${sigue}.` }
+        : { razon: cuenta(d.longitud, d.indice, d.posicion), memoria: `queda ${destino} con ${valorDe(despues, destino)}; ${sigue}.` };
+    }
+    case 'tomar': {
+      const previo = valorDeNombre(antes, d.nombre);
+      const nuevo = formatear(d.valor, 'repr');
+      const nombre = !previo
+        ? `se agrega el nombre ${d.nombre}`
+        : formatear(previo, 'repr') === nuevo
+          ? `${d.nombre} sigue en ${nuevo}`
+          : `${d.nombre} pasa de ${formatear(previo, 'repr')} a ${nuevo}`;
+      return { razon: 'for toma los elementos en orden, uno por vuelta.', memoria: `${nombre}; ninguna lista cambia.` };
+    }
+    case 'agotar': {
+      const { variable } = i as De<'para'>;
+      const listas = receptoras(i);
+      const ultimo = d.vueltas ? `${variable} sigue en ${valorDe(despues, variable)}` : `no se crea ${variable}`;
+      return { razon: null, memoria: `sin cambios; ${enumerar([ultimo, ...(listas.length ? [siguenEn(despues, listas)] : [])])}.` };
+    }
+    case 'comparar': {
+      const listas = receptoras(i);
+      const incluye = d.operador === '>=';
+      const sigue = listas.length ? `; ${siguenEn(despues, listas)}` : '';
+      return {
+        razon:
+          d.valor.valor !== d.umbral
+            ? null
+            : incluye
+              ? 'Los dos números son iguales, y >= incluye la igualdad.'
+              : 'Los dos números son iguales, y > deja fuera la igualdad.',
+        memoria:
+          d.resultado && listas.length
+            ? `sin cambios todavía${sigue}. Cambiará al ejecutar append, no al comparar.`
+            : `sin cambios${sigue}.`,
+      };
+    }
+    case 'comprobar-vacia':
+      return {
+        razon: d.resultado
+          ? 'Una lista sin elementos cuenta como falsa, y not da lo contrario: verdadero.'
+          : 'Una lista con elementos cuenta como verdadera, y not da lo contrario: falso.',
+        memoria: `sin cambios; ${siguenEn(despues, [d.nombre])}.`,
+      };
+    case 'agregar':
+      return {
+        razon: 'append() cambia la misma lista: no crea otra ni reemplaza elementos.',
+        memoria: `${d.nombre} pasa de ${contenido(antes, d.lista)} a ${contenido(despues, d.lista)}.`,
+      };
+    case 'definir':
+      return { razon: null, memoria: `se agrega el nombre ${d.funcion}, que guarda la función.` };
+    case 'llamar':
+      return {
+        razon: 'Al llamar no se copia la lista: la función la recibe tal como está.',
+        memoria: `dentro de ${d.funcion}() se crea el nombre ${d.parametro}, para la lista ${d.lista}, ${contenido(despues, d.lista)}.`,
+      };
+    case 'devolver':
+      return {
+        razon: d.media
+          ? `${d.media.suma} es la suma de ${(i as De<'devolver-media'>).lista} y ${d.media.cantidad}, su cantidad; / da siempre un número con decimales.`
+          : `return entrega el valor a la línea que llamó a ${d.funcion}(), pero no lo muestra en la salida.`,
+        memoria: `queda ${formatear(d.valor, 'repr')} como valor devuelto, todavía sin nombre fuera de la función.`,
+      };
+    case 'recibir':
+      return {
+        razon: `Al volver de ${d.funcion}(), los nombres de la función dejan de existir.`,
+        memoria: `se agrega ${d.nombre}, con ${formatear(d.valor, 'repr')}, y ${enumerar(antes.marco!.nombres.map((v) => v.nombre))} ya no existe.`,
+      };
+  }
+}
+
+function consolaDe(antes: Estado, despues: Estado): string {
+  const nuevas = despues.salida.slice(antes.salida.length);
+  if (nuevas.length)
+    return antes.salida.length
+      ? `después de lo anterior aparece ${enumerar(nuevas)}.`
+      : `antes vacía; ahora tiene ${enumerar(nuevas)}.`;
+  return antes.salida.length ? `sigue con ${enumerar(antes.salida)}.` : 'sigue vacía.';
 }
 
 /** Anuncia la próxima sentencia sin decir su resultado. */
@@ -384,6 +605,8 @@ export function narrar(
   return {
     ...actual(i, d, antes, despues),
     frase: frase(i, d, despues, vuelta),
+    ...razonYMemoria(i, d, antes, despues),
+    consola: consolaDe(antes, despues),
     siguiente: despues.excepcion || !siguiente ? fin : proxima(siguiente, i, despues),
   };
 }

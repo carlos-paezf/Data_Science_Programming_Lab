@@ -153,5 +153,5 @@ export const ejemplo: Capitulo = {
     errorFrecuente: 'Creer que int() convierte cualquier texto, sin mirar qué caracteres tiene.',
     ejemplo: 'int("8") * 120 da 960',
   },
-  ayudaDocente: ['Pida señalar en la lista el dato que se va a convertir antes de calcular.'],
+  ayudaDocente: ['Señale en la lista el dato que se va a convertir antes de calcular.'],
 };

@@ -2,7 +2,7 @@
 // geometría y nombres comunes a d37c372 y a DSP-1.2: deben fallar en la compilación anterior y pasar en la nueva.
 // Este archivo no importa nada de src/: se puede ejecutar contra cualquier compilación.
 import type { Locator, Page } from '@playwright/test';
-import { abrir, boton, casos, cursor, ejecutar, expect, opciones, paso, principal, reposar, ruta, test, rotuloAvance } from './apoyo';
+import { abrir, boton, casos, cursor, ejecutar, expect, opciones, paso, principal, region, reposar, ruta, test, rotuloAvance } from './apoyo';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -50,8 +50,12 @@ const flechas = async (page: Page, n: number) => {
   await reposar(page);
 };
 
-for (const [nombre, modoCaso] of [['Estudiar', 'exploracion'], ['Presentación', 'presentacion']] as const) {
-  for (const forzada of [false, true]) test(`(a) 1024×768, ${nombre}${forzada ? ', con barra de desplazamiento' : ''}: la pregunta de la pausa queda entera sobre la barra sin desplazar`, { tag: ['@base', '@critico'] }, async ({ page }) => {
+// Presentación no tiene pregunta: lo que tiene que quedar entero sin desplazar es el comienzo de la explicación del paso.
+for (const [nombre, modoCaso, que, etiquetas] of [
+  ['Estudiar', 'exploracion', 'la pregunta de la pausa', ['@base', '@critico']],
+  ['Presentación', 'presentacion', 'el título de la explicación', ['@critico']],
+] as const) {
+  for (const forzada of [false, true]) test(`(a) 1024×768, ${nombre}${forzada ? ', con barra de desplazamiento' : ''}: ${que} queda entera sobre la barra sin desplazar`, { tag: [...etiquetas] }, async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await abrir(page, ruta('referencias', 'alias', modoCaso));
     // La página puede caber sin desplazar: la barra visible se fuerza por CSSOM (la CSP lo permite).
@@ -59,7 +63,9 @@ for (const [nombre, modoCaso] of [['Estudiar', 'exploracion'], ['Presentación',
     if (forzada) expect(await page.evaluate(() => innerWidth - document.documentElement.clientWidth), 'la barra de desplazamiento ocupa sitio').toBeGreaterThan(0);
     await flechas(page, 2);
     expect(await cursor(page)).toBe(2);
-    const texto = page.getByText(/¿cambiará cupos\?/).filter({ visible: true }).first();
+    const texto = (modoCaso === 'presentacion'
+      ? region(page, 'Explicación').getByRole('heading', { name: 'Qué ocurrió' })
+      : page.getByText(/¿cambiará cupos\?/)).filter({ visible: true }).first();
     const caja = (await texto.boundingBox())!;
     const barra = await bordeDeBarra(page);
     expect(await page.evaluate(() => scrollY), 'no se desplazó sola').toBe(0);

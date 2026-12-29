@@ -419,15 +419,22 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .caja-dic > .entrada > .clave { position: absolute; z-index: 1; top: -0.8em; left: 0; flex-wrap: nowrap; height: 1.35em; min-height: 0; line-height: 1.3; white-space: nowrap; background: var(--superficie); padding: 0 0.2em; }
 .caja-dic > .entrada > .clave:empty { display: none; }
 .clave .rotulo { line-height: 1.15; }
+/* Proyectado en ventana baja, con una fuente ancha, el cierre pide alto: se aprietan renglones (el rótulo del
+   programa y el aviso de la excepción pasan al lector de pantalla desde los componentes). Ni la letra ni el diagrama cambian. */
+@media (max-height: 48em) {
+  @container caso (min-width: 56em) {
+    .modo-presentacion .zona-pregunta { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); row-gap: 0; }
+    .modo-presentacion .zona-pregunta .contexto * { line-height: 1.3; }
+    .dspl.modo-presentacion .pregunta-vigente, .dspl.modo-presentacion .hueco-pregunta { line-height: 1.2; }
+    .modo-presentacion .rejilla > .codigo :is(li, .fila-reservada) { line-height: 1.25; }
+  }
+}
+
 /* Proyectado en ventana baja, el cierre de un diccionario no cabe en la columna estrecha: el programa y la
-   explicación ganan ancho y las partes de la expresión comparten renglón con el reto. */
+   explicación ganan ancho. */
 @media (max-height: 48em) {
   @container caso (min-width: 56em) {
     .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
-    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] { flex-direction: row; flex-wrap: wrap; align-items: start; column-gap: var(--e3); }
-    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > * { flex: 1 1 100%; }
-    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > .expresion { flex: 0 1 auto; }
-    .modo-presentacion .rejilla:has(> .escenario .lienzo.diccionario) > .panel-fase[data-fase='cierre'] > .fin { flex: 1 1 14em; }
     /* La columna del diagrama queda bajo el umbral de «estrecho», pero el diccionario cabe con la letra de proyección. */
     .modo-presentacion .rejilla > .escenario .lienzo.diccionario { --m: max(14px, calc(var(--uz) * 16 * var(--k))); --c: var(--celda); --w: var(--caja); --x: var(--fantasma); --lv: var(--letra-valor); }
   }
@@ -491,6 +498,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 
 /* ---------- Panel por fase ---------- */
 .panel-fase { display: flex; flex-direction: column; gap: var(--e2); border: 1px solid var(--linea-suave); }
+.explicado { display: flex; flex-direction: column; gap: var(--e2); }
+.relato { display: contents; }
 .panel-fase.prediccion { border-color: var(--aviso); }
 .dspl .prediccion h2 { color: var(--aviso); }
 .dspl .panel-fase h3 { margin-top: var(--e1); }
@@ -510,6 +519,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .expresion { display: flex; flex-direction: column; gap: var(--e1); font-size: var(--texto-auxiliar); }
 .tramos { display: flex; flex-wrap: wrap; gap: var(--e1); }
 .dspl .tramos button { font-family: var(--mono); font-size: var(--texto-codigo); padding-inline: var(--e2); }
+.tramos-leidos { margin: 0; padding: 0; list-style: none; }
+.tramos-leidos li { display: flex; gap: var(--e2); align-items: baseline; }
+.tramos-leidos code { flex: none; min-width: 6ch; font-size: var(--texto-codigo); line-height: 1.2; }
 .idea { border-left: 3px solid var(--cambio); padding-left: var(--e3); }
 .estado-cierre, .fin { display: flex; flex-direction: column; gap: var(--e2); }
 .cuerpo-reto { display: flex; flex-direction: column; gap: var(--e2); }
@@ -549,12 +561,15 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .dspl .barra .principal { padding-block: 0; }
 .sitio-contador { width: 10.5em; display: grid; align-items: center; justify-items: start; }
 .sitio-contador > * { grid-area: 1 / 1; }
+/* Dos renglones caben en el alto de toque. */
+.sitio-contador > .contador { line-height: 1.25; }
 /* Misma caja que el botón. */
 .hueco-ver { display: flex; align-items: center; min-height: var(--toque); padding: var(--e1) var(--e3); border: 1px solid; font-size: var(--texto-auxiliar); line-height: 1.25; }
 .rotulos { display: grid; align-items: center; justify-items: center; min-width: 0; }
 .rotulos > * { grid-area: 1 / 1; }
 .contador { font-size: var(--texto-auxiliar); font-variant-numeric: tabular-nums; }
-.sitio-contador > .contador.medida { display: none; }
+/* El contador más alto del capítulo, reservado desde el primer paso: la barra no cambia de alto al avanzar. */
+.sitio-contador > .contador.medida { display: block; }
 .recorrido { flex: 1 1 20em; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
 .recorrido .reproductor { min-width: 9em; }
 .paso { flex: 1 1 8em; min-width: 6em; appearance: none; background: transparent; height: var(--toque); margin: 0; accent-color: var(--accion); }
@@ -562,6 +577,15 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .paso::-moz-range-track { height: calc(var(--u) * 6); border-radius: 999px; background: var(--borde); }
 .paso::-webkit-slider-thumb { appearance: none; width: calc(var(--u) * 20); height: calc(var(--u) * 20); margin-top: calc(var(--u) * -7); border: 0; border-radius: 50%; background: var(--accion); }
 .paso::-moz-range-thumb { width: calc(var(--u) * 20); height: calc(var(--u) * 20); border: 0; border-radius: 50%; background: var(--accion); }
+/* Con colores forzados el navegador borraría pista y botón: se pintan con los del sistema. */
+@media (forced-colors: active) {
+  .paso { forced-color-adjust: none; }
+  .paso::-webkit-slider-runnable-track { background: GrayText; }
+  .paso::-moz-range-track { background: GrayText; }
+  .paso::-webkit-slider-thumb { background: Highlight; }
+  .paso::-moz-range-thumb { background: Highlight; }
+  .dspl .paso:focus-visible { outline-color: Highlight; }
+}
 
 /* ---------- Dos columnas ---------- */
 @container caso (min-width: 56em) {
@@ -592,7 +616,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .modo-presentacion .rejilla { row-gap: var(--e1); }
   .modo-presentacion .rejilla > .codigo li { padding-block: 0; }
   .modo-presentacion .rejilla > .escenario { gap: calc(var(--e1) / 2); padding-block: calc(var(--e1) / 2); }
-  .modo-presentacion .panel-fase[data-fase='cierre'] { gap: var(--e1); padding-block: calc(var(--e1) / 2); }
+  .modo-presentacion .panel-fase { gap: var(--e1); padding-block: calc(var(--e1) / 2); }
   .modo-presentacion .panel-fase[data-fase='cierre'] .estado-cierre { display: block; }
   .modo-presentacion .estado-cierre > :is(h2, p) { display: inline; }
   .modo-presentacion .estado-cierre > h2:not(:only-child)::after { content: '. '; }
@@ -601,11 +625,24 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .dspl.modo-presentacion .idea > h3 { display: inline; margin: 0 0.5em 0 0; }
   .modo-presentacion .idea > p { display: inline; }
   .modo-presentacion .fin { flex-direction: row; flex-wrap: wrap; align-items: start; column-gap: var(--e3); row-gap: 0; }
-  .modo-presentacion .fin > .reto[open] { flex-basis: 100%; }
+  .modo-presentacion .fin > details[open] { flex-basis: 100%; }
   .modo-presentacion .fin > .botones:empty { display: none; }
+  /* Cada grupo de la explicación corre seguido; en el cierre, el primero continúa el estado. */
+  .modo-presentacion .panel-fase .explicado { display: block; }
+  .modo-presentacion .panel-fase .explicado > p { display: inline; margin-right: 0.35em; }
+  .modo-presentacion .panel-fase[data-fase='avance'] { gap: 0; }
+  .modo-presentacion .panel-fase[data-fase='cierre'] > .relato { display: block; }
+  .modo-presentacion .relato > .estado-cierre, .modo-presentacion .relato > .estado-cierre + h3 + .explicado { display: inline; }
+  .modo-presentacion .relato > .estado-cierre > h2 { margin-right: 0.5em; }
+  .modo-presentacion .relato > .estado-cierre > h2:only-child::after { content: '.'; }
+  /* El pie comparte fila con la idea clave: el cierre cabe sin desplazar. */
+  .modo-presentacion .panel-fase[data-fase='cierre'] { flex-flow: row wrap; align-content: start; align-items: center; column-gap: var(--e1); line-height: 1.3; }
+  .modo-presentacion .panel-fase[data-fase='cierre'] > .fin { column-gap: var(--e2); }
+  .modo-presentacion .panel-fase[data-fase='cierre'] > * { flex: 1 1 100%; }
+  .modo-presentacion .panel-fase[data-fase='cierre'] > .idea { flex: 1 1 14em; margin-left: 0; padding-left: var(--e1); }
+  .modo-presentacion .panel-fase[data-fase='cierre'] > .fin:not(:has(> details[open])) { flex: 0 0 auto; }
   /* Explica la herramienta: en proyección está en «Ayuda docente». */
   .modo-presentacion .panel-fase[data-fase='cierre'] > .nota-comparar { display: none; }
-  /* La entrada de la expresión se dice en voz alta; sus partes quedan a la vista. */
 }
 
 /* ---------- Una columna ---------- */
@@ -628,7 +665,12 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   .recorrido { flex: none; order: 0; padding: var(--e2) var(--margen); }
   .barra { order: 1; position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: auto minmax(min-content, 1fr) minmax(min-content, 6em); padding: var(--e2) var(--margen); padding-bottom: calc(var(--e2) + env(safe-area-inset-bottom)); background: var(--superficie); border-top: 1px solid var(--borde); }
   .barra .principal { width: 100%; }
+  /* Presentación: «Reproducir» sube a la barra, con sitio fijo para sus tres rótulos. */
+  .barra:has(> .reproductor) { grid-template-columns: auto auto minmax(min-content, 1fr) minmax(min-content, 6em); }
+  .barra > .reproductor { justify-content: center; min-width: 9em; }
   .sitio-contador { width: auto; justify-items: center; text-align: center; }
+  /* El rótulo más largo puede ocupar tres renglones: apretados, no suben la barra sobre el alto de toque. */
+  .sitio-contador > .contador { line-height: 1.05; }
   .dspl .ver-cambio, .hueco-ver { padding-inline: var(--e1); }
   .cabecera { column-gap: var(--e2); }
   .volver { order: 0; margin-right: auto; }
@@ -642,8 +684,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 /* Pantallas más estrechas: el contador cambia de renglones según el paso, así que la barra reserva el mayor. */
 @media (max-width: 360px) {
   .barra { grid-template-columns: auto minmax(min-content, 1fr) minmax(min-content, 4.5em); }
-  .sitio-contador > .contador { line-height: 1.25; }
-  .sitio-contador > .contador.medida { display: block; }
+  .barra:has(> .reproductor) { grid-template-columns: auto auto minmax(min-content, 1fr) minmax(min-content, 4.5em); }
   .contador .tramo { white-space: nowrap; }
 }
 
@@ -685,9 +726,26 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
   /* El nombre accesible se conserva. */
   .barra > button:first-of-type { font-size: 0 !important; gap: 0; }
   .barra > button:first-of-type .icono { width: 20px; height: 20px; }
+  .barra > .reproductor { font-size: 0 !important; gap: 0; min-width: var(--toque); }
+  .barra > .reproductor .icono { width: 20px; height: 20px; }
+  /* Con «Reproducir» en la barra falta ancho: menos aire entre columnas y dentro de los botones, para que el rótulo
+     largo de la acción principal quepa en dos renglones. Los objetivos siguen midiendo 44 px o más. */
+  .barra:has(> .reproductor) { grid-template-columns: auto auto minmax(min-content, 1fr) minmax(min-content, 5em); column-gap: var(--e1); }
+  .barra:has(> .reproductor) > button:first-of-type, .barra > .reproductor { min-width: var(--toque); padding-inline: 0; }
+  .barra:has(> .reproductor) > .principal { padding-inline: var(--e1); }
   .acciones-cabecera { gap: var(--e1); }
   /* Caben junto a «Volver al índice» también con una fuente ancha: una fila menos sobre el programa. */
   .dspl .acciones-cabecera button { padding-inline: var(--e2); }
+}
+
+/* Texto grande en teléfono: «Reproducir» se apila bajo «Retroceder» y la principal conserva su ancho, así la barra
+   no cambia de alto entre pasos. */
+@container caso (max-width: 19em) {
+  .barra:has(> .reproductor) { grid-template-columns: auto minmax(min-content, 1fr) minmax(min-content, 4.5em); }
+  .barra:has(> .reproductor) > button:first-of-type { grid-area: 1 / 1; }
+  .barra > .reproductor { grid-area: 2 / 1; }
+  .barra:has(> .reproductor) > .principal { grid-area: 1 / 2 / 3 / 3; }
+  .barra:has(> .reproductor) > .sitio-contador { grid-area: 1 / 3 / 3 / 4; }
 }
 
 /* En 320 px: interlineado más corto en el enunciado y la situación, para que la primera línea quede sobre
@@ -759,6 +817,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 /* ---------- Índice ---------- */
 .indice { padding: var(--e6) var(--margen); gap: var(--e4); width: min(100%, calc(var(--u) * 1100)); margin: 0 auto; }
 .dspl.indice h1 { font-size: clamp(1.5rem, 4vw, calc(var(--u) * 36)); }
+/* En teléfono pequeño, menos aire arriba: la segunda tarjeta asoma también con una fuente ancha. */
+@media (max-width: 22em) { .indice { padding-block: var(--e3); gap: var(--e3); } }
 .dspl.indice .entrada { font-size: calc(var(--u) * 18); color: var(--secundario); }
 .dspl .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr)); gap: var(--e3); }
 .tema { display: flex; flex-direction: column; gap: var(--e2); }

@@ -25,7 +25,7 @@ const comun = (temperaturas: readonly number[]) => ({
   instrucciones: programa(temperaturas),
   anotaciones: {
     L1: 'Define la función media_dia, que recibe lecturas.',
-    L2: 'Pregunta si lecturas no tiene elementos.',
+    L2: 'Comprueba si lecturas no tiene elementos.',
     L3: 'Devuelve None y sale de la función.',
     L4: 'Devuelve la suma de lecturas dividida entre su cantidad.',
     L5: 'Crea la lista temp_hoy.',
@@ -152,7 +152,7 @@ export const estacion: Capitulo = {
     { termino: 'print()', definicion: 'Orden que muestra en el cuadro «Salida» lo que recibe entre paréntesis ( ).', lineas: ['L7'] },
     { termino: 'variable', definicion: 'Un nombre que el programa da a un dato. Una flecha muestra a qué lista apunta.', lineas: ['L5', 'L6'] },
     { termino: 'lista', definicion: 'Grupo ordenado de elementos entre corchetes. [] es una lista vacía.', lineas: ['L2', 'L4', 'L5'] },
-    { termino: 'condición', definicion: 'Pregunta que se responde con verdadero o falso.', lineas: ['L2'] },
+    { termino: 'condición', definicion: 'Comprobación que se responde con verdadero o falso.', lineas: ['L2'] },
     { termino: 'sangría', definicion: 'Espacios al comienzo de una línea: depende de la de arriba.', lineas: ['L2', 'L3', 'L4'] },
     { termino: 'bloque', definicion: 'Las líneas con sangría que dependen juntas de la línea de arriba. La de arriba termina en dos puntos (:).', lineas: ['L1', 'L2', 'L3'] },
     { termino: 'nombre local', definicion: 'Nombre que solo existe mientras la función trabaja, como lecturas.', lineas: ['L1', 'L4'] },
@@ -168,5 +168,5 @@ export const estacion: Capitulo = {
     errorFrecuente: 'Creer que el parámetro debe llamarse como lo que se le pasa.',
     ejemplo: 'Con precios = [10, 20], sum(precios) es 30.',
   },
-  ayudaDocente: ['Pregunta qué nombre usa la función para la lista que recibe.'],
+  ayudaDocente: ['Señala el nombre con el que la función recibe la lista.'],
 };

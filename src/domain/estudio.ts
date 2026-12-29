@@ -19,10 +19,8 @@ const total = (s: Sesion): number => generarTraza(s.capituloId, s.varianteId).pa
 
 export function faseDe(s: Sesion): Fase {
   if (s.modo === 'evaluacion' && s.resolucion === 'pendiente') return 'pregunta';
-  if (s.cursor === puntoPrediccion(s.capituloId, s.varianteId)) {
-    if (s.modo !== 'presentacion') return s.resolucion === 'pendiente' ? 'pregunta' : 'respuesta';
-    if (s.pausarEnPrediccion && !s.reproduciendo) return 'pregunta';
-  }
+  if (s.modo !== 'presentacion' && s.cursor === puntoPrediccion(s.capituloId, s.varianteId))
+    return s.resolucion === 'pendiente' ? 'pregunta' : 'respuesta';
   if (s.cursor === 0) return 'inicio';
   return s.cursor === total(s) ? 'cierre' : 'avance';
 }

@@ -56,7 +56,7 @@ const resultado = (
   comprobacion: string = base.comprobacion,
 ) => prediccion({ ...base, comprobacion, opciones: defs, justificacion, esperado: { salida, excepcion, listas: 0 } });
 
-const INTRO = 'Las consultas de las líneas 2 y 3 se pueden escribir juntas, en una sola línea. Se lee de izquierda a derecha.';
+const INTRO = 'Las líneas 2 y 3 se pueden escribir juntas, en una sola. Se lee de izquierda a derecha.';
 const SEDES = { codigo: 'sedes', selecciona: 'El diccionario completo, con las claves "N" y "S".' };
 const expresion = (clave: string, deClave: string, indice: number, deIndice: string): Expresion => ({
   intro: INTRO,
@@ -85,6 +85,7 @@ const surVertical: Variante = {
     'Primero la clave "S" selecciona la tupla (2, 9). Después el índice 1 selecciona 9, la posición vertical.',
     '9',
   ),
+  demostracion: { tras: 'L3', texto: 'En este plano, ese número es la posición vertical de la sede.' },
   cierre: {
     idea: 'En un diccionario, la clave dice qué entrada buscar; en una tupla, el índice dice qué posición leer.',
     siguiente: { varianteId: 'sede-ausente', texto: 'Probar con la sede "E"' },
@@ -121,6 +122,7 @@ const norteVertical: Variante = {
     'La clave "N" selecciona la tupla (4, 7) y el índice 1 selecciona 7, la posición vertical.',
     '7',
   ),
+  demostracion: { tras: 'L3', texto: 'En este plano, ese número es la posición vertical de la sede.' },
   cierre: {
     idea: 'Al cambiar la clave cambia la entrada; el mismo índice señala la misma posición dentro del nuevo par.',
     siguiente: { varianteId: 'posicion-ausente', texto: 'Probar con la posición 2' },
@@ -157,6 +159,7 @@ const surHorizontal: Variante = {
     'La clave "S" selecciona la tupla (2, 9) y el índice 0 selecciona 2, la posición horizontal.',
     '2',
   ),
+  demostracion: { tras: 'L3', texto: 'En este plano, ese número es la posición horizontal de la sede.' },
   cierre: {
     idea: 'El orden de una tupla tiene significado: aquí el índice 0 es la posición horizontal y el 1 la vertical.',
     siguiente: null,
@@ -314,8 +317,8 @@ export const coordenadas: Capitulo = {
     ejemplo: 'Si edades = {"Ana": (19, 20)}, entonces edades["Ana"][0] es 19. La tupla no admite reemplazar ese 19.',
   },
   ayudaDocente: [
-    'Antes de la línea 2 pide señalar las claves de sedes.',
-    'Pregunta qué significa cada número del par y en qué posición está.',
+    'Señala las claves de sedes antes de ejecutar la línea 2.',
+    'Explica qué significa cada número del par y en qué posición está.',
     'Lee las líneas 2 y 3 en voz alta, separando qué se busca en cada una.',
     'Compara dos versiones que cambien solo la clave y después dos que cambien solo el índice.',
   ],

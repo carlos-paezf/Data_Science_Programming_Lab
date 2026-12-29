@@ -55,7 +55,7 @@ const ESPERADO: Record<string, Fila[]> = {
   'coordenadas/posicion-ausente': [
     sedes,
     clave('S', '(2, 9)'),
-    [3, null, ['punto'], null, 'punto tiene 2 posiciones y no el índice 2, así que no se crea valor.'],
+    [3, null, ['punto'], null, 'La tupla de punto no tiene índice 2, así que no se crea valor.'],
   ],
   'demoras/mayor': [
     crea(1, 'A', 'retrasos'), crea(2, 'B', 'aceptados', true),

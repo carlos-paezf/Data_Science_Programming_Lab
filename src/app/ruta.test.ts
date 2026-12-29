@@ -7,16 +7,13 @@ describe('analizarRuta', () => {
     expect(analizarRuta(hash)).toEqual({ tipo: 'indice' });
   });
 
-  // T1: sin `modo` se entra a Estudiar.
-  it('usa los valores predeterminados', () => {
-    expect(analizarRuta('#/caso/indices')).toEqual({
-      tipo: 'caso', capituloId: 'indices', varianteId: 'ultimo', modo: 'exploracion', versionExplicita: false,
-    });
+  it.each(['#/caso/indices', '#/caso/indices?v=01'])('%s: sin `modo` abre Presentación', (hash) => {
+    expect(analizarRuta(hash)).toEqual({ tipo: 'caso', capituloId: 'indices', varianteId: 'ultimo', modo: 'presentacion' });
   });
 
   it('acepta el enlace directo del encargo', () => {
     expect(analizarRuta('#/caso/referencias?variante=copia&modo=presentacion')).toEqual({
-      tipo: 'caso', capituloId: 'referencias', varianteId: 'copia', modo: 'presentacion', versionExplicita: true,
+      tipo: 'caso', capituloId: 'referencias', varianteId: 'copia', modo: 'presentacion',
     });
   });
 
@@ -95,14 +92,13 @@ describe('parámetros de seguimiento', () => {
 describe('versión en la dirección', () => {
   it.each(['presentacion', 'exploracion', 'evaluacion'])('`v` se admite en modo %s', (modo) => {
     expect(analizarRuta(`#/caso/referencias?modo=${modo}&v=02`)).toEqual({
-      tipo: 'caso', capituloId: 'referencias', varianteId: 'copia', modo, versionExplicita: true,
+      tipo: 'caso', capituloId: 'referencias', varianteId: 'copia', modo,
     });
   });
 
   it('un enlace de evaluación antiguo con `variante` se normaliza a `v`', () => {
     const ruta = analizarRuta('#/caso/referencias?variante=copia&modo=evaluacion');
     if (ruta.tipo !== 'caso') throw new Error(ruta.tipo);
-    expect(ruta.versionExplicita).toBe(true);
     expect(construirEnlace(ruta)).toBe('#/caso/referencias?modo=evaluacion&v=02');
   });
 });

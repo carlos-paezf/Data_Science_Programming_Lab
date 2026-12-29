@@ -1,9 +1,22 @@
 # Sistema de diseño
 
 Reglas vigentes de la interfaz. El porqué y el detalle de estados están en [docs/diseno-1.2.md](docs/diseno-1.2.md) y, para ciclos, decisiones, diccionarios y funciones,
-en [docs/diseno-2.md](docs/diseno-2.md) (su §9 prevalece). Si algo difiere, corrige ambos.
+en [docs/diseno-2.md](docs/diseno-2.md) (su §9 prevalece). Para Presentación prevalece [docs/diseno-2.1.md](docs/diseno-2.1.md). Si algo difiere, corrige ambos.
 
 Cada pantalla debe responder tres preguntas: **¿Qué estoy intentando comprender? ¿Qué cambió al ejecutar esta instrucción? ¿Qué puedo intentar ahora?**
+
+## Tres modos
+
+| | Presentación (por defecto) | Estudiar | Autoevaluarme |
+|---|---|---|---|
+| Para | Seguir y entender el programa | Practicar con apoyo | Comprobar lo que sabes |
+| Fases | `inicio`, `avance`, `cierre` | todas | todas; empieza en `pregunta` |
+| Arriba | El objetivo de la variante | La consigna y después la pregunta | La pregunta |
+| Cada paso | Qué ocurrió, por qué, «Memoria», «Salida» y «Sigue» | La frase del paso | Igual que Estudiar |
+| Pregunta, opciones, pistas, reto | No se montan: ni ocultos, ni en reservas, ni en ayudas, ni en lo anunciado | Sí | Sí |
+| Progreso | No guarda, no borra y no muestra | Se guarda | Se guarda |
+
+La política está en `src/domain/sesion.ts` y `estudio.ts`; la interfaz no decide por su cuenta. Nada depende del identificador del caso.
 
 ## Jerarquía
 
@@ -12,14 +25,14 @@ Orden único en DOM, lectura y móvil:
 | Zona | Responde a | Componente |
 |---|---|---|
 | Cabecera: volver, título, variante, Ayuda, Opciones | Dónde estoy | `Cabecera` |
-| Pregunta vigente, situación, datos, términos | Qué intento comprender | `ZonaPregunta`, `Terminos` |
+| Objetivo o pregunta vigente, situación, datos, términos | Qué intento comprender | `ZonaPregunta`, `Terminos` |
 | Programa, con la línea ejecutada | Qué se ejecutó | `Codigo` |
 | Memoria, salida y notas | Qué cambió | `Escenario`, `Lista`, `Notas` |
 | Panel según la fase | Por qué, y qué intento | `PanelFase`, `PanelPregunta`, `PanelRespuesta`, `PanelCierre`, `Reto` |
 | Detalles, plegado | Para profundizar | `Detalles` |
 | Barra | Qué puedo hacer ahora | `Barra` |
 
-- La pregunta aparece una sola vez.
+- La pregunta, o el objetivo en Presentación, aparece una sola vez.
 - Hay **una** acción principal por estado, siempre en la barra. Lo demás es botón secundario o enlace. Ningún estado termina en un botón inactivo.
 - El color nunca es la única señal: lo acompaña un rótulo («nuevo», «lee», «cambió 1 → 0»).
 
@@ -29,13 +42,14 @@ Los decide `faseDe` y la acción principal, `principalDe` (`src/domain/estudio.t
 
 | Fase | Panel | Acción principal |
 |---|---|---|
-| `inicio` | Qué vas a lograr y qué observar | Ejecutar línea 1 |
-| `avance` | Qué ocurrió y por qué | Ejecutar línea N, o «Volver a la línea N» al recibir un valor |
-| `pregunta` | Opciones, pista, «Ver explicación» | Comprobar mi respuesta (o «Ir a las opciones» si no se ven). En Presentación, Ejecutar línea N |
+| `inicio` | Qué vas a lograr y qué observar. En Presentación, solo qué observar | Ejecutar línea 1 |
+| `avance` | Qué ocurrió y por qué. En Presentación, también qué cambió o siguió igual en memoria y salida | Ejecutar línea N, o «Volver a la línea N» al recibir un valor |
+| `pregunta` | Opciones, pista, «Ver explicación» | Comprobar mi respuesta (o «Ir a las opciones» si no se ven). No existe en Presentación |
 | `respuesta` | Elección, causa, qué hizo la línea ya ejecutada, qué observar, volver a intentar | Ejecutar línea N |
-| `cierre` | Idea clave, reto, volver a intentar, otro caso | La variante siguiente, o «Elegir otro caso» (o «Ver la idea clave» si no se ve) |
+| `cierre` | Idea clave, reto, volver a intentar, otro caso. En Presentación, la explicación, la idea clave y «Ver más», sin reto | La variante siguiente, o «Elegir otro caso» (o «Ver la idea clave» si no se ve) |
 
-Antes de responder, nada de lo visible, del nombre accesible ni del DOM anticipa el resultado.
+En Estudiar y Autoevaluarme, antes de responder, nada de lo visible, del nombre accesible ni del DOM anticipa el resultado. En Presentación, la explicación
+nunca dice algo de un paso que aún no se ejecutó.
 
 ## Traza, ciclos y funciones
 
@@ -75,8 +89,14 @@ Antes de responder, nada de lo visible, del nombre accesible ni del DOM anticipa
   cambian.
 - **Diccionario:** en todas las ventanas, cada clave rotula el borde superior izquierdo de su tupla (o de la caja «no
   existe»), como «lista A» sobre su lista: se lee clave y después valor, y no ocupa un renglón propio.
-  Proyectado en ventana baja, el código y el diagrama se reparten 11:9 y el reto comparte renglón con la expresión, para
-  que el cierre quepa sin desplazar.
+  Proyectado en ventana baja, el código y el diagrama se reparten 11:9. En el cierre de Presentación, la frase y la razón van
+  seguidas, igual que «Memoria» y «Salida», y «Ver más» comparte fila con la idea clave, para que quepa sin desplazar. La
+  expresión compacta va debajo como lista, cada tramo junto a lo que selecciona y sin botones: al proyectar nadie pulsa. Para ganar sitio se compacta el panel, nunca el diagrama ni la letra.
+  A dos columnas y 48em de alto o menos se aprietan además los renglones, la frase vigente gana ancho (3:2) y el rótulo
+  «Programa en Python» y el aviso de excepción esperada quedan solo para el lector de pantalla (`.sr-only`, desde el
+  componente). El margen se mide también con una fuente ancha (DejaVu).
+  El contador reserva en la barra el alto de su rótulo más largo; en una columna va en renglones apretados para no
+  pasar del alto de toque.
 - **Comparación:** el lado que omite un momento no repite la animación del paso anterior.
 - **«¿Qué significa?»** puede quedar solo para lector de pantalla: en casos sin `lineas` y con 10 términos o menos, en
   dos columnas, cuando los botones caben en un renglón, pero no junto al rótulo.
@@ -117,9 +137,10 @@ El caso es un contenedor (`caso`) y se mide en `em` de su propia letra: ampliar 
 | Ancho | Composición |
 |---|---|
 | 56em o más | Dos columnas, 5/12 y 7/12: programa y panel, memoria |
-| Menos de 56em | Una columna. En la barra solo quedan fijos Retroceder, la acción principal y el contador |
+| Menos de 56em | Una columna. En la barra solo quedan fijos Retroceder, la acción principal y el contador. En Presentación también Reproducir/Pausar: la página se mueve al reproducir y debe seguir a mano |
 | Menos de 40em | Programa recogido a la línea ejecutada y la siguiente de la traza, con «Ver las N líneas» |
-| Menos de 26em | Retroceder solo con icono |
+| Menos de 26em | Retroceder, y en Presentación Reproducir, solo con icono |
+| Menos de 19em | En Presentación, Reproducir se apila bajo Retroceder: la acción principal conserva su ancho y la barra no cambia de alto |
 
 Escritorio (1280×720) y móvil (390×844):
 
@@ -158,14 +179,23 @@ Orden de prioridad del grupo:
 - **Llegada a la pausa pendiente:** la pregunta y la línea activa y, si el conjunto cabe, las marcas. A 390×844 y 100 %
   debe caber en los seis casos; a 320 px puede no caber.
 
+- **Presentación, en todas las formas y también al reproducir:** la explicación entera con las marcas; si no caben todas,
+  entera con las que quepan; si la explicación no cabe, su comienzo con las marcas que quepan; después, si cabe, la línea
+  activa. Con el texto ampliado vale también en dos columnas. A 1280×720 y 100 % no se mueve nada.
+- **La reproducción no arrebata la página:** si mientras tanto la persona la desplaza (rueda, dedo, teclado) o abre algo del
+  contenido, se deja de seguir; la reproducción continúa. Se vuelve a seguir al pulsar Reproducir, Ejecutar, Retroceder o el
+  deslizador. Se reconoce por sus gestos, no por el evento `scroll`, que también produce el desplazamiento propio.
+- **Colores forzados:** la pista y el botón del deslizador usan colores del sistema.
+- **Anuncio del final:** primero «Programa terminado.» y después la explicación; una excepción ya lo dice en ella.
+
 El cálculo está en `src/ui/desplazamiento.ts` y lo aplica `VistaCaso`. `src/ui/useAlaVista.ts` sirve a «Ver qué cambió»
 y a las comprobaciones de si algo está a la vista.
 
 ## Foco y entrada
 
 - Foco visible en todo control. Ningún elemento enfocado queda bajo la barra.
-- Resolver lleva el foco a la explicación; reintentar, cambiar de variante o de vista, a la pregunta; cerrar un diálogo, al botón que lo abrió.
-- En dos columnas, y en los programas sin bloques ni diccionario, la página no se desplaza sola al ejecutar una línea. Si
+- Resolver lleva el foco a la explicación; reintentar, cambiar de variante o de vista, a la pregunta (en Presentación, al objetivo); cerrar un diálogo, al botón que lo abrió.
+- En Estudiar y Autoevaluarme, en dos columnas y en los programas sin bloques ni diccionario, la página no se desplaza sola al ejecutar una línea. Si
   el cambio no se ve, la barra ofrece «Ver qué cambió».
 - Una tanda de pulsaciones seguidas sobre la acción principal solo repite la acción con la que empezó: no encadena comprobar con ejecutar, no cruza la
   predicción ni cambia de ejercicio. Para otra acción hay que parar: medio segundo con el dedo,
@@ -177,6 +207,7 @@ y a las comprobaciones de si algo está a la vista.
 
 | Decisión | Componente | Prueba | Ejemplo |
 |---|---|---|---|
+| Presentación sin preguntas y explicación por paso | `explicacion.ts`, `narracion.ts`, `PanelFase` | `e2e/dsp21.spec.ts` | Cualquier caso |
 | Estados y acción principal | `src/domain/estudio.ts`, `Barra` | `tests/estudio.test.ts`, `e2e/estudio.spec.ts` | Cualquier caso |
 | No anticipar la respuesta | `src/content/`, `Escenario`, `Detalles` | `tests/fugas-contenido.test.ts`, `e2e/fugas.spec.ts` | `indices`, las cuatro variantes |
 | Reorganización y texto ampliado | `estilos.css` (`caso`) | `e2e/matriz.spec.ts`, `e2e/incidencias.spec.ts` | `referencias` a 390×844 y 140 % |

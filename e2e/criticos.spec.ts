@@ -1,5 +1,5 @@
 // Recorridos críticos en raíz y subruta. Ninguno mide texto ni depende de la fuente del sistema.
-import { abrir, BASES, boton, ejecutar, elegir, expect, iniciar, opciones, paso, principal, region, revelar, ruta, sinPausa, test, avanzar, avanzarA, contadorDe, esperarCodigo } from './apoyo';
+import { abrir, BASES, boton, ejecutar, elegir, expect, iniciar, opciones, paso, principal, region, revelar, ruta, test, avanzar, avanzarA, contadorDe, esperarCodigo } from './apoyo';
 import { textoOpcion } from './contenido';
 import { evaluacion, TITULOS, variante } from './contrato';
 
@@ -21,7 +21,6 @@ for (const base of BASES) {
       const v = variante(nombre);
       test(`ejecutar el programa: ${nombre}`, async ({ page }) => {
         await abrir(page, ruta(v.capitulo, v.variante, 'presentacion', base));
-        await sinPausa(page);
         const fin = v.pasos;
         for (let p = 1; p <= fin; p += 1) {
           await avanzarA(page, v, p);
@@ -80,7 +79,6 @@ for (const base of BASES) {
 
     test('comparación', async ({ page }) => {
       await abrir(page, ruta('referencias', 'alias', 'presentacion', base));
-      await sinPausa(page);
       await paso(page).fill('3');
       await boton(page, 'Comparar con copy()').click();
       await expect(region(page, 'Copia superficial')).toBeVisible();

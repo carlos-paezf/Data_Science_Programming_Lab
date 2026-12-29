@@ -1,5 +1,5 @@
 // Decide qué se muestra ante un fragmento y lo que hay guardado. Sin efectos.
-import { crearSesion, reducir, type AccionSesion, type Sesion } from '../domain';
+import { crearSesion, practicar, reducir, type AccionSesion, type Sesion } from '../domain';
 import type { Almacen } from './almacen';
 import { analizarRuta } from './ruta';
 
@@ -10,18 +10,27 @@ export type Vista =
 
 export type Accion = { tipo: 'ir'; vista: Vista } | { tipo: 'sesion'; accion: AccionSesion };
 
-/** La ruta pedida gana siempre. Lo guardado solo continúa ese mismo ejercicio y modo. */
+/** La ruta pedida gana siempre. Una práctica continúa lo guardado; Presentación no lo lee. */
 export function resolverVista(hash: string, almacen: Pick<Almacen, 'leer'>): Vista {
   const ruta = analizarRuta(hash);
   if (ruta.tipo !== 'caso') return ruta;
 
-  const { capituloId, varianteId, modo, versionExplicita } = ruta;
-  const sesion = crearSesion({ capituloId, varianteId, modo });
-  // Sin versión en la dirección (tarjeta del índice) se empieza de nuevo.
-  const guardado = versionExplicita ? almacen.leer(capituloId) : undefined;
-  if (guardado?.varianteId !== varianteId || guardado.modo !== modo) return { tipo: 'caso', sesion };
-  const { cursor, resolucion, opcion, pistas, origen } = guardado;
-  return { tipo: 'caso', sesion: { ...sesion, cursor, resolucion, opcionElegida: opcion, pistas, origen } };
+  const { capituloId, varianteId, modo } = ruta;
+  const nueva = crearSesion({ capituloId, varianteId, modo });
+  const sesion = modo === 'presentacion' ? nueva : practicar(nueva, modo, almacen.leer(capituloId));
+  return { tipo: 'caso', sesion };
+}
+
+/** Entrar en una práctica necesita saber qué hay guardado; el reductor no lo lee. Presentación tampoco. */
+export function conGuardado(
+  accion: AccionSesion,
+  { capituloId, modo }: Pick<Sesion, 'capituloId' | 'modo'>,
+  almacen: Pick<Almacen, 'leer'>,
+): AccionSesion {
+  if (accion.tipo !== 'modo' && accion.tipo !== 'variante' && accion.tipo !== 'volver-a-estudiar') return accion;
+  if (accion.tipo === 'modo' ? accion.id === 'presentacion' : modo === 'presentacion') return accion;
+  const guardado = almacen.leer(capituloId);
+  return guardado ? { ...accion, guardado } : accion;
 }
 
 export function reducirVista(vista: Vista, accion: Accion): Vista {
@@ -31,11 +40,10 @@ export function reducirVista(vista: Vista, accion: Accion): Vista {
   return sesion === vista.sesion ? vista : { tipo: 'caso', sesion };
 }
 
-/** Guarda el estado del ejercicio; Presentación no conserva nada. */
-export function persistir(sesion: Sesion, almacen: Pick<Almacen, 'guardar' | 'borrar'>): void {
-  const { capituloId, varianteId, modo, cursor, resolucion, opcionElegida, pistas, origen } = sesion;
-  if (modo === 'presentacion') almacen.borrar(capituloId);
-  else almacen.guardar(capituloId, { varianteId, modo, cursor, resolucion, opcion: opcionElegida, pistas, origen });
+/** Escribe el intento de la versión y el modo que se ven; Presentación no toca el almacén. */
+export function persistir(sesion: Sesion, almacen: Pick<Almacen, 'guardar'>): void {
+  const { capituloId, varianteId, modo, cursor, resolucion, opcionElegida: opcion, pistas } = sesion;
+  if (modo !== 'presentacion') almacen.guardar(capituloId, varianteId, modo, { cursor, resolucion, opcion, pistas });
 }
 
 /** Identifica la vista: variante, modo y paso no la cambian. */

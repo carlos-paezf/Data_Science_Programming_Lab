@@ -1,7 +1,7 @@
 // En p* con la predicción pendiente nada delata el resultado: ni texto, ni árbol accesible, ni atributos, ni
 // historial, ni el tamaño de las cajas entre variantes hermanas. En las 22 variantes y en los dos modos con compuerta.
 import type { Page } from '@playwright/test';
-import { abrir, abrirDetalles, BASES, boton, combo, esDelBanco, esperarSalida, expect, hermanadas, opciones, paso, pasosReferencia, region, reposar, ruta, test, todos, casos1, maximoPendiente } from './apoyo';
+import { abrir, abrirDetalles, BASES, boton, combo, esDelBanco, esperarSalida, expect, hermanadas, opciones, paso, pasosReferencia, ponerModo, region, reposar, ruta, test, todos, casos1, maximoPendiente } from './apoyo';
 import { capituloDe, trazaDe } from './contenido';
 import { evaluacion, INDICES_EXPLICADOS, terminosDe, variante } from './contrato';
 
@@ -197,14 +197,15 @@ for (const caso of todos) {
   });
 }
 
-test('Presentación en la pausa tampoco rotula «misma lista» ni «copia de A» (C1)', async ({ page }) => {
+test('tras ver la demostración, la pausa de Estudiar tampoco rotula «misma lista» ni «copia de A» (C1)', async ({ page }) => {
   for (const v of ['alias', 'copia', 'alias-fuera', 'copia-fuera']) {
     await page.goto('about:blank');
     await abrir(page, ruta('referencias', v));
+    await paso(page).fill('3');
+    await ponerModo(page, 'Estudiar');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await expect(region(page, 'Predicción')).toContainText('Comenta tu respuesta antes de ejecutar la línea 3');
-    await expect(opciones(page)).toHaveCount(0);
+    await expect(opciones(page)).toBeVisible();
     await expect(region(page, 'Diagrama'), v).not.toContainText(/misma lista|copia de A/);
   }
 });

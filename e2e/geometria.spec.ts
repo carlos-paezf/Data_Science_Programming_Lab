@@ -1,6 +1,6 @@
 // Bloque E: caso real de cruce, matriz de tamaños con fuente normal y ancha, y lo visible sin desplazarse.
 import type { Page } from '@playwright/test';
-import { abrir, abrirDetalles, abrirOpciones, boton, cerrar, ejecutar, expect, lineaActiva, opciones, panel, paso, region, reposar, revelar, ruta, sinPausa, tamano, test } from './apoyo';
+import { abrir, abrirDetalles, abrirOpciones, boton, cerrar, ejecutar, expect, lineaActiva, opciones, panel, paso, region, reposar, revelar, ruta, tamano, test } from './apoyo';
 import { auditar } from './auditoria';
 import { evaluacion, OPCIONES_REF1 } from './contrato';
 
@@ -49,9 +49,15 @@ async function estados(page: Page, t: string, ancha: boolean) {
   await ir(ruta('referencias', 'copia'));
   await comprobar('paso cero');
   await avanzar(2);
-  await comprobar('pausa');
+  await comprobar('explicación del paso 2');
   await avanzar(1);
   await comprobar('escritura');
+  await ir(ruta('referencias', 'copia', 'exploracion'));
+  await avanzar(2);
+  await comprobar('pausa');
+  await revelar(page);
+  await avanzar(1);
+  await comprobar('escritura tras la pregunta');
   // Donde la segunda opción no se ve entera sobre la barra, la principal lleva a las opciones.
   const exigirIr = async (momento: string) => {
     await reposar(page);
@@ -132,7 +138,6 @@ test.describe('fuente ancha: alto de la revelada en L3 y comparación en móvil'
         await abrir(page, ruta('referencias', 'alias'));
         await ensanchar(page);
         await tamano(page, t);
-        await sinPausa(page);
         await page.locator('input[type="range"]').fill('3');
         await boton(page, 'Comparar con copy()').click();
         for (const nombre of ['L3', 'L2']) {

@@ -150,5 +150,5 @@ export const turnos: Capitulo = {
     errorFrecuente: 'Creer que una clave ausente da un valor vacío.',
     ejemplo: 'Con precios = {"pan": 2}, precios["pan"] es 2.',
   },
-  ayudaDocente: ['Pide señalar la clave antes de ejecutar la línea 2.'],
+  ayudaDocente: ['Señala la clave en la línea 2 y la entrada que selecciona.'],
 };

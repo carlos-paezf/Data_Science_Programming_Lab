@@ -11,11 +11,14 @@ export {
   trazarPrograma, indicesNegativosVisibles,
 } from './traza';
 export type { Agregado, Decision } from './traza';
-export { crearSesion, reducir, limite, lineasDe, resuelta, recorridoVisible, comparacionDisponible } from './sesion';
+export {
+  crearSesion, reducir, practicar, limite, lineasDe, resuelta, recorridoVisible, comparacionDisponible, MODO_POR_DEFECTO,
+} from './sesion';
+export { explicacionDe, textoDe, type Explicacion } from './explicacion';
 export { faseDe, principalDe, contadorDe, explicarIndice } from './estudio';
 export { alinear, momentoDe, definicionDeComparacion, definicionEn, validarComparacion } from './alineacion';
 export type { Momento, LadoMomento } from './alineacion';
 export { crearComparacion, reducirComparacion, ladosEn } from './comparacion';
 export type { Comparacion, AccionComparacion } from './comparacion';
-export type { Sesion, AccionSesion, Resolucion, Origen } from './sesion';
+export type { Sesion, AccionSesion, Resolucion, ModoPractica, Intento, Practicas } from './sesion';
 export type { Fase, Principal, DetalleIndice } from './estudio';

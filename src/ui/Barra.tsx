@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import Icono from './iconos';
 
 interface Props {
-  principal: { texto: string; icono: boolean; reservas: readonly string[]; onApoyar(): void; onActivar(clics: number): void };
+  principal: { texto: string; icono: boolean; /** El icono ausente guarda su sitio: el rótulo parte igual en todos los pasos. */ sitioIcono: boolean; reservas: readonly string[]; onApoyar(): void; onActivar(clics: number): void };
   onRetroceder(): void;
   sinAtras: boolean;
   contador: string;
@@ -13,6 +13,8 @@ interface Props {
   onReiniciar(): void;
   sinReinicio: boolean;
   reproduciendo: boolean;
+  /** Presentación en una columna: al reproducir la página se mueve, así que «Pausar» va en la parte fija. */
+  reproductorFijo: boolean;
   alFinal: boolean;
   sinReproduccion: boolean;
   onReproducir(): void;
@@ -51,6 +53,21 @@ export default function Barra(p: Props) {
     };
   }, []);
 
+  // Un solo botón, en la barra o junto al deslizador según quién quede a la vista. Al cambiar de sitio (girar el
+  // teléfono) React lo crea de nuevo: si tenía el foco, lo recupera.
+  const boton = useRef<HTMLButtonElement>(null);
+  const conFoco = useRef(false);
+  conFoco.current = boton.current !== null && document.activeElement === boton.current;
+  useLayoutEffect(() => {
+    if (conFoco.current && document.activeElement !== boton.current) boton.current?.focus({ preventScroll: true });
+  }, [p.reproductorFijo]);
+  const reproductor = (
+    <button ref={boton} type="button" className="reproductor" onClick={p.onReproducir} aria-disabled={p.sinReproduccion}>
+      <Icono nombre={p.reproduciendo ? 'pausar' : p.alFinal ? 'repetir' : 'reproducir'} />
+      <span>{p.reproduciendo ? 'Pausar' : p.alFinal ? 'Repetir' : 'Reproducir'}</span>
+    </button>
+  );
+
   return (
     <div className="pie-controles" ref={pie} aria-hidden={p.oculta || undefined}>
       <footer className="barra" ref={barra}>
@@ -60,6 +77,7 @@ export default function Barra(p: Props) {
         <button type="button" onClick={p.onRetroceder} aria-disabled={p.sinAtras}>
           <Icono nombre="retroceder" />Retroceder
         </button>
+        {p.reproductorFijo && reproductor}
         <button
           type="button"
           className="principal"
@@ -70,7 +88,7 @@ export default function Barra(p: Props) {
           // El segundo clic de un doble no le quita el foco a lo que abrió el primero.
           onMouseDown={(e) => e.detail > 1 && e.preventDefault()}
         >
-          {p.principal.icono && <Icono nombre="avanzar" />}
+          {(p.principal.icono || p.principal.sitioIcono) && <Icono nombre="avanzar" oculto={!p.principal.icono} />}
           <span className="rotulos">
             <span>{p.principal.texto}</span>
             {p.principal.reservas.map((r) => (
@@ -100,10 +118,7 @@ export default function Barra(p: Props) {
         <button type="button" onClick={p.onReiniciar} aria-disabled={p.sinReinicio}>
           <Icono nombre="reiniciar" />Reiniciar
         </button>
-        <button type="button" className="reproductor" onClick={p.onReproducir} aria-disabled={p.sinReproduccion}>
-          <Icono nombre={p.reproduciendo ? 'pausar' : p.alFinal ? 'repetir' : 'reproducir'} />
-          {p.reproduciendo ? 'Pausar' : p.alFinal ? 'Repetir' : 'Reproducir'}
-        </button>
+        {!p.reproductorFijo && reproductor}
         <input
           className="paso"
           type="range"

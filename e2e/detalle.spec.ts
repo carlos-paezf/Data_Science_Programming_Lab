@@ -1,5 +1,5 @@
 // El dibujo de cada transformación contra valores escritos aquí, no tomados del motor.
-import { casos1, expect, paso, ruta, test, abrir, region, sinPausa } from './apoyo';
+import { casos1, expect, paso, ruta, test, abrir, region } from './apoyo';
 
 test('repetición: tres bloques y el resultado', async ({ page }) => {
   await abrir(page, ruta('tipos', 'texto'));
@@ -78,8 +78,7 @@ const LECTURAS: Record<string, RegExp> = {
 for (const caso of casos1) {
   test(`rótulos «lee», «nuevo», «misma lista» y «copia de A»: ${caso.nombre}`, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante));
-    // En la pausa (fase de pregunta) no se rotula la relación: C1 se comprueba en fugas.spec.ts.
-    await sinPausa(page);
+    // En la pausa de Estudiar no se rotula la relación (C1, fugas.spec.ts); Presentación no tiene pausa.
     const esperado = ROTULOS[caso.nombre]!;
     expect(esperado).toHaveLength(caso.pasos);
     for (const [i, rotulos] of esperado.entries()) {

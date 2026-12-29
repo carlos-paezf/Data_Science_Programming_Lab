@@ -118,6 +118,8 @@ export function maximoPendiente(c: Caso): number {
     throw new Error(`Caso ${c.capitulo}: sus pasos no son sus líneas; escribe su máximo de pasos pendiente en maximoPendiente (e2e/apoyo.ts)`);
   return escrito ?? c.codigo.length;
 }
+/** En Presentación no hay compuerta (DSP-2.1 P10): el deslizador llega al último paso; si el programa falla, no lo delata. */
+export const maximoPresentacion = (c: Caso) => (c.excepcion ? maximoPendiente(c) : c.pasos);
 export const contadorDe = (c: Caso, p: number) => {
   if (p === 0) return `Sin ejecutar · ${c.codigo.length} líneas`;
   const v = c.visitas[p - 1]!;
@@ -141,7 +143,8 @@ export const VERSIONES: Record<string, string> = {
   ...versionesBanco,
 };
 
-/** Enlace con versión. `exploracion` es Estudiar (con compuerta); el valor por defecto de las pruebas es Presentación, que mueve libre.
+/** Enlace con versión y modo explícito. `exploracion` es Estudiar (con compuerta); el valor por defecto de las pruebas es
+ *  Presentación, que mueve libre, no pregunta nada ni toca lo guardado (DSP-2.1).
  *  Enlace actual (S12): `modo` y `v`. Los antiguos con `variante` se prueban escritos a mano en enlaces.spec.ts. */
 export const ruta = (capitulo: string, variante?: string, modo = 'presentacion', base = '') =>
   `./${esDelBanco(capitulo) ? 'banco/' : ''}${base}#/caso/${capitulo}?modo=${modo}${variante ? `&v=${VERSIONES[`${capitulo}/${variante}`]}` : ''}`;
@@ -224,6 +227,8 @@ export async function avanzarA(page: Page, c: Caso, p: number) {
   await principal(page).click();
   await expect(page.getByRole('slider', { name: 'Paso' })).toHaveValue(String(p));
 }
+/** En Presentación el sitio de la pregunta lo ocupa el propósito de la variante (DSP-2.1 P18). */
+export const objetivo = (page: Page) => region(page, 'Objetivo');
 /** La única pregunta vigente. */
 export const pregunta = (page: Page) => page.locator('.pregunta-vigente');
 export const opciones = (page: Page) => page.getByRole('radiogroup', { name: 'Tu predicción' });
@@ -255,8 +260,6 @@ export async function enOpciones(page: Page, accion: () => Promise<unknown>) {
   await cerrar(page);
 }
 export const velocidad = (page: Page, v: '0.5' | '1' | '2') => enOpciones(page, () => combo(page, 'Velocidad').selectOption(v));
-export const sinPausa = (page: Page) =>
-  enOpciones(page, () => page.getByRole('checkbox', { name: 'Pausar en la predicción' }).uncheck());
 /** Deja «Opciones» abierto: el aviso y el campo manual salen dentro del diálogo. */
 export async function copiarEnlace(page: Page) {
   await abrirOpciones(page);

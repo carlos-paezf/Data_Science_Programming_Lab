@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import {
   abrir, avanzar, avanzarA, BASES, boton, caso, casos, esperarSalida, nuevos, comprobarRespuesta, contadorDe, copiarEnlace, expect, iniciar,
-  lineaActiva, maximoPendiente, opciones, paso, pregunta, principal, region, reposar, revelar, rotuloAvance, ruta, test,
+  lineaActiva, maximoPendiente, opciones, paso, ponerModo, pregunta, principal, region, reposar, revelar, rotuloAvance, ruta, test,
   type Caso, esperarCodigo,
 } from './apoyo';
 import { capitulos } from '../src/content';
@@ -49,6 +49,9 @@ for (const base of BASES) {
       test.slow();
       await page.goto(`./${base}`);
       await page.getByRole('link', { name: TITULOS[capitulo], exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`modo=presentacion&v=${variante(`${capitulo}/${PRIMERA[capitulo]}`).version}$`));
+      // La tarjeta abre Presentación; el recorrido con predicción y reto es el de Estudiar.
+      await ponerModo(page, 'Estudiar');
       await expect(page).toHaveURL(new RegExp(`modo=exploracion&v=${variante(`${capitulo}/${PRIMERA[capitulo]}`).version}$`));
       await expect(page.getByText(SITUACIONES[capitulo])).toBeVisible();
 
@@ -331,6 +334,21 @@ for (const c of casos.filter((x) => definicion(x).expresion)) {
     await expect(paso(page), 'no mueve el programa').toHaveValue(String(c.pausa));
     await hastaElFinal(page, c);
     await expect(grupo).toBeVisible();
+  });
+}
+
+for (const c of casos.filter((x) => definicion(x).expresion)) {
+  test(`expresión en Presentación, entera sin pulsar: ${c.nombre}`, async ({ page }) => {
+    const e = definicion(c).expresion!;
+    await abrir(page, ruta(c.capitulo, c.variante));
+    const lista = page.getByRole('list', { name: 'Partes de la línea' });
+    await expect(lista, 'antes del final').toHaveCount(0);
+    await paso(page).fill(String(c.pasos));
+    await expect(lista).toBeVisible();
+    await expect(page.locator('.expresion .intro')).toHaveText(e.intro);
+    await expect(lista.getByRole('listitem')).toHaveText(e.tramos.map((t) => `${t.codigo} ${t.selecciona}`));
+    for (const li of await lista.getByRole('listitem').all()) await expect(li).toBeVisible();
+    await expect(page.locator('.expresion button'), 'no hay nada que pulsar').toHaveCount(0);
   });
 }
 

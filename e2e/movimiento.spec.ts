@@ -2,7 +2,8 @@
 import type { Page } from '@playwright/test';
 import { capitulos } from '../src/content';
 import { generarTraza } from '../src/domain';
-import { abrir, boton, combo, cursor, ejecutar, expect, paso, region, ruta, sinPausa, test, velocidad, vigilarContexto } from './apoyo';
+import { explicacionDe, textoDe } from '../src/domain/explicacion';
+import { abrir, boton, combo, cursor, ejecutar, expect, paso, region, ruta, test, velocidad, vigilarContexto } from './apoyo';
 
 /** Animaciones sin terminar dentro del contenido (los diálogos tienen la suya propia). */
 const pendientes = (page: Page) =>
@@ -32,7 +33,6 @@ for (const [capitulo, variante, p] of [['tipos', 'entero', 2], ['indices', 'ulti
   ] as const) {
     test(`${capitulo}: ${gesto} a mitad de secuencia deja el estado final`, async ({ page }) => {
       await abrir(page, ruta(capitulo, variante));
-      await sinPausa(page);
       await paso(page).fill(String(p - 1));
       await ejecutar(page).click();
       await dosFotogramas(page);
@@ -54,7 +54,6 @@ for (const [capitulo, variante, p] of [['tipos', 'entero', 2], ['indices', 'ulti
 
   test(`${capitulo}: saltar no anima y pulsar rápido sustituye la secuencia`, async ({ page }) => {
     await abrir(page, ruta(capitulo, variante));
-    await sinPausa(page);
     await paso(page).fill(String(p));
     await dosFotogramas(page);
     expect(await pendientes(page)).toBe(0);
@@ -80,7 +79,6 @@ for (const [capitulo, variante, p] of [['tipos', 'entero', 2], ['indices', 'ulti
         }
       });
       await abrir(page, ruta(capitulo, variante));
-      await sinPausa(page);
       await paso(page).fill(String(p - 1));
       await ejecutar(page).click();
       await dosFotogramas(page);
@@ -100,13 +98,13 @@ for (const [capitulo, variante, p] of [['tipos', 'entero', 2], ['indices', 'ulti
 }
 
 // Ritmo del contrato: primer paso a los 300 ms; después transición 1200/v y lectura max(1600, (1200 + 45·L)/v).
+// L es el largo de toda la explicación que se ve (DSP-2.1 P16), no solo de su primera frase.
 for (const v of ['0.5', '1', '2'] as const) {
   for (const [capitulo, variante] of [['referencias', 'alias'], ['tipos', 'entero']] as const) {
     test(`ritmo automático a ${v}× (${capitulo}/${variante})`, async ({ page }) => {
       const frases = generarTraza(capitulos.find((c) => c.id === capitulo)!.id, variante).pasos.map((x) => x.operacion.narracion.frase);
       await page.clock.install({ time: 0 });
       await abrir(page, ruta(capitulo, variante));
-      await sinPausa(page);
       await velocidad(page, v);
       await page.clock.pauseAt(60_000);
       await boton(page, 'Reproducir').click();
@@ -115,9 +113,10 @@ for (const v of ['0.5', '1', '2'] as const) {
       await page.clock.runFor(100);
       await expect(paso(page)).toHaveValue('1');
       await expect(region(page, 'Explicación')).toContainText(frases[0]!);
+      const largos = frases.map((_, i) => textoDe(explicacionDe(capitulo, variante, i + 1)!).length);
       for (let p = 2; p <= frases.length; p += 1) {
         const k = Number(v);
-        const espera = 1200 / k + Math.max(1600, (1200 + 45 * frases[p - 2]!.length) / k);
+        const espera = 1200 / k + Math.max(1600, (1200 + 45 * largos[p - 2]!) / k);
         await page.clock.runFor(espera - 120);
         expect(await cursor(page), `línea ${p} no antes de ${Math.round(espera)} ms`).toBe(p - 1);
         await page.clock.runFor(240);

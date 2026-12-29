@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { capitulos } from '../src/content';
 import {
   crearSesion, explicarIndice, faseDe, generarTraza, limite, principalDe, puntoPrediccion, reducir,
-  type AccionSesion, type DetalleIndice, type ModoId, type Origen, type Sesion,
+  type AccionSesion, type DetalleIndice, type ModoId, type Sesion,
 } from '../src/domain';
 
 const MODOS: readonly ModoId[] = ['presentacion', 'exploracion', 'evaluacion'];
@@ -18,21 +18,16 @@ const volver: AccionSesion = { tipo: 'volver-a-estudiar' };
 // Clave de un estado, para no repetir los equivalentes: ignora la velocidad y cuántas pistas van (solo si hay alguna).
 // Un codificador por campo: si el estado gana uno, no compila, y en ejecución la clave falla en vez de ignorarlo.
 const texto = (v: string | null) => (v === null ? '' : `=${v}`);
-const DE_ORIGEN: { [K in keyof Origen]: (v: Origen[K]) => string } = {
+const DE_SESION: { [K in keyof Sesion]: (v: Sesion[K]) => string } = {
   varianteId: texto,
   cursor: String,
   resolucion: texto,
   opcionElegida: texto,
   pistas: (v) => String(Math.min(v, 1)),
-};
-const DE_SESION: { [K in keyof Sesion]: (v: Sesion[K]) => string } = {
-  ...DE_ORIGEN,
   capituloId: texto,
   modo: texto,
   reproduciendo: String,
   velocidad: () => '',
-  pausarEnPrediccion: String,
-  origen: (v) => (v === null ? '' : codificar(v, DE_ORIGEN, '\u001e')),
 };
 /** Inyectiva: ningún valor contiene los separadores (lo comprueba) y null no se confunde con ningún texto. */
 function codificar<T extends object>(o: T, por: { [K in keyof T]: (v: T[K]) => string }, separador: string): string {
@@ -41,8 +36,7 @@ function codificar<T extends object>(o: T, por: { [K in keyof T]: (v: T[K]) => s
   let clave = '';
   for (const k of campos) {
     const parte = por[k](o[k]);
-    // La parte de `origen` usa \u001e por dentro; ninguna puede traer \u001f.
-    if (parte.includes('\u001f') || (k !== 'origen' && parte.includes('\u001e'))) throw new Error(`separador dentro de ${k}`);
+    if (parte.includes(separador)) throw new Error(`separador dentro de ${k}`);
     clave += parte + separador;
   }
   return clave;
@@ -53,10 +47,22 @@ describe.each(capitulos)('$id: todos los estados alcanzables', (capitulo) => {
   const acciones: AccionSesion[] = [
     { tipo: 'reproducir' }, { tipo: 'pausar' }, { tipo: 'tic' }, { tipo: 'avanzar' }, { tipo: 'retroceder' },
     saltar(99), saltar(-1), saltar(3), { tipo: 'reiniciar' }, { tipo: 'velocidad', valor: 2 },
-    { tipo: 'pausar-en-prediccion', valor: false }, { tipo: 'pausar-en-prediccion', valor: true },
     elegir, { tipo: 'elegir', opcion: 'zz' }, comprobar, { tipo: 'ver-explicacion' }, { tipo: 'reintentar' },
     { tipo: 'pedir-pista' }, volver,
     ...MODOS.map(aModo),
+    // Salir de Presentación con algo guardado: cada modo, a medias y resuelto.
+    ...capitulo.variantes.flatMap((v) => (['exploracion', 'evaluacion'] as const).flatMap((modo) => {
+      const nueva = crearSesion({ capituloId: capitulo.id, varianteId: v.id, modo });
+      const fin = aplicar(nueva, { tipo: 'ver-explicacion' }, saltar(99));
+      return [nueva, fin].flatMap(({ cursor, resolucion, opcionElegida: opcion, pistas }) => {
+        const guardado = { [v.id]: { [modo]: { cursor, resolucion, opcion, pistas } } };
+        return [
+          ...(['exploracion', 'evaluacion'] as const).map((id): AccionSesion => ({ tipo: 'modo', id, guardado })),
+          { tipo: 'variante' as const, id: v.id, guardado },
+          { tipo: 'volver-a-estudiar' as const, guardado },
+        ];
+      });
+    })),
     ...capitulo.variantes.map((v): AccionSesion => ({ tipo: 'variante', id: v.id })),
   ];
   it('cursor entre 0 y el límite, y estado coherente, en las tres formas de entrar', () => {
@@ -73,17 +79,19 @@ describe.each(capitulos)('$id: todos los estados alcanzables', (capitulo) => {
         if (vistos.has(k)) continue;
         vistos.add(k);
         cola.push(n);
-        const o = n.origen;
         const bien =
           n.cursor >= 0 && n.cursor <= limite(n) &&
           (n.resolucion !== 'comprobada' || n.opcionElegida !== null) &&
           (n.resolucion !== 'vista' || n.opcionElegida === null) &&
-          (o === null || (n.modo === 'evaluacion' && o.cursor <= limite({ ...n, ...o, modo: 'exploracion' })));
+          // Presentación no lleva rastro de práctica.
+          (n.modo !== 'presentacion' ||
+            (n.resolucion === 'pendiente' && n.opcionElegida === null && n.pistas === 0));
         if (!bien) fallos.push(n);
       }
     }
     expect(fallos.slice(0, 3)).toEqual([]);
-    expect(vistos.size).toBeGreaterThan(1000);
+    // Sin `origen`, el estado ya no multiplica dos sesiones.
+    expect(vistos.size).toBeGreaterThan(200);
   }, 120_000);
 });
 
@@ -112,8 +120,8 @@ describe('faseDe y principalDe', () => {
     ['resuelta, paso 3', 'exploracion', [...resuelta, saltar(3)], 'avance', { ...libre, linea: 4 }],
     ['final', 'exploracion', [...resuelta, saltar(4)], 'cierre', siguiente],
     ['Presentación al empezar', 'presentacion', [], 'inicio', { ...libre, linea: 1 }],
-    ['Presentación en la pausa', 'presentacion', [saltar(2)], 'pregunta', { ...libre, linea: 3 }],
-    ['Presentación sin pausar', 'presentacion', [{ tipo: 'pausar-en-prediccion', valor: false }, saltar(2)], 'avance', { ...libre, linea: 3 }],
+    ['Presentación donde se preguntaría', 'presentacion', [saltar(2)], 'avance', { ...libre, linea: 3 }],
+    ['Presentación detenida ahí', 'presentacion', [saltar(2), { tipo: 'reproducir' }, { tipo: 'pausar' }], 'avance', { ...libre, linea: 3 }],
     ['Presentación reproduciendo', 'presentacion', [saltar(2), { tipo: 'reproducir' }], 'avance', { ...libre, linea: 3 }],
     ['Presentación al final', 'presentacion', [saltar(4)], 'cierre', siguiente],
     ['Autoevaluación', 'evaluacion', [], 'pregunta', falta],
@@ -171,47 +179,45 @@ describe('resolver y reintentar', () => {
 });
 
 describe('cambio de modo', () => {
-  it('C4: Presentación conserva resolución, opción y pistas', () => {
-    const s = aplicar(abrir('exploracion'), { tipo: 'pedir-pista' }, saltar(2), elegir, aModo('presentacion'));
-    expect(s).toMatchObject({ cursor: 2, resolucion: 'pendiente', opcionElegida: 'o1', pistas: 1 });
-    expect(reducir(s, aModo('exploracion'))).toMatchObject({ resolucion: 'pendiente', opcionElegida: 'o1', pistas: 1 });
+  it('P4: Presentación conserva variante y paso, detiene y borra el rastro de la práctica', () => {
+    const s = aplicar(
+      abrir('exploracion'), { tipo: 'pedir-pista' }, saltar(2), elegir, { tipo: 'reproducir' }, aModo('presentacion'),
+    );
+    expect(s).toMatchObject({
+      varianteId: 'alias', cursor: 2, reproduciendo: false, resolucion: 'pendiente', opcionElegida: null, pistas: 0,
+    });
   });
 
-  it('al volver a Estudiar con el cursor pasado de p*, el resultado ya se vio', () => {
-    const s = aplicar(abrir('presentacion'), saltar(3), aModo('exploracion'));
-    expect(s).toMatchObject({ cursor: 3, resolucion: 'vista', opcionElegida: null });
+  it('haber visto la demostración no cuenta como haber visto el resultado', () => {
+    const fin = aplicar(abrir('presentacion'), saltar(3));
+    expect(reducir(fin, aModo('exploracion'))).toMatchObject({ cursor: 0, resolucion: 'pendiente', opcionElegida: null });
+    expect(reducir(fin, aModo('evaluacion'))).toMatchObject({ cursor: 2, resolucion: 'pendiente' });
   });
 
-  it('entrar en autoevaluación deja p* sin responder y guarda el origen', () => {
+  it('entrar en autoevaluación deja p* sin responder', () => {
     const s = aplicar(abrir('exploracion'), saltar(2), elegir, comprobar, saltar(4), aModo('evaluacion'));
     expect(s).toMatchObject({ cursor: 2, resolucion: 'pendiente', opcionElegida: null, pistas: 0 });
-    expect(s.origen).toEqual({ varianteId: 'alias', cursor: 4, resolucion: 'comprobada', opcionElegida: 'o1', pistas: 0 });
-  });
-
-  it('C5: el origen se normaliza al crearlo', () => {
-    const s = aplicar(abrir('presentacion'), saltar(3), aModo('evaluacion'));
-    expect(s.origen).toMatchObject({ cursor: 3, resolucion: 'vista', opcionElegida: null });
   });
 });
 
 describe('volver a estudiar', () => {
-  it.each([
-    ['sin resolver', [{ tipo: 'pedir-pista' }, saltar(2), elegir] as AccionSesion[]],
-    ['resuelto', [saltar(2), elegir, comprobar, saltar(4)] as AccionSesion[]],
-  ])('con origen %s: lo restaura tal cual, aunque se cambie de versión', (_, antes) => {
-    const origen = aplicar(abrir('exploracion'), ...antes);
-    const s = aplicar(origen, aModo('evaluacion'), { tipo: 'variante', id: 'copia' }, elegir, comprobar, volver);
-    expect(s).toEqual(origen);
-    expect(aplicar(origen, aModo('evaluacion'), aModo('exploracion'))).toEqual(origen);
+  const guardado = { alias: { exploracion: { cursor: 4, resolucion: 'comprobada', opcion: 'o1', pistas: 0 } } } as const;
+
+  it('abre el estudio guardado de la versión que se ve, no el de la versión de partida', () => {
+    const s = aplicar(abrir('evaluacion', 'copia'), { ...volver, guardado });
+    expect(s).toMatchObject({ modo: 'exploracion', varianteId: 'copia', cursor: 2, resolucion: 'pendiente' });
+    expect(aplicar(abrir('evaluacion'), { ...volver, guardado })).toMatchObject({ cursor: 4, resolucion: 'comprobada', opcionElegida: 'o1' });
   });
 
-  it('sin origen y sin resolver: la misma variante en p*, limpia', () => {
+  it('sin estudio y sin resolver: la misma versión en p*, limpia', () => {
     const s = aplicar(abrir('evaluacion', 'copia'), elegir, saltar(0), volver);
-    expect(s).toMatchObject({ modo: 'exploracion', varianteId: 'copia', cursor: 2, resolucion: 'pendiente', opcionElegida: null, origen: null });
+    expect(s).toMatchObject({ modo: 'exploracion', varianteId: 'copia', cursor: 2, resolucion: 'pendiente', opcionElegida: null });
   });
 
-  it('sin origen y resuelto: conserva resolución y cursor', () => {
-    const s = aplicar(abrir('evaluacion', 'copia'), elegir, comprobar, saltar(4), volver);
+  it('sin estudio y resuelto: conserva resolución y cursor', () => {
+    const evaluada = aplicar(abrir('evaluacion', 'copia'), elegir, comprobar, saltar(4));
+    const { cursor, resolucion, pistas } = evaluada;
+    const s = aplicar(evaluada, { ...volver, guardado: { copia: { evaluacion: { cursor, resolucion, opcion: 'o1', pistas } } } });
     expect(s).toMatchObject({ modo: 'exploracion', varianteId: 'copia', cursor: 4, resolucion: 'comprobada', opcionElegida: 'o1' });
   });
 

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, test as sinNavegador } from '@playwright/test';
-import { boton, comprobarRespuesta, ejecutar, expect, opciones, paso, principal, region, reposar, tamano, test } from './apoyo';
+import { boton, comprobarRespuesta, ejecutar, expect, opciones, paso, ponerModo, principal, region, reposar, tamano, test } from './apoyo';
 import type { Capitulo } from '../src/content/tipos';
 import { capitulos } from '../src/content';
 import { capitulos as catalogoBanco } from './banco/capitulos';
@@ -24,6 +24,13 @@ function cadena(c: Capitulo): Capitulo['variantes'][number][] {
   for (let id: string | undefined = c.variantePredeterminada; id && !lista.some((v) => v.id === id); id = lista.at(-1)!.cierre.siguiente?.varianteId)
     lista.push(c.variantes.find((v) => v.id === id)!);
   return lista;
+}
+/** La tarjeta abre Presentación; los recorridos con predicción y reto se hacen en Estudiar. */
+async function estudiarDesdeElIndice(page: Page, titulo: string) {
+  await page.getByRole('link', { name: titulo }).click();
+  await expect(paso(page)).toBeVisible();
+  await expect(page).toHaveURL(/modo=presentacion&v=\d\d$/);
+  await ponerModo(page, 'Estudiar');
 }
 /** El enlace de una variante lleva su versión, que se lee de los datos. */
 const enlaceDe = (c: Capitulo, varianteId: string) => new RegExp(`#/caso/${c.id}\\?modo=exploracion&v=${c.variantes.find((v) => v.id === varianteId)!.version}$`);
@@ -89,8 +96,7 @@ for (const vivero of umbral ? [umbral] : []) {
         await page.setViewportSize({ width: ancho, height: alto });
         await page.goto('./banco/#/');
         await revisar(page, 'índice del banco');
-        await page.getByRole('link', { name: vivero.titulo }).click();
-        await expect(paso(page)).toBeVisible();
+        await estudiarDesdeElIndice(page, vivero.titulo);
         await expect(page).toHaveURL(enlaceDe(vivero, vivero.variantePredeterminada));
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(vivero.titulo);
         await tamano(page, t);
@@ -189,8 +195,7 @@ for (const minimo of ejemplo ? [ejemplo] : []) {
         await expect(page.getByRole('link', { name: minimo.titulo })).toBeVisible();
         await expect(page.getByText(minimo.invitacion)).toBeVisible();
         await revisar(page, 'índice del banco');
-        await page.getByRole('link', { name: minimo.titulo }).click();
-        await expect(paso(page)).toBeVisible();
+        await estudiarDesdeElIndice(page, minimo.titulo);
         await expect(page).toHaveURL(enlaceDe(minimo, minimo.variantePredeterminada));
         await tamano(page, t);
         for (const v of cadena(minimo)) {
@@ -390,8 +395,7 @@ for (const capitulo of sinRecorrido.filter((c) => FILAS[c.id])) {
         test.slow();
         await page.setViewportSize({ width: ancho, height: alto });
         await page.goto('./banco/#/');
-        await page.getByRole('link', { name: capitulo.titulo }).click();
-        await expect(paso(page)).toBeVisible();
+        await estudiarDesdeElIndice(page, capitulo.titulo);
         await expect(page).toHaveURL(enlaceDe(capitulo, capitulo.variantePredeterminada));
         await tamano(page, t);
         for (const v of cadena(capitulo)) {

@@ -3,8 +3,8 @@ import { ACERCA } from './acerca';
 
 export const TAMANOS = [85, 100, 115, 140];
 const MODOS = [
-  ['exploracion', 'Estudiar'],
   ['presentacion', 'Presentación'],
+  ['exploracion', 'Estudiar'],
 ] as const;
 
 interface Props {
@@ -38,9 +38,9 @@ export default function Opciones({ sesion, despachar, onAutoevaluar, tamano, onT
           </fieldset>
           <button type="button" onClick={onAutoevaluar}>Autoevaluarme</button>
           <ul className="vistas">
+            <li><strong>Presentación:</strong> sigue la ejecución y lee la explicación de cada paso.</li>
             <li><strong>Estudiar:</strong> ejecutas línea a línea, predices qué pasará y lees la explicación.</li>
-            <li><strong>Presentación:</strong> para proyectar en clase; la predicción se comenta en voz alta y hay ayuda para el docente.</li>
-            <li><strong>Autoevaluarme:</strong> empiezas en la pregunta, con nombres que no adelantan la respuesta, para comprobar lo que sabes.</li>
+            <li><strong>Autoevaluarme:</strong> empiezas en la pregunta, con nombres que no adelantan la respuesta. Si ya te autoevaluaste en esta versión, sigues donde lo dejaste y puedes volver a intentarlo.</li>
           </ul>
         </>
       )}
@@ -60,12 +60,6 @@ export default function Opciones({ sesion, despachar, onAutoevaluar, tamano, onT
           <option value={2}>2×</option>
         </select>
       </label>
-      {sesion.modo === 'presentacion' && (
-        <label>
-          <input type="checkbox" checked={sesion.pausarEnPrediccion} onChange={(e) => despachar({ tipo: 'pausar-en-prediccion', valor: e.target.checked })} />
-          <span>Pausar en la predicción</span>
-        </label>
-      )}
       <button type="button" onClick={onCopiar}>Copiar enlace</button>
       {enlaceManual && (
         <input className="enlace-manual" readOnly value={enlace} aria-label="Enlace a esta página" onFocus={(e) => e.target.select()} autoFocus />

@@ -1,11 +1,11 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { capitulos } from '../content';
-import type { AccionSesion } from '../domain';
+import { MODO_POR_DEFECTO, type AccionSesion } from '../domain';
 import VistaIndice from '../ui/VistaIndice';
 import { crearAlmacen } from './almacen';
 import { ANTES_DE_NAVEGAR, FocoDeVista } from './foco';
 import LimiteError from './LimiteError';
-import { claveDeVista, persistir, reducirVista, resolverVista } from './navegacion';
+import { claveDeVista, conGuardado, persistir, reducirVista, resolverVista } from './navegacion';
 import { construirEnlace } from './ruta';
 import { cargadorVistaCaso } from './vistaCaso';
 
@@ -20,14 +20,19 @@ const alRecuperar = () => {
 };
 
 const titulo = (capituloId: string) => capitulos.find((c) => c.id === capituloId)?.titulo;
-// Sin consulta: variante predeterminada y modo estudiar.
+// Sin consulta: variante y modo predeterminados.
 const enlaceCapitulo = (id: string) => `#/caso/${encodeURIComponent(id)}`;
 
 function Navegador() {
   // El estado inicial ya restaura lo guardado: no hay un primer pintado en el paso 0.
   const [vista, enviar] = useReducer(reducirVista, null, () => resolverVista(window.location.hash, almacen));
 
-  const despachar = useCallback((accion: AccionSesion) => enviar({ tipo: 'sesion', accion }), []);
+  const capituloId = vista.tipo === 'caso' ? vista.sesion.capituloId : '';
+  const modo = vista.tipo === 'caso' ? vista.sesion.modo : MODO_POR_DEFECTO;
+  const despachar = useCallback(
+    (accion: AccionSesion) => enviar({ tipo: 'sesion', accion: conGuardado(accion, { capituloId, modo }, almacen) }),
+    [capituloId, modo],
+  );
 
   // Cambiar de variante o de modo no cambia de vista: el foco se queda donde está.
   const clave = claveDeVista(vista);

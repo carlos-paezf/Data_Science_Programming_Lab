@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { abrir, BASES, boton, cerrar, combo, copiarEnlace, ejecutar, elegir, expect, iniciar, modo, opciones, panel, paso, pregunta, principal, region, revelar, ruta, test, avanzar, esperarCodigo } from './apoyo';
 import { capitulos } from '../src/content';
-import { textoOpcion } from './contenido';
+import { textoOpcion, varianteDe } from './contenido';
 import { evaluacion, INDICES_EXPLICADOS, INVITACIONES, SIGUIENTE, SITUACIONES, TITULOS, variante, VARIANTES, VARIANTES_BANCO } from './contrato';
 
 // Lo que la tarjeta de un caso concreto enseña y lo que no puede adelantar. Sus literales valen solo en ella.
@@ -60,7 +60,9 @@ for (const base of BASES) {
       await page.getByRole('link', { name: titulo, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
       await expect(paso(page)).toHaveValue('0');
-      await expect(page, 'sin modo en la ruta, se entra en Estudiar').toHaveURL(/modo=exploracion&v=\d\d$/);
+      await expect(page, 'sin modo en la ruta, se entra en Presentación').toHaveURL(/modo=presentacion&v=\d\d$/);
+      await expect(boton(page, 'Reproducir'), 'detenida').toBeVisible();
+      await expect(opciones(page)).toHaveCount(0);
       await page.getByRole('link', { name: 'Volver al índice' }).click();
     }
   });
@@ -115,7 +117,8 @@ test('cada control visible hace algo', async ({ page, context }) => {
   }
   await boton(page, 'Opciones').click();
   await expect(combo(page, 'Velocidad')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Pausar en la predicción' })).toBeChecked();
+  await expect(modo(page, 'Presentación')).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /predicción/i })).toHaveCount(0);
   await expect(panel(page)).toContainText('Acerca del simulador');
   await boton(page, 'Pantalla completa').click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
@@ -139,11 +142,12 @@ test('cada control visible hace algo', async ({ page, context }) => {
   await expect(page.getByRole('link', { name: TITULOS.tipos, exact: true })).toBeVisible();
 });
 
-test('autoevaluación: sin ayuda docente; Opciones sin modo ni pausa en la predicción', async ({ page }) => {
+test('autoevaluación: sin ayuda docente; Opciones sin selector de modo', async ({ page }) => {
   await abrir(page, evaluacion('referencias', '02'));
   await expect(boton(page, 'Ayuda docente')).toHaveCount(0);
   await boton(page, 'Opciones').click();
-  await expect(page.getByRole('checkbox', { name: 'Pausar en la predicción' })).toHaveCount(0);
+  await expect(panel(page).getByRole('radio')).toHaveCount(0);
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(0);
 });
 
 /** Posición en el documento del primer elemento con el texto. */
@@ -196,7 +200,11 @@ for (const { id: capitulo, variantePredeterminada: primera } of capitulos) {
           await revelar(page);
           while (await avanzar(page).count()) await avanzar(page).click();
           await expect(paso(page)).toHaveValue(String(datos.pasos));
-        } else await paso(page).fill(String(datos.maximo));
+        } else {
+          // Sin compuerta, el deslizador llega hasta el último paso de la variante (DSP-2.1 P10).
+          await paso(page).fill(String(datos.pasos));
+          await expect(region(page, 'Explicación')).toContainText('Idea clave');
+        }
         if (await boton(page, 'Ver la idea clave').count()) await boton(page, 'Ver la idea clave').click();
         const siguiente = SIGUIENTE[`${capitulo}/${v}`];
         if (!siguiente) break;
@@ -210,7 +218,9 @@ for (const { id: capitulo, variantePredeterminada: primera } of capitulos) {
         await expect(page).toHaveURL(new RegExp(`modo=${modoCaso}&v=${nueva.version}$`));
         await esperarCodigo(page, nueva.codigo);
         await expect(paso(page)).toHaveValue('0');
-        await expect(pregunta(page)).toBeFocused();
+        // El foco va a la pregunta; en Presentación, al propósito que ocupa su sitio.
+        if (modoCaso === 'exploracion') await expect(pregunta(page)).toBeFocused();
+        else await expect(page.locator(':focus')).toHaveText(varianteDe(capitulo, v).proposito);
         await expect(opciones(page)).toHaveCount(0);
       }
       expect(vistas.sort()).toEqual(VARIANTES.filter((x) => x.capitulo === capitulo).map((x) => x.variante).sort());

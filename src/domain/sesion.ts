@@ -4,25 +4,33 @@ import { aplanar } from './programa';
 import { cotaEstructural, generarTraza, pasoDe, puntoPrediccion } from './traza';
 import type { ModoId } from './tipos';
 
+/** El modo de un enlace que no lo nombra. */
+export const MODO_POR_DEFECTO: ModoId = 'presentacion';
+
 /** `vista`: se abrió la explicación sin responder, o ya se vio el resultado. */
 export type Resolucion = 'pendiente' | 'comprobada' | 'vista';
 
-/** Estado de estudio de una variante: lo que se guarda y se restaura. */
-export interface Origen {
+export interface Sesion {
+  readonly capituloId: string;
   readonly varianteId: string;
+  readonly modo: ModoId;
   readonly cursor: number;
+  readonly reproduciendo: boolean;
+  readonly velocidad: 0.5 | 1 | 2;
   readonly resolucion: Resolucion;
   readonly opcionElegida: string | null;
   readonly pistas: number; // cuántas pistas se han pedido
 }
-export interface Sesion extends Origen {
-  readonly capituloId: string;
-  readonly modo: ModoId;
-  readonly reproduciendo: boolean;
-  readonly velocidad: 0.5 | 1 | 2;
-  readonly pausarEnPrediccion: boolean; // por defecto true; solo cuenta en Presentación
-  readonly origen: Origen | null; // solo en evaluación
+export type ModoPractica = Exclude<ModoId, 'presentacion'>;
+/** Lo que se guarda de una práctica. */
+export interface Intento {
+  readonly cursor: number;
+  readonly resolucion: Resolucion;
+  readonly opcion: string | null;
+  readonly pistas: number;
 }
+/** Lo guardado de un caso: un intento por versión y modo. */
+export type Practicas = Readonly<Record<string, Partial<Record<ModoPractica, Intento>>>>;
 export type AccionSesion =
   | { tipo: 'reproducir' }
   | { tipo: 'pausar' }
@@ -32,15 +40,15 @@ export type AccionSesion =
   | { tipo: 'reiniciar' }
   | { tipo: 'velocidad'; valor: 0.5 | 1 | 2 }
   | { tipo: 'tic' } // avance automático; ignorado si no reproduce
-  | { tipo: 'variante'; id: string }
-  | { tipo: 'modo'; id: ModoId }
-  | { tipo: 'pausar-en-prediccion'; valor: boolean }
+  /** `guardado`: lo que hay del caso, para retomarlo al entrar en una práctica. */
+  | { tipo: 'variante'; id: string; guardado?: Practicas }
+  | { tipo: 'modo'; id: ModoId; guardado?: Practicas }
   | { tipo: 'elegir'; opcion: string }
   | { tipo: 'comprobar' }
   | { tipo: 'ver-explicacion' }
   | { tipo: 'reintentar' }
   | { tipo: 'pedir-pista' }
-  | { tipo: 'volver-a-estudiar' };
+  | { tipo: 'volver-a-estudiar'; guardado?: Practicas };
 
 const total = (s: Sesion): number => generarTraza(s.capituloId, s.varianteId).pasos.length;
 const prediccionEn = (s: Sesion): number => puntoPrediccion(s.capituloId, s.varianteId);
@@ -54,9 +62,9 @@ export function lineasDe(s: Sesion): number {
   return aplanar(buscar(s.capituloId, s.varianteId).variante.instrucciones).length;
 }
 
-/** El resultado de la predicción ya se ha visto o se ha respondido. */
+/** No queda nada que proteger: en Presentación, nunca lo hay. */
 export function resuelta(s: Sesion): boolean {
-  return s.modo === 'presentacion' ? s.cursor > prediccionEn(s) : s.resolucion !== 'pendiente';
+  return s.modo === 'presentacion' || s.resolucion !== 'pendiente';
 }
 
 /** Máximo del deslizador. Antes de resolver, y si el programa falla, no distingue variantes. */
@@ -102,43 +110,42 @@ export function crearSesion(i: { capituloId: string; varianteId?: string; modo?:
   const base: Sesion = {
     capituloId: i.capituloId,
     varianteId,
-    modo: i.modo ?? 'exploracion',
+    modo: i.modo ?? MODO_POR_DEFECTO,
     cursor: 0,
     reproduciendo: false,
     velocidad: 1,
-    pausarEnPrediccion: true,
     resolucion: 'pendiente',
     opcionElegida: null,
     pistas: 0,
-    origen: null,
   };
   return alEmpezar(base, varianteId);
 }
 
-/** Si el cursor ya pasó de la predicción, el resultado se vio: deja de estar pendiente. */
-function normalizar<T extends Origen>(capituloId: string, o: T): T {
-  return o.resolucion === 'pendiente' && o.cursor > puntoPrediccion(capituloId, o.varianteId)
-    ? { ...o, resolucion: 'vista', opcionElegida: null }
-    : o;
+/** Empezar o retomar una práctica: el intento de esa versión y modo, o el inicio del modo. */
+export function practicar(
+  s: Pick<Sesion, 'capituloId' | 'varianteId' | 'velocidad'>,
+  modo: ModoPractica,
+  guardado?: Practicas,
+): Sesion {
+  const { capituloId, varianteId, velocidad } = s;
+  const nueva: Sesion = { ...crearSesion({ capituloId, varianteId, modo }), velocidad };
+  const intento = guardado?.[varianteId]?.[modo];
+  if (!intento) return nueva;
+  const { cursor, resolucion, opcion: opcionElegida, pistas } = intento;
+  return { ...nueva, cursor, resolucion, opcionElegida, pistas };
 }
 
-function volverAEstudiar(s: Sesion): Sesion {
-  if (s.modo !== 'evaluacion') return s;
-  const estudio: Sesion = { ...s, modo: 'exploracion', reproduciendo: false, origen: null };
-  if (s.origen) return { ...estudio, ...s.origen };
-  return s.resolucion === 'pendiente' ? { ...estudio, cursor: prediccionEn(s), opcionElegida: null, pistas: 0 } : estudio;
-}
-
-function cambiarModo(s: Sesion, modo: ModoId): Sesion {
+function cambiarModo(s: Sesion, modo: ModoId, guardado?: Practicas): Sesion {
   if (modo === s.modo) return s;
-  if (modo === 'evaluacion') {
-    const { varianteId, cursor, resolucion, opcionElegida, pistas } = s;
-    const origen = normalizar(s.capituloId, { varianteId, cursor, resolucion, opcionElegida, pistas });
-    return alEmpezar({ ...s, modo, origen }, s.varianteId);
+  // Presentación no conserva rastro de la práctica.
+  if (modo === 'presentacion')
+    return { ...s, modo, reproduciendo: false, resolucion: 'pendiente', opcionElegida: null, pistas: 0 };
+  // Sin estudio de la versión, se sigue desde la autoevaluación que se deja; sin responder, en la pausa y limpia.
+  if (s.modo === 'evaluacion' && !guardado?.[s.varianteId]?.exploracion) {
+    const sigue: Sesion = { ...s, modo, reproduciendo: false };
+    return s.resolucion === 'pendiente' ? { ...sigue, cursor: prediccionEn(s), opcionElegida: null, pistas: 0 } : sigue;
   }
-  if (s.modo === 'evaluacion' && modo === 'exploracion') return volverAEstudiar(s);
-  const nueva: Sesion = { ...s, modo, reproduciendo: false, origen: null };
-  return modo === 'exploracion' ? normalizar(s.capituloId, nueva) : nueva;
+  return practicar(s, modo, guardado);
 }
 
 function mover(s: Sesion, cursor: number): Sesion {
@@ -171,17 +178,14 @@ export function reducir(s: Sesion, a: AccionSesion): Sesion {
       if (!s.reproduciendo) return s;
       const fin = limite(s);
       const cursor = Math.min(s.cursor + 1, fin);
-      const pausa = !hayCompuerta(s) && s.pausarEnPrediccion && cursor === prediccionEn(s);
-      return { ...s, cursor, reproduciendo: cursor < fin && !pausa };
+      return { ...s, cursor, reproduciendo: cursor < fin };
     }
     case 'variante':
       if (a.id === s.varianteId) return s;
       buscar(s.capituloId, a.id);
-      return alEmpezar(s, a.id);
+      return s.modo === 'presentacion' ? alEmpezar(s, a.id) : practicar({ ...s, varianteId: a.id }, s.modo, a.guardado);
     case 'modo':
-      return cambiarModo(s, a.id);
-    case 'pausar-en-prediccion':
-      return a.valor === s.pausarEnPrediccion ? s : { ...s, pausarEnPrediccion: a.valor };
+      return cambiarModo(s, a.id, a.guardado);
     case 'elegir':
       if (!porResolver(s) || !prediccionDe(s).opciones.some((o) => o.id === a.opcion)) return s;
       return a.opcion === s.opcionElegida && !s.reproduciendo
@@ -196,6 +200,6 @@ export function reducir(s: Sesion, a: AccionSesion): Sesion {
     case 'pedir-pista':
       return porResolver(s) && s.pistas < prediccionDe(s).pistas.length ? { ...s, pistas: s.pistas + 1 } : s;
     case 'volver-a-estudiar':
-      return volverAEstudiar(s);
+      return s.modo === 'evaluacion' ? cambiarModo(s, 'exploracion', a.guardado) : s;
   }
 }

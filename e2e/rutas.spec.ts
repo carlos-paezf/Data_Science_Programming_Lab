@@ -32,9 +32,9 @@ for (const base of BASES) {
       expect(copiado).toBe(page.url());
       expect(new URL(copiado).pathname).toBe(`/${base}`);
       await page.goto(`./${base}#/caso/referencias`);
-      await expect(page).toHaveURL(/modo=exploracion&v=03$/);
+      await expect(page).toHaveURL(/modo=presentacion&v=03$/);
       await boton(page, 'Opciones').click();
-      await expect(modo(page, 'Estudiar')).toBeChecked();
+      await expect(modo(page, 'Presentación')).toBeChecked();
     });
 
     for (const [nombre, hash, mensaje, conCapitulo] of [

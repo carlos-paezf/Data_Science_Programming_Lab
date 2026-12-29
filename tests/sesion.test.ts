@@ -21,18 +21,21 @@ describe.each(casos)('$nombre', ({ capitulo, variante, pasos, pausa }) => {
     expect(aplicar(base, { tipo: 'saltar', paso: pasos }, { tipo: 'reiniciar' })).toEqual(base);
   });
 
-  it('la velocidad no cambia el cursor ni el recorrido; la pausa de predicción y «Repetir»', () => {
+  it('la velocidad no cambia el cursor ni el recorrido; Presentación no se detiene en p* y «Repetir»', () => {
     for (const valor of [0.5, 1, 2] as const) {
       let s = aplicar(base, { tipo: 'velocidad', valor }, { tipo: 'reproducir' });
       const visitados = [s.cursor];
-      while (s.reproduciendo) visitados.push((s = reducir(s, { tipo: 'tic' })).cursor);
-      expect(s.cursor, 'se detiene en p*').toBe(pausa);
-      s = reducir(s, { tipo: 'reproducir' });
       while (s.reproduciendo) visitados.push((s = reducir(s, { tipo: 'tic' })).cursor);
       expect([s.cursor, s.velocidad]).toEqual([pasos, valor]);
       expect(new Set(visitados)).toEqual(new Set(Array.from({ length: pasos + 1 }, (_, i) => i)));
       expect(reducir(s, { tipo: 'reproducir' })).toMatchObject({ cursor: 0, reproduciendo: true });
     }
+  });
+
+  it('Estudiar reproduce hasta p* y ahí se detiene', () => {
+    let s = aplicar(crearSesion({ capituloId: capitulo, varianteId: variante, modo: 'exploracion' }), { tipo: 'reproducir' });
+    while (s.reproduciendo) s = reducir(s, { tipo: 'tic' });
+    expect(s.cursor).toBe(pausa);
   });
 
   // T2, T3: la compuerta de Estudiar y Autoevaluación sustituye al bloqueo.

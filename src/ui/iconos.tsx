@@ -12,9 +12,9 @@ const trazos = {
   invalido: 'M6 6l12 12M18 6L6 18',
 } as const;
 
-export default function Icono({ nombre }: { nombre: keyof typeof trazos }) {
+export default function Icono({ nombre, oculto = false }: { nombre: keyof typeof trazos; oculto?: boolean }) {
   return (
-    <svg className="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className={oculto ? 'icono medida' : 'icono'} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={trazos[nombre]} />
     </svg>
   );

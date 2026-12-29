@@ -76,18 +76,18 @@ a ab acaba acepta acerca actúa adelantan además admite afecta agenda agrega ag
 ajusta ajustan ajustar ajuste al alcanzan algo alguna algunos alguno algún allí alta altura alturas ambas ambos buzón recado anota
 anotadas anotado ante anterior antes aparece aparecen aparecerá aparecerán aparecido aparezca aparta apartan
 aplica aplicado aplicar aporta aprobados aquí archivo arriba asterisco así atajos aunque ausencia ausente
-autoevaluación autoevaluarme avanzando aviso ayuda añade años aún b bajo bandeja basta bodega busca buscado
+autoevaluación autoevaluarme autoevaluaste avanzando aviso ayuda añade años aún b bajo bandeja basta bodega busca buscado
 buscar búscala c cada caja cajas calcula calculado calcular calculó calificaciones cambia cambiar cambiarla
 cambiará cambias cambio cambios cambió camino cantidad capítulo casilla caso centímetros cerca cercana cercano
 cero cerrar cierto cifras cinco ciudad clase clima color colores comas comenta comienzo comillas como compara
 comparaciones comparación comparan comparar compartan comparten compartida compartir completa completo completó
 comprobación comprobar comprobarla comprueba comunitario con confunde confundir conjunto conserva conservan
-consulta consultada consultado consultan consultar consultarlo consultarlos consultas contada contadores
+contrario consulta consultada consultado consultan consultar consultarlo consultarlos consultas contada contadores
 contando contar contener contenga contenido conteo contiene continuación continúa contrastan coordenadas copia
 copiado copiar copiarla copias copió corchetes correcta corregir corresponda corresponde corrige cortas corte
 cosa cosas cpython crea crean crear creer creó cuaderno cuadro cualquier cualquiera cuando cuarta cuatro cuenta
 cuentan cumpla cumple cumplen cumplir cuotas cupos curso cuál cuáles cuántas cuántos cálculo código cómo cópialo
-d da dado dan dar data dato datos de debe decide decidir decimal decimales decir decisiones deja dejan del
+d da dado dan dar data dato datos de debe decide decidir decimal decimales decir decisiones deja dejan dejaste del
 delante demora dentro depende dependen derecha descarta desde después destino detalles detendrá detiene detrás
 detuvo diagrama dibujo dice diez dio directa disponible disponibles dispositivo distingue distinguir distinta
 distintas distinto divide dividida dividir división doble dobles docente documento donde dos duplica duplican
@@ -101,7 +101,7 @@ falsa falso falta faltan festivos fichas fila filas final flecha flechas forma f
 fuera funciona fundamentos fíjate gira glosario grandes gris grupo grupos guarda guardadas guardados guardó ha
 haber habrá hace hacer hacia hará hasta hay haya haz hecha hecho historial hojas horizontal hornear hueco i idea
 ignora igual igualdad iguales impide implica imposible impresión impresora in incluir incluye independiente
-indica indican inexistente informe inspector instrucción intenta intentar interior interrumpe intérprete inventario
+indica indican inexistente informe inspector instrucción intenta intentar intentarlo interior interrumpe intérprete inventario
 invierte ir izquierda juntas junto l la lab laboratorio lado las le lectura lecturas lee leer leerá lees letra
 letras leyó leído llaves llega llegada llegan llegando llegar llegará llegarán llegó lleva lluvia lo lograr los
 lote lotes luego lugar lugares límite línea líneas marcan mayor mayores media media_dia mediante mediciones
@@ -116,7 +116,7 @@ pausar pedidas pedido pedidos pedir penúltima penúltimo permite pero persona p
 pista plano plántula plántulas por porque portería posiciones posición positivo precios predecir predicción
 predice predices pregunta prepara preparados presentación prevea primer primera primero probar problema produce
 producto productos programa programas programming promediar promedio propia propio proyectar proyecto prueba
-pruebas próxima pudo puede pueden pues punto puntos python página páginas que queda quedan quedaron quedará
+pruebas próxima pudo puede pueden puedes pues punto puntos python página páginas que queda quedan quedaron quedará
 quiere qué r rango razón recibe recibir recibirá recibió reduce reemplaza reemplazar reemplazo registra
 registrada registrado registro registros registró regla reglas reiniciar relaciona relacionar repeticiones
 repetidas repetido repetidos repetir repetirse repetiría repite repitió representa represente reproduce
@@ -124,13 +124,13 @@ reproducir resalta reserva resma resmas responde responder respuesta respuestas 
 resumen reto retraso retrasos retroceder revisa revés ruta rótulo s sabes sala saldo saldos sale salen salido
 salta salvo salón science se sea seco secuencia sede seguidos seguir seguirá segunda segundo según selecciona
 seleccionar sensor sensores separa separado ser sesión señala si siempre siendo siete significa significado
-signo signos sigue siguiente sillas simples simulador sin sino sirve sitio situación sobre sola solo son su
+signo signos sigue sigues siguiente sillas simples simulador sin sino sirve sitio situación sobre sola solo son su
 sucede suelto suma suman sumar superan supone sus sí tabla tal taller tamaño también tampoco tardanza tarde
-tareas tecla teclado temperatura temperaturas tendrá tener tenga tercer tercera tercero termina terminado
+tareas te tecla teclado temperatura temperaturas tendrá tener tenga tercer tercera tercero termina terminado
 terminan terminar terminaron terminó texto textos tiene tienen toda todas todavía todo toma tomar tomaron tomó
 trabaja trae tras trasplantarlas trasplantarse trasplante tratar través tres tu turno turnos términos un una une
 unidades universidad unión uno usa usado usan usar va vacía vacío vacíos vale valen valor valores van variante
 vas ve veces veinte veleta velocidad velocidades ver verdad verdadera verdadero verde versión vertical verás ves
-vez visita viste visto vivero volver voz vuelve válido válidos x y ya él última último único inicio alguno buzón recado incluidos pasos resta
+vez visita viste visto vivero volver voz vuelve válido válidos x y ya él última último único inicio alguno buzón recado incluidos pasos resta cambian observa practicar
 `.trim().split(/\s+/),
 );

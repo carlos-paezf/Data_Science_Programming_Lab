@@ -70,7 +70,7 @@ export default function VistaIndice() {
   return (
     <main className="dspl indice t-100">
       <h1 tabIndex={-1}>Data Science Programming Lab</h1>
-      <p className="entrada">Predice qué hará cada línea, mírala cambiar los datos y explica por qué.</p>
+      <p className="entrada">Sigue el programa paso a paso y observa cómo cambian los datos. Para practicar, elige Estudiar en Opciones.</p>
       <p>Cada caso es independiente. Si empiezas con Python, prueba primero «Tipos de datos».</p>
       {temas.length > 1 ? (
         temas.map((tema) => (

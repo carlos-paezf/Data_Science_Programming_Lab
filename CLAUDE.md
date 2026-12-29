@@ -17,6 +17,12 @@ DSP-2 ([docs/diseno-2.md](docs/diseno-2.md)):
 
 Para añadir un caso, sigue [docs/guia-caso.md](docs/guia-caso.md): solo datos, sin CSS ni ramas por capítulo.
 
+DSP-2.1 ([docs/diseno-2.1.md](docs/diseno-2.1.md)):
+
+- Presentación es el modo por defecto (`MODO_POR_DEFECTO`): explica cada paso y nunca monta preguntas, pistas ni retos. Estudiar y Autoevaluarme sí.
+- Presentación no guarda ni borra intentos, y ver la demostración nunca cuenta como respuesta.
+- La explicación sale de la traza (`explicacionDe`), no de textos por caso.
+
 ## Verificar
 
 ```sh
