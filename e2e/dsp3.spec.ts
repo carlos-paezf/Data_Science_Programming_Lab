@@ -208,11 +208,15 @@ for (const [ancho, alto] of [...VENTANAS, [320, 640]] as const) {
   }
 }
 
-for (const [ancho, alto] of VENTANAS) {
-  test(`índice a ${ancho}×${alto}: el ejemplo de una tarjeta no parte líneas en escritorio ni, con arreglos o tablas, pasa de dos renglones`, { tag: '@critico' }, async ({ page }) => {
+for (const [ancho, alto] of VENTANAS) for (const letra of ['', ' con letra fija ancha']) {
+  test(`índice a ${ancho}×${alto}${letra}: el ejemplo de una tarjeta no parte líneas en escritorio ni, con arreglos o tablas, pasa de dos renglones`, { tag: '@critico' }, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto('./');
     await expect(page.locator('.previa')).toHaveCount(capitulos.length);
+    // La letra fija de Linux es más ancha que la de Windows: sin esto, el fallo solo se ve al publicar.
+    if (letra) await page.evaluate((mono) => {
+      for (const e of [document.documentElement, ...document.querySelectorAll<HTMLElement>('.dspl')]) e.style.setProperty('--mono', mono);
+    }, '"DejaVu Sans Mono", "Courier New", monospace');
     await reposar(page);
     const tarjetas = await page.locator('.previa').evaluateAll((es) => es.map((e) => {
       const r = document.createRange();

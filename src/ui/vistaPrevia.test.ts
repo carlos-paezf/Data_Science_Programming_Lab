@@ -3,7 +3,7 @@ import { capitulos as banco } from '../../e2e/banco/capitulos';
 import { capitulos } from '../content';
 import { codigo } from '../content/codigo';
 import { aplanar, FORMAS, trazarPrograma, type Instruccion } from '../domain';
-import { ANCHO_PREVIA, vistaPrevia } from './vistaPrevia';
+import { ANCHO_PREVIA, INCOGNITA, vistaPrevia } from './vistaPrevia';
 
 // Suman 21: su promedio termina pronto, como exige el límite de caracteres de un resultado.
 const TRES = [4, 7, 10];
@@ -122,6 +122,20 @@ describe('vista previa de la tarjeta (R16)', () => {
     expect(previa([[100, 200, 300], [400, 500, 600]])).toEqual({ codigo: ['datos.sum(axis=1)'], incognita: true });
     const energia = codigo(capitulos.flatMap((c) => c.variantes[0]!.instrucciones).find((i) => i.op === 'crear-matriz')!);
     expect(energia.length).toBeGreaterThan(ANCHO_PREVIA);
+  });
+
+  it('una tabla enseña la regla y lo que se pide; con nombres largos, solo la regla', () => {
+    const previa = (columna: string) =>
+      vistaPrevia(MINIMOS['tabla-filtro']!.map((i) => (i.op === 'filtrar' || i.op === 'comparar-columna' ? { ...i, columna } : i))).previa;
+    expect(previa('nota')).toEqual({ codigo: ['pasa = datos["nota"] > 5', 'datos.loc[pasa, "nota"]'], incognita: true });
+    // «datos.loc[pasa, "…"] = ?» mide 23 caracteres sin la columna: con 13 llega al tope y con 14 lo pasa.
+    expect(previa('a'.repeat(13)).codigo).toHaveLength(2);
+    expect(previa('a'.repeat(14))).toEqual({ codigo: [`datos["${'a'.repeat(14)}"] > 5`], incognita: true });
+  });
+
+  it.each(programas.filter(([, p]) => ['producto', 'reduccion', 'tabla-filtro'].includes(vistaPrevia(p).forma)))('%s: con arreglos o tablas, cada línea cabe en la tarjeta', (_, p) => {
+    const { codigo: lineas, incognita } = vistaPrevia(p).previa;
+    for (const [i, l] of lineas.entries()) expect((incognita && i === lineas.length - 1 ? l + INCOGNITA : l).length, l).toBeLessThanOrEqual(ANCHO_PREVIA);
   });
 
   it('hay un programa mínimo de cada forma admitida', () => {

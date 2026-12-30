@@ -150,7 +150,8 @@ El índice y el simulador comparten variables y piezas (`src/ui/comunes.tsx`). A
 - **Explicación:** el panel de fase lleva filete cian y su rótulo, en los tres modos.
 - **Salida:** consola con su propia franja, siempre en su sitio dentro de Memoria.
 - **Barra:** tres grupos (avanzar y contador, reproducir, recorrido). Va en el flujo, reserva su alto y no tapa contenido ni foco.
-- **Ejemplo de la tarjeta:** una o dos líneas que salen de las instrucciones (`vistaPrevia.ts`), nunca el resultado.
+- **Ejemplo de la tarjeta:** una o dos líneas que salen de las instrucciones (`vistaPrevia.ts`), nunca el resultado. Con arreglos o tablas, cada una
+  cabe en 36 caracteres (`ANCHO_PREVIA`): si no, se enseña algo más corto, no una letra menor.
 
 ## Variables
 

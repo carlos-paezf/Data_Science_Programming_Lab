@@ -11,8 +11,15 @@ export interface Previa {
 
 type De<Op extends Instruccion['op']> = Extract<Instruccion, { op: Op }>;
 
-/** Caracteres de una línea que caben en la tarjeta del índice a 1280 px (e2e/dsp3.spec.ts lo mide). */
+/**
+ * Caracteres de una línea que caben en la tarjeta, contando el « = ?». Con DejaVu Sans Mono, la letra fija más ancha que se
+ * prevé (0,602 em), a 390 px caben 36,7 y a 1280 px, 40,8. e2e/dsp3.spec.ts lo comprueba con letra ancha.
+ */
 export const ANCHO_PREVIA = 36;
+export const INCOGNITA = ' = ?';
+
+/** Lo que se calcula, sin el nombre que lo guarda. */
+const expresion = (i: Instruccion & { readonly destino: string }) => codigo(i).slice(i.destino.length + ' = '.length);
 
 /** La del cuerpo de un bloque, como en el programa. */
 const SANGRIA = '    ';
@@ -44,12 +51,16 @@ const PREVIAS: Record<IdForma, (una: <Op extends Instruccion['op']>(...ops: Op[]
     return { codigo: [`${como} * ${una('multiplicar').factor}`], incognita: true };
   },
   reduccion: (una) => {
-    const suma = una('sumar');
-    const [datos, operacion] = [codigo(una('crear-matriz')), codigo(suma).slice(suma.destino.length + 3)];
+    const [datos, operacion] = [codigo(una('crear-matriz')), expresion(una('sumar'))];
     // Una matriz larga se partiría en la tarjeta: entonces basta la operación, que es lo que distingue al caso.
     return { codigo: datos.length <= ANCHO_PREVIA ? [datos, operacion] : [operacion], incognita: true };
   },
-  'tabla-filtro': (una) => ({ codigo: [codigo(una('comparar-columna')), codigo(una('filtrar'))] }),
+  'tabla-filtro': (una) => {
+    const [regla, consulta] = [una('comparar-columna'), expresion(una('filtrar'))];
+    // Con nombres largos basta la regla, que es lo que distingue al caso.
+    const caben = codigo(regla).length <= ANCHO_PREVIA && consulta.length + INCOGNITA.length <= ANCHO_PREVIA;
+    return { codigo: caben ? [codigo(regla), consulta] : [expresion(regla)], incognita: true };
+  },
 };
 
 export function vistaPrevia(programa: readonly Instruccion[]): { readonly forma: IdForma; readonly previa: Previa } {

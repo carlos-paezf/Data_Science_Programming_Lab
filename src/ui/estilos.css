@@ -605,8 +605,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: va
 .datos.apilado .de-mascara { margin-left: calc(var(--m) * -2); }
 .datos.apilado .de-mascara > code { margin-left: calc(var(--m) * 2); }
 @container escena (max-width: 20em) {
-  .datos.apilado .de-mascara { margin-left: calc(var(--m) * -3.5); }
-  .datos.apilado .de-mascara > code { margin-left: calc(var(--m) * 3.5); }
+  .datos.apilado .de-mascara { margin-left: calc(var(--m) * -4.2); }
+  .datos.apilado .de-mascara > code { margin-left: calc(var(--m) * 4.2); }
 }
 .filas-serie { display: grid; justify-items: start; row-gap: calc(var(--m) * 0.2); }
 .filas-serie .fila-dato { grid-column: auto; grid-template-columns: calc(var(--m) * 1.6) calc(var(--m) * max(3.2, var(--caracteres) * 0.61 + 0.6)) max-content; column-gap: calc(var(--m) * 0.4); }
@@ -1119,8 +1119,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: va
 @media (max-height: 48em) {
   @container caso (min-width: 56em) {
     .rejilla > .codigo.con-bloques li { padding-block: calc(var(--u) * 0.5); }
-    /* Sin bloques, siete líneas con varias de dos renglones: las ayudas de la pausa siguen sobre la barra. */
-    .rejilla > .codigo:not(.con-bloques):has(li:nth-of-type(7)) li { padding-block: 0; }
+    /* Sin bloques, siete líneas con varias de dos renglones: menos aire entre renglones y entre número y código, para que
+       ninguna pida un tercero con una letra fija ancha y las ayudas de la pausa sigan sobre la barra. */
+    .rejilla > .codigo:not(.con-bloques):has(li:nth-of-type(7)) li { padding-block: 0; line-height: 1.25; column-gap: var(--e1); }
   }
 }
 /* En una columna, solo los programas con bloques: la línea que envuelve en una variante ocupa lo mismo en sus hermanas. */

@@ -160,7 +160,11 @@ Versiones en `tools/reference/requisitos.txt`; el flujo de publicación las inst
   de la salida. Lo comprueba `src/content/content.test.ts`.
 - **El tope de coste del barrido pasa de 25 a 31 programas.** Es un límite de tiempo, no de tolerancia: crece con las formas (seis mezclas nuevas) y la
   cobertura por forma se sigue exigiendo.
-- **Tarjeta de `reduccion`.** Si la línea de la matriz pasa de 36 caracteres se partiría, así que la tarjeta enseña solo la operación.
+- **Ejemplo de la tarjeta: 36 caracteres por línea** (`ANCHO_PREVIA`), contando el «= ?». Con DejaVu Sans Mono, la letra fija de Linux (0,602 em),
+  a 390 px caben 36,7. Con una matriz más larga se enseña solo la operación; de una tabla, la regla y lo que se pide, sin el nombre que lo guarda,
+  y con nombres largos solo la regla. La prueba del índice se repite con letra fija ancha, para que Windows falle donde falla Linux.
+- **Programas de siete líneas o más sin bloques, en ventana baja:** renglón de 1,25 y 4 px entre número y código. Con DejaVu, la sangría francesa
+  daba un tercer renglón a `libreta-de-saldos` y la tercera opción quedaba bajo la barra. Se vigila con letras anchas, y también las dos ayudas.
 - **`letras` y `puntos` son nombres cortos a propósito.** Con una letra fija de 0,6 em, la línea de la tabla ocupa dos renglones a 390 px y no tres.
 - **`lista-doble` es la predeterminada** de `vector`: parte de lo conocido y las otras dos cambian una sola línea.
 - **Una lista no cambia de textos a enteros entre variantes** se comprueba por nombre de lista, porque `seleccion` tiene una de cada tipo.

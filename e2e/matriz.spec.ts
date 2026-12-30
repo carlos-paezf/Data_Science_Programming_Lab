@@ -91,6 +91,26 @@ for (const [ancho, alto] of [[1280, 720], [1024, 768]] as const) {
   }
 }
 
+// Lo mismo con la letra de un equipo con Linux (fija de 0,6 em y una de texto ancha), en los programas que van más justos: siete
+// líneas o más sin bloques, con varias partidas. Aquí también caben las dos ayudas.
+test.describe('1280×720 con letras anchas', () => {
+  test.use({ bypassCSP: true });
+  for (const caso of todos.filter((c) => c.codigo.length >= 7 && !c.codigo.some((l) => l.startsWith(' ')))) {
+    test(`todas las opciones y las dos ayudas a la vista (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));
+      await page.addStyleTag({ content: `${ANCHA} :root, .dspl { --mono: "DejaVu Sans Mono", "Courier New", monospace !important }` });
+      await flechas(page, caso.pausa);
+      expect(await page.evaluate(() => scrollY), 'sin desplazar').toBe(0);
+      const etiquetas = opciones(page).locator('label');
+      const cuantas = varianteDe(caso.capitulo, caso.variante).prediccion.opciones.length;
+      await expect(etiquetas).toHaveCount(cuantas);
+      for (let i = 0; i < cuantas; i += 1) await aLaVista(etiquetas.nth(i), `opción ${i + 1}`);
+      for (const ayuda of ['Pedir una pista', 'Ver explicación']) await aLaVista(boton(page, ayuda), ayuda);
+    });
+  }
+});
+
 // En una columna: pregunta, línea, diagrama y acción a 390×844; pregunta, línea y acción a 320×640.
 /** Lo que un autor hace si esto falla en su caso (docs/guia-caso.md). */
 const REMEDIO = 'queda tapado o fuera: acorta por este orden situacion, consigna, pregunta, lista (docs/guia-caso.md)';

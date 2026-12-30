@@ -1,6 +1,6 @@
 import type { Capitulo } from '../content';
 import { Etiqueta } from './comunes';
-import { vistaPrevia } from './vistaPrevia';
+import { INCOGNITA, vistaPrevia } from './vistaPrevia';
 
 /** Un caso en el índice. Toda la tarjeta es un enlace: dentro no puede haber otro control. */
 export default function TarjetaCaso({ capitulo: c }: { capitulo: Capitulo }) {
@@ -15,7 +15,7 @@ export default function TarjetaCaso({ capitulo: c }: { capitulo: Capitulo }) {
         {codigo.map((linea, i) => (
           <p key={i}>
             <code>{linea}</code>
-            {incognita && i === codigo.length - 1 && <span className="secundario"> = ?</span>}
+            {incognita && i === codigo.length - 1 && <span className="secundario">{INCOGNITA}</span>}
           </p>
         ))}
       </div>
