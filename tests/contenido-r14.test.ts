@@ -66,6 +66,20 @@ const RESULTADOS: Record<string, Record<string, RegExp>> = {
   'buzon-de-recados': { 'con-recados': /recados\[-1\] es/, 'sin-recados': /lista está vacía/ },
   'estante-del-taller': { 'segundo-color': /tonos_via\[-2\] es/, 'fuera-del-estante': /posición -999 no existe/ },
   'reserva-de-sillas': { 'con-copia': /sigue empezando por 80|sala_gris sigue igual/, 'sin-copia': /sala_gris empieza por -5/ },
+  vector: {
+    'lista-doble': /\[2, 4, 6, 2, 4, 6\]|la repite entera/,
+    'arreglo-doble': /\[ 4 {2}8 12\]|2 \* 2, 4 \* 2/,
+    'arreglo-cero': /\[0 0 0\]|tres ceros|2 \* 0/,
+  },
+  ejes: { 'eje-0': /\[ 3 {2}7 15\]|1 \+ 2, 3 \+ 4 y 7 \+ 8/, 'eje-1': /\[11 14\]|1 \+ 3 \+ 7 y/, 'sin-eje': /\b25\b/ },
+  seleccion: {
+    'desde-80': /B y C|80 y 94 sí/,
+    'sobre-80': /Solo la fila C|80 no son mayores|deja fuera el puntaje/,
+    'desde-95': /serie vacía|tres False/,
+  },
+  'mapa-de-distancias': { 'en-lista': /111, -111/, 'en-arreglo': /\[-999/ },
+  'planta-por-filas': { 'por-columna': /\[-999/, 'en-total': /seis celdas/ },
+  'libreta-de-saldos': { 'pasan-dos': /Elena y Tomás|filas 1 y 2/, 'pasa-nadie': /serie vacía|sin filas/i },
   'recorrido-largo': { 'ruta-uno': /Duitama es la que sale al final/, 'ruta-dos': /Tunja es la que sale al final/ },
 };
 
@@ -117,7 +131,7 @@ const aparece = (formas: string, texto: string) => new RegExp(`(?<![\\p{L}_])(?:
 
 /** Las etiquetas de tipo que pintan memoria, las notas del paso y el inspector (src/ui/Nombre, Marco, Notas, Detalles). */
 function etiquetasDeTipo(c: Capitulo, forma: string, pasos: ReturnType<typeof traza>['pasos']): string[] {
-  const conVocabulario = ['ciclo', 'funcion', 'diccionario'].includes(forma);
+  const conVocabulario = ['ciclo', 'funcion', 'diccionario', 'datos'].includes(forma);
   const vocabulario = c.terminos.map((t) => `${t.termino} ${t.definicion}`).join(' ');
   const castellano: Record<string, string> = { int: 'entero', float: 'decimal', str: 'texto' };
   // Con vocabulario, «Ver detalles» solo usa el nombre de Python que el caso menciona.
@@ -125,7 +139,8 @@ function etiquetasDeTipo(c: Capitulo, forma: string, pasos: ReturnType<typeof tr
   const deObjetos: Record<string, string> = conVocabulario ? {} : { ref: 'list' };
   return pasos.flatMap(({ estado, operacion }) => [
     ...[...estado.nombres, ...(estado.marco?.nombres ?? [])].flatMap(({ valor: { tipo } }) =>
-      ['ref', 'dict', 'tuple', 'function'].includes(tipo) ? [deObjetos[tipo] ?? ''] : [tipo, enDetalles(tipo)],
+      // Un objeto lo nombra su dibujo o «Ver detalles», en español: esas palabras están en tests/rotulos.ts.
+      ['ref', 'dict', 'tuple', 'function', 'module', 'ndarray', 'DataFrame', 'Series'].includes(tipo) ? [deObjetos[tipo] ?? ''] : [tipo, enDetalles(tipo)],
     ),
     estado.marco?.devuelto?.tipo ?? '',
     ...(conVocabulario || !estado.listas.length ? [] : ['list']),
@@ -224,6 +239,11 @@ const SIMBOLOS: readonly [simbolo: string, enCodigo: RegExp, terminos: readonly 
   ['len()', /\blen\(/, ['len()'], /len/],
   ['sum()', /\bsum\(/, ['sum()'], /sum/],
   ['print()', /\bprint\(/, ['print()'], /print/],
+  ['import … as', /^import\b/, ['import'], /import.*\bas\b/],
+  ['.array()', /\.array\(/, ['array()'], /array/],
+  ['axis', /\baxis=/, ['axis'], /eje 0.*eje 1/],
+  ['.DataFrame()', /\.DataFrame\(/, ['DataFrame()'], /DataFrame/],
+  ['.loc[ ]', /\.loc\[/, ['loc'], /corchetes/],
 ];
 
 /** Los signos que también pueden salir en una frase, una opción o un rótulo, fuera del programa. */
@@ -266,16 +286,19 @@ describe('R16.9 (a): cada signo y palabra del código y de sus explicaciones tie
 
 /** «idea clave» y «volver al índice» no son la clave de un diccionario ni el índice de una lista. */
 const sinHomonimos = (texto: string) => texto.replace(/idea clave/gi, 'idea').replace(/al índice/gi, 'al inicio');
-const palabras = (texto: string): string[] => (sinHomonimos(texto).match(/\p{L}+(?:_\p{L}+)*/gu) ?? []).map((p) => p.toLowerCase());
+const palabras = (texto: string): string[] => (sinHomonimos(texto).match(/int64|\p{L}+(?:_\p{L}+)*/gu) ?? []).map((p) => p.toLowerCase());
 
 /** Nombres y literales del caso: programas, retos y los ejemplos de la ampliación. */
 function propias(c: Capitulo): Set<string> {
   const lineas = c.variantes.flatMap(codigoDe);
   const literales = [...lineas, c.ampliacion.ejemplo].flatMap((l) => l.match(/"[^"]*"|'[^']*'/g) ?? []);
   const nombres = [...lineas, c.ampliacion.ejemplo].flatMap((l) => [...l.matchAll(/([\p{L}_]+)\s*(?:=(?!=)|\[|\(|\.)|\b(?:for|def)\s+([\p{L}_]+)/gu)].map((m) => m[1] ?? m[2]!));
-  return new Set([...literales, ...nombres, ...nombresDelPrograma(c), ...v_datos(c)].flatMap(palabras));
+  // Lo que Python escribe al imprimir una serie (`Name:`, `Series([])`) se muestra literal, como el mensaje de una
+  // excepción; la razón del mismo paso dice qué es cada parte. Las palabras técnicas siguen exigiendo su término.
+  const impreso = c.variantes.flatMap((v) => traza(c.id, v).pasos.at(-1)!.estado).flatMap((e) => (e.nombres.at(-1)?.valor.tipo === 'Series' ? e.salida : []));
+  return new Set([...literales, ...nombres, ...nombresDelPrograma(c), ...v_datos(c), ...impreso].flatMap(palabras));
 }
-const CAMPOS = ['nombre', 'destino', 'origen', 'variable', 'lista', 'diccionario', 'tupla', 'funcion', 'parametro', 'argumento', 'clave', 'indice'];
+const CAMPOS = ['nombre', 'destino', 'origen', 'variable', 'lista', 'diccionario', 'tupla', 'funcion', 'parametro', 'argumento', 'clave', 'indice', 'arreglo', 'tabla', 'mascara', 'columna'];
 /** Los nombres que el programa crea o usa: `recorrido` es aquí una lista, no el verbo de un bucle. */
 const nombresDelPrograma = (c: Capitulo) =>
   c.variantes.flatMap((v) =>

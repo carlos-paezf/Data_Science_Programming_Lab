@@ -52,6 +52,7 @@ const DESCRIPCION_AUTOEVALUACION = 'Si ya te autoevaluaste en esta versión, sig
 /** Textos de práctica de todo el capítulo que no coinciden con lo que la Presentación sí puede mostrar. */
 function textosDePractica(capituloId: string) {
   const c = capituloDe(capituloId);
+  const impreso = new Set(todos.filter((x) => x.capitulo === capituloId).flatMap((x) => x.salida.map(llano)));
   const permitido = llano(
     [c.titulo, c.objetivo, c.situacion, ...c.terminos.map((t) => t.definicion), ...c.ayudaDocente, ...Object.values(c.ampliacion),
       ...c.variantes.flatMap((v) => [v.proposito, v.cierre.idea, v.etiqueta, ...v.datosPrevistos.map((d) => d.texto)])].join('\n'),
@@ -63,6 +64,7 @@ function textosDePractica(capituloId: string) {
     ])
     .map(llano)
     // Una opción como «[4]» o «None» también es un valor legítimo del programa: esas se vigilan por sus controles.
+    .filter((t) => !impreso.has(t))
     .filter((t) => t.length >= 20 && t.includes(' ') && !permitido.includes(t));
 }
 
@@ -129,7 +131,8 @@ async function esperarExplicacion(page: Page, c: Caso, p: number) {
   const texto = llano(await zona.innerText());
   // «Qué ocurrió» no está vacío y memoria y salida dicen algo.
   expect(texto, donde).toMatch(/Memoria: ?\S.*Salida: ?\S/);
-  for (const valor of valoresDelPaso(c, p)) expect(texto.replaceAll('"', "'"), `${donde}: valor ${valor}`).toContain(valor.replaceAll('"', "'"));
+  // `texto` llega con los espacios seguidos reunidos: la alineación de NumPy se comprueba en la Salida.
+  for (const valor of valoresDelPaso(c, p)) expect(texto.replaceAll('"', "'"), `${donde}: valor ${valor}`).toContain(llano(valor).replaceAll('"', "'"));
   if (p < c.pasos) {
     const sigue = c.visitas[p]!;
     expect(texto, donde).toMatch(new RegExp(`Sigue\\b[^.]*${sigue.didactico ? 'volver a' : 'ejecutar'} la línea ${sigue.linea}\\b`));

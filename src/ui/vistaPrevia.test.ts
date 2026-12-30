@@ -3,7 +3,7 @@ import { capitulos as banco } from '../../e2e/banco/capitulos';
 import { capitulos } from '../content';
 import { codigo } from '../content/codigo';
 import { aplanar, FORMAS, trazarPrograma, type Instruccion } from '../domain';
-import { vistaPrevia } from './vistaPrevia';
+import { ANCHO_PREVIA, vistaPrevia } from './vistaPrevia';
 
 // Suman 21: su promedio termina pronto, como exige el límite de caracteres de un resultado.
 const TRES = [4, 7, 10];
@@ -62,6 +62,35 @@ const MINIMOS: Record<string, readonly Instruccion[]> = {
     { id: 'L6', op: 'llamar', destino: 'media', funcion: 'promedio', argumento: 'notas' },
     { id: 'L7', op: 'imprimir', nombre: 'media' },
   ],
+  'producto de una lista': [
+    { id: 'L1', op: 'importar', modulo: 'numpy' },
+    { id: 'L2', op: 'asignar-lista', nombre: 'lados', elementos: TRES },
+    { id: 'L3', op: 'compartir', destino: 'datos', origen: 'lados' },
+    { id: 'L4', op: 'multiplicar', destino: 'total', origen: 'datos', factor: 2 },
+    { id: 'L5', op: 'imprimir', nombre: 'total' },
+  ],
+  'producto de un arreglo': [
+    { id: 'L1', op: 'importar', modulo: 'numpy' },
+    { id: 'L2', op: 'asignar-lista', nombre: 'lados', elementos: TRES },
+    { id: 'L3', op: 'crear-arreglo', destino: 'datos', lista: 'lados' },
+    { id: 'L4', op: 'multiplicar', destino: 'total', origen: 'datos', factor: 0 },
+    { id: 'L5', op: 'imprimir', nombre: 'total' },
+  ],
+  reduccion: [
+    { id: 'L1', op: 'importar', modulo: 'numpy' },
+    { id: 'L2', op: 'crear-matriz', nombre: 'datos', filas: [TRES, TRES] },
+    { id: 'L3', op: 'sumar', destino: 'total', arreglo: 'datos', eje: 1 },
+    { id: 'L4', op: 'imprimir', nombre: 'total' },
+  ],
+  'tabla-filtro': [
+    { id: 'L1', op: 'importar', modulo: 'pandas' },
+    { id: 'L2', op: 'asignar-lista', nombre: 'quien', elementos: ['a', 'b', 'c'] },
+    { id: 'L3', op: 'asignar-lista', nombre: 'cuanto', elementos: TRES },
+    { id: 'L4', op: 'crear-tabla', nombre: 'datos', columnas: [{ nombre: 'letra', lista: 'quien' }, { nombre: 'nota', lista: 'cuanto' }] },
+    { id: 'L5', op: 'comparar-columna', destino: 'pasa', tabla: 'datos', columna: 'nota', operador: '>', umbral: 5 },
+    { id: 'L6', op: 'filtrar', destino: 'altos', tabla: 'datos', mascara: 'pasa', columna: 'letra' },
+    { id: 'L7', op: 'imprimir', nombre: 'altos' },
+  ],
 };
 
 const programas = [
@@ -84,6 +113,15 @@ describe('vista previa de la tarjeta (R16)', () => {
     }
     const salida = trazarPrograma('previa', nombre, instrucciones).pasos.at(-1)!.estado.salida;
     for (const linea of salida) if (!fuente.includes(linea)) expect(previa.codigo.join(' ')).not.toContain(linea);
+  });
+
+  it('una matriz que no cabe en la tarjeta deja solo la operación; una corta va con ella', () => {
+    const previa = (filas: readonly (readonly number[])[]) =>
+      vistaPrevia(MINIMOS.reduccion!.map((i) => (i.op === 'crear-matriz' ? { ...i, filas } : i))).previa;
+    expect(previa([[1, 2], [3, 4]])).toEqual({ codigo: ['datos = np.array([[1, 2], [3, 4]])', 'datos.sum(axis=1)'], incognita: true });
+    expect(previa([[100, 200, 300], [400, 500, 600]])).toEqual({ codigo: ['datos.sum(axis=1)'], incognita: true });
+    const energia = codigo(capitulos.flatMap((c) => c.variantes[0]!.instrucciones).find((i) => i.op === 'crear-matriz')!);
+    expect(energia.length).toBeGreaterThan(ANCHO_PREVIA);
   });
 
   it('hay un programa mínimo de cada forma admitida', () => {

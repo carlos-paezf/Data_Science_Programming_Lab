@@ -1,9 +1,9 @@
 export type * from './tipos';
 export { ConfiguracionInvalida } from './errores';
-export { formatear, formatearDiccionario, resolverIndice, valorDeNombre } from './formato';
+export { formatear, formatearDato, formatearDiccionario, resolverIndice, valorDeNombre } from './formato';
 export { ladoAusente } from './ausente';
 export type { LadoAusente } from './ausente';
-export { aplanar, esLineal, formaDe, formaDePrograma, FORMAS, LIMITES, validarPrograma } from './programa';
+export { aplanar, esLineal, formaDe, formaDePrograma, FORMAS, LIMITES, LIMITES_DATOS, validarPrograma } from './programa';
 export { LIMITES_TEXTO, textosLibres, validarCapitulo, type CampoTexto } from './capitulo';
 export type { DefinicionForma, Forma, IdForma, LineaForma, LineaPrograma } from './programa';
 export {

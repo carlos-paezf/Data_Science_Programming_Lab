@@ -3,7 +3,7 @@ import { TITULOS } from './contrato';
 
 for (const base of BASES) {
   test.describe(base ? 'subruta' : 'raíz', () => {
-    test('índice, enlaces a los seis capítulos y vuelta; título sin variante', async ({ page }) => {
+    test('índice, enlaces a los nueve capítulos y vuelta; título sin variante', async ({ page }) => {
       await page.goto(`./${base}`);
       for (const titulo of Object.values(TITULOS)) {
         await page.getByRole('link', { name: titulo, exact: true }).click();

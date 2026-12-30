@@ -12,10 +12,11 @@ const barrido = mezclas(capitulos);
 const variantes = barrido.flatMap((c) => c.variantes.map((v) => ({ nombre: `${c.id}/${v.id}`, v })));
 
 describe('barrido de mezclas (R17.3)', () => {
-  it('cubre cada forma y no pasa de 25 casos', () => {
+  // El tope es de coste: 25 casos con siete formas y dos más por cada una de las tres de DSP-3.
+  it('cubre cada forma y no pasa de 31 casos', () => {
     expect(new Set(variantes.map(({ v }) => formaDe(v.instrucciones).id))).toEqual(new Set(FORMAS.map((f) => f.id)));
     expect(new Set(barrido.map((c) => c.id)).size).toBe(barrido.length);
-    expect(barrido.length).toBeLessThanOrEqual(25);
+    expect(barrido.length).toBeLessThanOrEqual(31);
   });
 
   it('una mezcla de cada forma lleva un texto libre al máximo exacto, y en lectura la lista llega al suyo', () => {

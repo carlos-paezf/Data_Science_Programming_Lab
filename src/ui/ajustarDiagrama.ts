@@ -20,7 +20,12 @@ function disponer(marco: HTMLElement, base: HTMLElement) {
     // Dentro de su marco («Fuera», la función) una etiqueta tiene menos que el lienzo entero.
     if (anchoDeEtiqueta(base) > base.clientWidth - MARCO) base.classList.add('largo');
     const necesario = estructura.offsetWidth;
-    if (necesario > base.clientWidth + 0.5) base.classList.add('apilado');
+    if (necesario > base.clientWidth + 0.5) {
+      base.classList.add('apilado');
+      // Con tabla, sus dos listas van juntas; si no caben, una bajo otra, y su alto se reserva desde el principio.
+      const estilo = getComputedStyle(base);
+      if (parseFloat(estilo.getPropertyValue('--ancho-pareja') || '0') * parseFloat(estilo.fontSize) > base.clientWidth) base.classList.add('dos-filas');
+    }
     else ampliar(marco, base, necesario);
     return;
   }

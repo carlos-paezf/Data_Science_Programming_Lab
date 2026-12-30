@@ -15,7 +15,7 @@ export const TECNICAS: readonly Grupo[] = [
   g('salida imprime imprima imprimir imprimirá impresiones print', 'print()'),
   g('lista listas', 'lista'),
   g('elemento elementos', 'lista'),
-  g('celda celdas', 'lista', 'tupla'),
+  g('celda celdas', 'lista', 'tupla', 'arreglo'),
   g('list', 'list'),
   g('índice índices', 'índice', 'lista'),
   g('longitud', 'longitud'),
@@ -59,6 +59,15 @@ export const TECNICAS: readonly Grupo[] = [
   g('conversión convertir convertido convertirlo convierte convirtió', 'conversión explícita', 'int()'),
   g('explícita', 'conversión explícita'),
   g('superficial contenedor anidados', 'copia superficial'),
+  // DSP-3
+  g('import importar importó as módulo numpy pandas', 'import'),
+  g('arreglo arreglos matriz ndarray', 'arreglo'),
+  g('int64', 'int64'),
+  g('axis eje ejes', 'axis'),
+  g('serie series', 'serie'),
+  g('máscara', 'máscara'),
+  g('true false bool', 'True y False'),
+  g('dtype object', 'dtype: object'),
   g('objeto objetos', 'copia superficial', 'objeto'),
   g('delimitan', 'comillas'),
   g('expresión', 'expresión'),
@@ -132,5 +141,9 @@ trabaja trae tras trasplantarlas trasplantarse trasplante tratar través tres tu
 unidades universidad unión uno usa usado usan usar va vacía vacío vacíos vale valen valor valores van variante
 vas ve veces veinte veleta velocidad velocidades ver verdad verdadera verdadero verde versión vertical verás ves
 vez visita viste visto vivero volver voz vuelve válido válidos x y ya él última último único inicio alguno buzón recado incluidos pasos resta cambian observa practicar
+abajo avanza básico carga cincos columna columnas corto creado cuánto desaparece desaparecen energía equipos forman guardará
+hechas herramientas indicar junta juntan midieron seis separados sumado todos usarlo vienen ceros entera metros multiplicarlo
+multiplicó pasaría repitieron seguidas teniendo total alto ayudas borde comparó conservó dicen esas estaba identifican
+indicadas llena menores algunas bien cumplan etiqueta libreta mapa otras personas planta quiénes sumadas numera numeran quedarán relleno selección tenía pasan
 `.trim().split(/\s+/),
 );

@@ -1,0 +1,3337 @@
+{
+ "python": {
+  "version": "3.13.3",
+  "implementacion": "CPython",
+  "numpy": "2.4.4",
+  "pandas": "2.3.3"
+ },
+ "variantes": [
+  {
+   "capitulo": "vector",
+   "variante": "lista-doble",
+   "codigo": [
+    "import numpy as np",
+    "longitudes = [2, 4, 6]",
+    "datos = longitudes",
+    "resultado = datos * 2",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       },
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "B[0]": [
+       "A[0]"
+      ],
+      "B[1]": [
+       "A[1]"
+      ],
+      "B[2]": [
+       "A[2]"
+      ],
+      "B[3]": [
+       "A[0]"
+      ],
+      "B[4]": [
+       "A[1]"
+      ],
+      "B[5]": [
+       "A[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       },
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [
+      "[2, 4, 6, 2, 4, 6]"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "[2, 4, 6, 2, 4, 6]"
+   ]
+  },
+  {
+   "capitulo": "vector",
+   "variante": "arreglo-doble",
+   "codigo": [
+    "import numpy as np",
+    "longitudes = [2, 4, 6]",
+    "datos = np.array(longitudes)",
+    "resultado = datos * 2",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N1[0]": [
+       "A[0]"
+      ],
+      "N1[1]": [
+       "A[1]"
+      ],
+      "N1[2]": [
+       "A[2]"
+      ]
+     }
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        4,
+        8,
+        12
+       ],
+       "repr": "array([ 4,  8, 12])",
+       "str": "[ 4  8 12]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N2[0]": [
+       "N1[0]"
+      ],
+      "N2[1]": [
+       "N1[1]"
+      ],
+      "N2[2]": [
+       "N1[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        4,
+        8,
+        12
+       ],
+       "repr": "array([ 4,  8, 12])",
+       "str": "[ 4  8 12]"
+      }
+     ],
+     "salida": [
+      "[ 4  8 12]"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "[ 4  8 12]"
+   ]
+  },
+  {
+   "capitulo": "vector",
+   "variante": "arreglo-cero",
+   "codigo": [
+    "import numpy as np",
+    "longitudes = [2, 4, 6]",
+    "datos = np.array(longitudes)",
+    "resultado = datos * 0",
+    "print(resultado)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N1[0]": [
+       "A[0]"
+      ],
+      "N1[1]": [
+       "A[1]"
+      ],
+      "N1[2]": [
+       "A[2]"
+      ]
+     }
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        0,
+        0,
+        0
+       ],
+       "repr": "array([0, 0, 0])",
+       "str": "[0 0 0]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N2[0]": [
+       "N1[0]"
+      ],
+      "N2[1]": [
+       "N1[1]"
+      ],
+      "N2[2]": [
+       "N1[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "longitudes",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "datos",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "resultado",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "int",
+        "valor": 2
+       },
+       {
+        "tipo": "int",
+        "valor": 4
+       },
+       {
+        "tipo": "int",
+        "valor": 6
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        2,
+        4,
+        6
+       ],
+       "repr": "array([2, 4, 6])",
+       "str": "[2 4 6]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        0,
+        0,
+        0
+       ],
+       "repr": "array([0, 0, 0])",
+       "str": "[0 0 0]"
+      }
+     ],
+     "salida": [
+      "[0 0 0]"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "[0 0 0]"
+   ]
+  },
+  {
+   "capitulo": "ejes",
+   "variante": "eje-0",
+   "codigo": [
+    "import numpy as np",
+    "energia = np.array([[1, 3, 7], [2, 4, 8]])",
+    "suma = energia.sum(axis=0)",
+    "print(suma)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        3,
+        7,
+        15
+       ],
+       "repr": "array([ 3,  7, 15])",
+       "str": "[ 3  7 15]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N2[0]": [
+       "N1[0,0]",
+       "N1[1,0]"
+      ],
+      "N2[1]": [
+       "N1[0,1]",
+       "N1[1,1]"
+      ],
+      "N2[2]": [
+       "N1[0,2]",
+       "N1[1,2]"
+      ]
+     }
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        3
+       ],
+       "celdas": [
+        3,
+        7,
+        15
+       ],
+       "repr": "array([ 3,  7, 15])",
+       "str": "[ 3  7 15]"
+      }
+     ],
+     "salida": [
+      "[ 3  7 15]"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "[ 3  7 15]"
+   ]
+  },
+  {
+   "capitulo": "ejes",
+   "variante": "eje-1",
+   "codigo": [
+    "import numpy as np",
+    "energia = np.array([[1, 3, 7], [2, 4, 8]])",
+    "suma = energia.sum(axis=1)",
+    "print(suma)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2
+       ],
+       "celdas": [
+        11,
+        14
+       ],
+       "repr": "array([11, 14])",
+       "str": "[11 14]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "N2[0]": [
+       "N1[0,0]",
+       "N1[0,1]",
+       "N1[0,2]"
+      ],
+      "N2[1]": [
+       "N1[1,0]",
+       "N1[1,1]",
+       "N1[1,2]"
+      ]
+     }
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "ndarray",
+       "dato": "N2"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      },
+      {
+       "id": "N2",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2
+       ],
+       "celdas": [
+        11,
+        14
+       ],
+       "repr": "array([11, 14])",
+       "str": "[11 14]"
+      }
+     ],
+     "salida": [
+      "[11 14]"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "[11 14]"
+   ]
+  },
+  {
+   "capitulo": "ejes",
+   "variante": "sin-eje",
+   "codigo": [
+    "import numpy as np",
+    "energia = np.array([[1, 3, 7], [2, 4, 8]])",
+    "suma = energia.sum()",
+    "print(suma)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "int64",
+       "valor": 25,
+       "forma": [],
+       "repr": "np.int64(25)"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "total": [
+       "N1[0,0]",
+       "N1[0,1]",
+       "N1[0,2]",
+       "N1[1,0]",
+       "N1[1,1]",
+       "N1[1,2]"
+      ]
+     }
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "np",
+       "tipo": "module",
+       "valor": "numpy"
+      },
+      {
+       "nombre": "energia",
+       "tipo": "ndarray",
+       "dato": "N1"
+      },
+      {
+       "nombre": "suma",
+       "tipo": "int64",
+       "valor": 25,
+       "forma": [],
+       "repr": "np.int64(25)"
+      }
+     ],
+     "listas": {},
+     "datos": [
+      {
+       "id": "N1",
+       "clase": "ndarray",
+       "dtype": "int64",
+       "forma": [
+        2,
+        3
+       ],
+       "celdas": [
+        1,
+        3,
+        7,
+        2,
+        4,
+        8
+       ],
+       "repr": "array([[1, 3, 7],\n       [2, 4, 8]])",
+       "str": "[[1 3 7]\n [2 4 8]]"
+      }
+     ],
+     "salida": [
+      "25"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "25"
+   ]
+  },
+  {
+   "capitulo": "seleccion",
+   "variante": "desde-80",
+   "codigo": [
+    "import pandas as pd",
+    "letras = [\"A\", \"B\", \"C\"]",
+    "puntos = [78, 80, 94]",
+    "becas = pd.DataFrame({\"beca\": letras, \"puntaje\": puntos})",
+    "mascara = becas[\"puntaje\"] >= 80",
+    "elegidas = becas.loc[mascara, \"beca\"]",
+    "print(elegidas)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "F1[0,0]": [
+       "A[0]"
+      ],
+      "F1[0,1]": [
+       "B[0]"
+      ],
+      "F1[1,0]": [
+       "A[1]"
+      ],
+      "F1[1,1]": [
+       "B[1]"
+      ],
+      "F1[2,0]": [
+       "A[2]"
+      ],
+      "F1[2,1]": [
+       "B[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        true,
+        true
+       ],
+       "repr": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "S1[0]": [
+       "F1[0,1]"
+      ],
+      "S1[1]": [
+       "F1[1,1]"
+      ],
+      "S1[2]": [
+       "F1[2,1]"
+      ]
+     }
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        true,
+        true
+       ],
+       "repr": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [
+        "B",
+        "C"
+       ],
+       "repr": "1    B\n2    C\nName: beca, dtype: object",
+       "str": "1    B\n2    C\nName: beca, dtype: object"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "S2[0]": [
+       "F1[1,0]",
+       "S1[1]"
+      ],
+      "S2[1]": [
+       "F1[2,0]",
+       "S1[2]"
+      ]
+     }
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        true,
+        true
+       ],
+       "repr": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1     True\n2     True\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [
+        "B",
+        "C"
+       ],
+       "repr": "1    B\n2    C\nName: beca, dtype: object",
+       "str": "1    B\n2    C\nName: beca, dtype: object"
+      }
+     ],
+     "salida": [
+      "1    B\n2    C\nName: beca, dtype: object"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "1    B\n2    C\nName: beca, dtype: object"
+   ]
+  },
+  {
+   "capitulo": "seleccion",
+   "variante": "sobre-80",
+   "codigo": [
+    "import pandas as pd",
+    "letras = [\"A\", \"B\", \"C\"]",
+    "puntos = [78, 80, 94]",
+    "becas = pd.DataFrame({\"beca\": letras, \"puntaje\": puntos})",
+    "mascara = becas[\"puntaje\"] > 80",
+    "elegidas = becas.loc[mascara, \"beca\"]",
+    "print(elegidas)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "F1[0,0]": [
+       "A[0]"
+      ],
+      "F1[0,1]": [
+       "B[0]"
+      ],
+      "F1[1,0]": [
+       "A[1]"
+      ],
+      "F1[1,1]": [
+       "B[1]"
+      ],
+      "F1[2,0]": [
+       "A[2]"
+      ],
+      "F1[2,1]": [
+       "B[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        true
+       ],
+       "repr": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "S1[0]": [
+       "F1[0,1]"
+      ],
+      "S1[1]": [
+       "F1[1,1]"
+      ],
+      "S1[2]": [
+       "F1[2,1]"
+      ]
+     }
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        true
+       ],
+       "repr": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [
+        "C"
+       ],
+       "repr": "2    C\nName: beca, dtype: object",
+       "str": "2    C\nName: beca, dtype: object"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "S2[0]": [
+       "F1[2,0]",
+       "S1[2]"
+      ]
+     }
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        true
+       ],
+       "repr": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2     True\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [
+        "C"
+       ],
+       "repr": "2    C\nName: beca, dtype: object",
+       "str": "2    C\nName: beca, dtype: object"
+      }
+     ],
+     "salida": [
+      "2    C\nName: beca, dtype: object"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "2    C\nName: beca, dtype: object"
+   ]
+  },
+  {
+   "capitulo": "seleccion",
+   "variante": "desde-95",
+   "codigo": [
+    "import pandas as pd",
+    "letras = [\"A\", \"B\", \"C\"]",
+    "puntos = [78, 80, 94]",
+    "becas = pd.DataFrame({\"beca\": letras, \"puntaje\": puntos})",
+    "mascara = becas[\"puntaje\"] >= 95",
+    "elegidas = becas.loc[mascara, \"beca\"]",
+    "print(elegidas)"
+   ],
+   "pasos": [
+    {
+     "linea": 1,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      }
+     ],
+     "listas": {},
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 2,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 3,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 4,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "F1[0,0]": [
+       "A[0]"
+      ],
+      "F1[0,1]": [
+       "B[0]"
+      ],
+      "F1[1,0]": [
+       "A[1]"
+      ],
+      "F1[1,1]": [
+       "B[1]"
+      ],
+      "F1[2,0]": [
+       "A[2]"
+      ],
+      "F1[2,1]": [
+       "B[2]"
+      ]
+     }
+    },
+    {
+     "linea": 5,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        false
+       ],
+       "repr": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {
+      "S1[0]": [
+       "F1[0,1]"
+      ],
+      "S1[1]": [
+       "F1[1,1]"
+      ],
+      "S1[2]": [
+       "F1[2,1]"
+      ]
+     }
+    },
+    {
+     "linea": 6,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        false
+       ],
+       "repr": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [],
+       "repr": "Series([], Name: beca, dtype: object)",
+       "str": "Series([], Name: beca, dtype: object)"
+      }
+     ],
+     "salida": [],
+     "excepcion": null,
+     "procedencia": {}
+    },
+    {
+     "linea": 7,
+     "nombres": [
+      {
+       "nombre": "pd",
+       "tipo": "module",
+       "valor": "pandas"
+      },
+      {
+       "nombre": "letras",
+       "tipo": "list",
+       "lista": "A"
+      },
+      {
+       "nombre": "puntos",
+       "tipo": "list",
+       "lista": "B"
+      },
+      {
+       "nombre": "becas",
+       "tipo": "DataFrame",
+       "dato": "F1"
+      },
+      {
+       "nombre": "mascara",
+       "tipo": "Series",
+       "dato": "S1"
+      },
+      {
+       "nombre": "elegidas",
+       "tipo": "Series",
+       "dato": "S2"
+      }
+     ],
+     "listas": {
+      "A": [
+       {
+        "tipo": "str",
+        "valor": "A"
+       },
+       {
+        "tipo": "str",
+        "valor": "B"
+       },
+       {
+        "tipo": "str",
+        "valor": "C"
+       }
+      ],
+      "B": [
+       {
+        "tipo": "int",
+        "valor": 78
+       },
+       {
+        "tipo": "int",
+        "valor": 80
+       },
+       {
+        "tipo": "int",
+        "valor": 94
+       }
+      ]
+     },
+     "datos": [
+      {
+       "id": "F1",
+       "clase": "DataFrame",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "columnas": [
+        {
+         "nombre": "beca",
+         "dtype": "object",
+         "valores": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        {
+         "nombre": "puntaje",
+         "dtype": "int64",
+         "valores": [
+          78,
+          80,
+          94
+         ]
+        }
+       ]
+      },
+      {
+       "id": "S1",
+       "clase": "Series",
+       "indice": [
+        0,
+        1,
+        2
+       ],
+       "dtypeIndice": "int64",
+       "nombre": "puntaje",
+       "dtype": "bool",
+       "valores": [
+        false,
+        false,
+        false
+       ],
+       "repr": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool",
+       "str": "0    False\n1    False\n2    False\nName: puntaje, dtype: bool"
+      },
+      {
+       "id": "S2",
+       "clase": "Series",
+       "indice": [],
+       "dtypeIndice": "int64",
+       "nombre": "beca",
+       "dtype": "object",
+       "valores": [],
+       "repr": "Series([], Name: beca, dtype: object)",
+       "str": "Series([], Name: beca, dtype: object)"
+      }
+     ],
+     "salida": [
+      "Series([], Name: beca, dtype: object)"
+     ],
+     "excepcion": null,
+     "procedencia": {}
+    }
+   ],
+   "salida": [
+    "Series([], Name: beca, dtype: object)"
+   ]
+  }
+ ]
+}

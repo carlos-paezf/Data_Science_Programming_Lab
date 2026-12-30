@@ -1,5 +1,5 @@
 import { ConfiguracionInvalida } from './errores';
-import type { Diccionario, Estado, Lista, Tupla, Valor } from './tipos';
+import type { Arreglo, Dato, Diccionario, Estado, Lista, Serie, Tupla, Valor } from './tipos';
 
 /** Como repr() de CPython para las cadenas sencillas de estos programas. */
 function reprTexto(s: string): string {
@@ -36,6 +36,16 @@ export function formatear(x: Valor | Lista | Tupla, modo: 'repr' | 'str'): strin
       return `diccionario ${x.diccionario}`;
     case 'function':
       return `función ${x.funcion}(${x.parametros.join(', ')})`;
+    case 'module':
+      return `módulo ${x.modulo}`;
+    case 'int64':
+      return modo === 'str' ? String(x.valor) : `np.int64(${x.valor})`;
+    case 'ndarray':
+      return `arreglo ${x.dato}`;
+    case 'DataFrame':
+      return `tabla ${x.dato}`;
+    case 'Series':
+      return `serie ${x.dato}`;
     case 'int':
       return String(x.valor);
     case 'float':
@@ -53,6 +63,38 @@ export function formatearDiccionario(estado: Estado, d: Diccionario): string {
     (e) => `${reprTexto(e.clave)}: ${formatear(estado.tuplas.find((t) => t.id === e.tupla)!, 'repr')}`,
   );
   return `{${entradas.join(', ')}}`;
+}
+
+const largo = (t: string): number => [...t].length;
+const derecha = (t: string, ancho: number): string => ' '.repeat(ancho - largo(t)) + t;
+const izquierda = (t: string, ancho: number): string => t + ' '.repeat(ancho - largo(t));
+
+/** Arreglos de una o dos dimensiones: NumPy alinea todas las celdas al ancho de la mayor. */
+function formatearArreglo({ forma, celdas }: Arreglo, modo: 'repr' | 'str'): string {
+  const [separa, abre, cierra] = modo === 'repr' ? [', ', 'array(', ')'] : [' ', '', ''];
+  const ancho = Math.max(...celdas.map((n) => String(n).length));
+  const fila = (xs: readonly number[]) => `[${xs.map((n) => derecha(String(n), ancho)).join(separa)}]`;
+  if (forma.length === 1) return abre + fila(celdas) + cierra;
+  const [filas, columnas] = forma as [number, number];
+  const sangria = ' '.repeat(abre.length + 1);
+  const renglones = Array.from({ length: filas }, (_, f) => fila(celdas.slice(f * columnas, (f + 1) * columnas)));
+  return `${abre}[${renglones.join(`${separa.trimEnd()}\n${sangria}`)}]${cierra}`;
+}
+
+const PYTHON = (v: string | number | boolean): string => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+
+function formatearSerie({ nombre, dtype, indice, valores }: Serie): string {
+  if (!valores.length) return `Series([], Name: ${nombre}, dtype: ${dtype})`;
+  const etiquetas = indice.map(String);
+  const textos = valores.map(PYTHON);
+  const [a, b] = [Math.max(...etiquetas.map(largo)), Math.max(...textos.map(largo))];
+  return [...etiquetas.map((e, n) => `${izquierda(e, a)}    ${derecha(textos[n]!, b)}`), `Name: ${nombre}, dtype: ${dtype}`].join('\n');
+}
+
+/** Como lo escriben NumPy y pandas. El texto de una tabla entera no está modelado. */
+export function formatearDato(d: Dato, modo: 'repr' | 'str'): string {
+  if (d.clase === 'DataFrame') throw new ConfiguracionInvalida('El texto de una tabla completa no está modelado');
+  return d.clase === 'ndarray' ? formatearArreglo(d, modo) : formatearSerie(d);
 }
 
 /** Como lo busca Python: primero en el ámbito local y después fuera. */

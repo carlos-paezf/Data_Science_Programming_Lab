@@ -19,7 +19,7 @@ import { esTactil, usarGuardaDoble } from './doble';
 import Escenario from './Escenario';
 import Opciones from './Opciones';
 import PanelFase from './PanelFase';
-import { formaDe } from './medidas';
+import { esCompuesta, formaDe } from './medidas';
 import { esperaTrasPaso, PRIMER_PASO_MS } from './ritmo';
 import { deltaDeDesplazamiento, nucleoDeExplicacion } from './desplazamiento';
 import { mostrarConLoMinimo, techoDeBarra, todoALaVista, useAlaVista, useMedida } from './useAlaVista';
@@ -93,7 +93,10 @@ function mostrarLoDelPaso(enPausa: boolean, presentacion: boolean) {
       const [frase] = tramos(todos('.caso > main .panel-fase .frase'));
       const [salida] = tramos(todos('.caso > main .panel-fase .salida-del-paso'));
       if (!titulo || !frase || !salida) return deltaDeDesplazamiento(marcas, linea, banda);
-      const entera = { arriba: titulo.arriba, abajo: salida.abajo };
+      // «Sigue» cierra la explicación: entra si cabe con ella.
+      const [sigue] = tramos(todos('.caso > main .panel-fase .sigue-linea'));
+      const conSigue = sigue !== undefined && sigue.abajo - titulo.arriba <= banda;
+      const entera = { arriba: titulo.arriba, abajo: conSigue ? sigue.abajo : salida.abajo };
       return deltaDeDesplazamiento(nucleoDeExplicacion({ arriba: titulo.arriba, abajo: frase.abajo }, entera, marcas, banda), linea, banda);
     }
     const consigna = enPausa ? [...tramos(todos('.caso > main .pregunta-vigente')), ...linea] : marcas;
@@ -127,6 +130,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
   const lineas = useMemo(() => listado(capituloId, varianteId), [capituloId, varianteId]);
   const estado = estadoEn(traza, cursor);
   const operacion = operacionEn(traza, cursor);
+  const hechas = useMemo(() => traza.pasos.slice(0, cursor).map((p) => p.operacion), [traza, cursor]);
   const previo = cursor > 0 ? estadoEn(traza, cursor - 1) : null;
   const fase = faseDe(sesion);
   const principal = principalDe(sesion);
@@ -238,7 +242,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
     pasoDado.current = null;
     if (!dado || !movido || (dado === 'tic' && !siguiendo.current)) return;
     // Al presentar, toda forma lleva a su explicación; al practicar, solo las que no caben junto a la pregunta y el código.
-    if (presentacion || ['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))) mostrarLoDelPaso(fase === 'pregunta', presentacion);
+    if (presentacion || esCompuesta(formaDe(capitulo))) mostrarLoDelPaso(fase === 'pregunta', presentacion);
     else if (atras) completarMarcaCortada();
   }, [sesion]);
 
@@ -547,14 +551,14 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
         : !operacion
           ? ''
           : fase === 'cierre'
-            ? `${ejecutada}${decidido} ${estado.excepcion ? '' : 'Programa terminado.'} ${describirEstado(estado, negativos, formaDe(capitulo))}`
-            : `${ejecutada}${decidido} ${describirEstado(estado, negativos, formaDe(capitulo))}`;
+            ? `${ejecutada}${decidido} ${estado.excepcion ? '' : 'Programa terminado.'} ${describirEstado(estado, negativos, formaDe(capitulo), hechas)}`
+            : `${ejecutada}${decidido} ${describirEstado(estado, negativos, formaDe(capitulo), hechas)}`;
 
   const activa = operacion?.sentencia ?? null;
   const siguiente = estado.excepcion ? null : (siguienteDe(traza, cursor)?.sentencia ?? null);
   // En las formas compuestas el sitio del botón se guarda con el rótulo más largo del capítulo, también en las
   // variantes que no comparan: si envuelve, todas miden igual. Las demás conservan su reserva de siempre.
-  const sitioComparar = ['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo))
+  const sitioComparar = esCompuesta(formaDe(capitulo))
     ? capitulo.variantes.reduce((a, v) => ((v.comparacion?.texto.length ?? 0) > a.length ? v.comparacion!.texto : a), '')
     : (variante.comparacion?.texto ?? '');
   // Lo más largo de cada línea entre las variantes: la reserva del programa recogido es la misma en todas.
@@ -660,6 +664,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             velocidad={velocidad}
             cubierto={comparando}
             decision={decisionEn(traza, cursor)}
+            hechas={hechas}
             previo={previo}
             decisionPrevia={cursor > 0 ? decisionEn(traza, cursor - 1) : null}
             accion={
@@ -698,7 +703,7 @@ export default function VistaCaso({ sesion, despachar, enlace }: Props) {
             despachar={enviar}
           />
           {!(evaluacion && sesion.resolucion === 'pendiente') && (
-            <Detalles estado={estado} antes={previo} pasos={traza.pasos.slice(0, cursor)} lineas={lineas} pendiente={pendiente} ritmo={{ animar, velocidad, operacion }} forma={formaDe(capitulo)} vocabulario={['ciclo', 'funcion', 'diccionario'].includes(formaDe(capitulo)) ? capitulo.terminos.map((t) => `${t.termino} ${t.definicion}`).join(' ') : null} />
+            <Detalles estado={estado} antes={previo} pasos={traza.pasos.slice(0, cursor)} lineas={lineas} pendiente={pendiente} ritmo={{ animar, velocidad, operacion }} forma={formaDe(capitulo)} vocabulario={esCompuesta(formaDe(capitulo)) ? capitulo.terminos.map((t) => `${t.termino} ${t.definicion}`).join(' ') : null} />
           )}
         </div>
         <p className="sr-only" aria-live="polite">{anuncio}</p>

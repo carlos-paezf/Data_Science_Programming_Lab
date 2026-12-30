@@ -6,6 +6,7 @@ import { decisionEn, estadoEn, pasoDe, siguienteDe, trazarPrograma } from '../do
 import { capitulos as banco } from '../../e2e/banco/capitulos';
 import { capitulos, glosario, listado } from '.';
 import { codigo as python } from './codigo';
+import type { Estado } from '../domain/tipos';
 import type { Capitulo } from './tipos';
 
 // Las reglas generales recorren lo publicado y los ejemplares del banco (diseño 2 R16.6).
@@ -16,6 +17,28 @@ const puntoDe = (c: Capitulo, v: Variante) => pasoDe(trazaDe(c, v), v.prediccion
 const programaDe = (v: Variante) => aplanar(v.instrucciones).map((l) => python(l.instruccion));
 
 const todas = CASOS.flatMap((c) => c.variantes.map((v) => ({ nombre: `${c.id}/${v.id}`, c, v })));
+/**
+ * Con una serie de pandas la correcta no copia el `print` de varios renglones: dice cuántas filas quedan, sus valores
+ * y sus etiquetas, y de ninguna otra; sin filas, «serie vacía». Los demás tipos siguen nombrando el valor que se muestra.
+ */
+const TODAS_LAS_FILAS = /\b(las tres|ana, elena y tomás)\b/i;
+function nombraLaSerie(texto: string, fin: Estado): boolean {
+  const { valor } = fin.nombres.at(-1)!;
+  if (valor.tipo !== 'Series') return false;
+  const serie = fin.datos.find((d) => d.id === valor.dato)!;
+  const tabla = fin.datos.find((d) => d.clase === 'DataFrame')!;
+  if (serie.clase !== 'Series' || tabla.clase !== 'DataFrame') return false;
+  if (!serie.valores.length) return /\bserie vacía\b/.test(texto);
+  const palabra = (x: unknown) => new RegExp(`(?<![\\p{L}\\d])${x}(?![\\p{L}\\d])`, 'u').test(texto);
+  const textos = tabla.columnas.find((c) => c.nombre === serie.nombre)!.valores;
+  const etiquetas = (texto.match(/\d+/g) ?? []).map(Number);
+  return (
+    !TODAS_LAS_FILAS.test(texto) &&
+    textos.every((x) => palabra(x) === (serie.valores as readonly unknown[]).includes(x)) &&
+    JSON.stringify(etiquetas) === JSON.stringify(serie.indice)
+  );
+}
+
 const codigo = (c: string, v: string) => listado(c, v).map((l) => l.codigo);
 // Lo escrito a mano vale para los tres casos publicados; las reglas generales, para todos.
 const PUBLICADOS = ['tipos', 'indices', 'referencias'];
@@ -45,9 +68,9 @@ describe('contenido', () => {
     expect(() => listado('tipos', 'x')).toThrow(ConfiguracionInvalida);
   });
 
-  // El encargo pide 4 en los seis casos originales; el validador admite 3, como usa un ejemplar del banco.
-  it('los seis casos originales ofrecen 4 opciones en cada pregunta', () => {
-    for (const id of ['tipos', 'indices', 'referencias', 'coordenadas', 'demoras', 'promedio'])
+  // El encargo pide 4 en los casos publicados; el validador admite 3, como usa un ejemplar del banco.
+  it('los nueve casos publicados ofrecen 4 opciones en cada pregunta', () => {
+    for (const id of ['tipos', 'indices', 'referencias', 'coordenadas', 'demoras', 'promedio', 'vector', 'ejes', 'seleccion'])
       for (const v of capitulos.find((c) => c.id === id)!.variantes) expect(v.prediccion.opciones, `${id}/${v.id}`).toHaveLength(4);
   });
   it('usa posiciones variadas para la respuesta', () => {
@@ -106,6 +129,7 @@ describe('contenido', () => {
         // Otros casos: la correcta nombra la excepción, o el último valor que produce el programa.
         if (fin.excepcion) return texto.includes(fin.excepcion.clase);
         const ultimo = fin.nombres.at(-1)!.valor;
+        if (ultimo.tipo === 'Series') return nombraLaSerie(texto, fin);
         return texto.includes(fin.salida.at(-1) ?? formatear(ultimo, 'str'));
       }
       if (fin.excepcion) return texto.startsWith(`No, se detiene con ${fin.excepcion.clase}`);
@@ -138,7 +162,7 @@ describe('contenido', () => {
     const programa = aplanar(v.instrucciones).map((l) => l.instruccion);
     const acumuladas = programa.flatMap((i) => (i.op === 'agregar' ? [i.lista] : []));
     const entradas = programa.flatMap((i) =>
-      (i.op === 'asignar-literal' || i.op === 'asignar-lista' || i.op === 'asignar-diccionario') && !acumuladas.includes(i.nombre)
+      (i.op === 'asignar-literal' || i.op === 'asignar-lista' || i.op === 'asignar-diccionario' || i.op === 'crear-matriz') && !acumuladas.includes(i.nombre)
         ? [i.nombre]
         : [],
     );
@@ -149,6 +173,30 @@ describe('contenido', () => {
     if (PUBLICADOS.includes(c.id)) expect(v.prediccion.pausaTras).toBe(c.id === 'tipos' ? 'L1' : 'L2');
     // Siempre queda al menos la línea que se predice.
     expect(puntoDe(c, v)).toBeLessThan(trazaDe(c, v).pasos.length);
+  });
+});
+
+describe('con una serie, la correcta nombra las etiquetas y los valores que quedan', () => {
+  const finDe = (v: string) => {
+    const c = capitulos.find((x) => x.id === 'seleccion')!;
+    return trazaDe(c, c.variantes.find((x) => x.id === v)!).pasos.at(-1)!.estado;
+  };
+  it.each([
+    ['desde-80', 'Las filas B y C, con índices 1 y 2', true],
+    ['desde-80', 'Las filas B y C, con índices 0 y 1', false],
+    ['desde-80', 'Las filas B y C, con índices 2 y 1', false],
+    ['desde-80', 'Las filas B y C', false],
+    ['desde-80', 'Solo la fila C, con el índice 2', false],
+    ['desde-80', 'Las filas A, B y C, con índices 1 y 2', false],
+    ['desde-80', 'Queda una serie vacía', false],
+    ['sobre-80', 'Solo la fila C, con el índice 2', true],
+    ['sobre-80', 'Solo la fila C, con el índice 0', false],
+    ['desde-95', 'Ninguna fila: queda una serie vacía', true],
+    ['desde-95', 'Ninguna fila', false],
+  ])('%s: «%s» → %s', (v, texto, vale) => expect(nombraLaSerie(texto, finDe(v))).toBe(vale));
+  it('no sustituye a la regla de los demás tipos', () => {
+    const c = capitulos.find((x) => x.id === 'vector')!;
+    expect(nombraLaSerie('serie vacía', trazaDe(c, c.variantes[1]!).pasos.at(-1)!.estado)).toBe(false);
   });
 });
 

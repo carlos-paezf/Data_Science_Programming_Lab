@@ -18,6 +18,9 @@ export const LIMITES_TEXTO: Readonly<Record<IdForma, Readonly<Record<CampoTexto,
   'ciclo-filtro': { titulo: 89, situacion: 129, consigna: 71, pregunta: 60, etiqueta: 16 },
   'ciclo-salida': { titulo: 19, situacion: 74, consigna: 50, pregunta: 48, etiqueta: 11 },
   funcion: { titulo: 34, situacion: 101, consigna: 59, pregunta: 36, etiqueta: 16 },
+  producto: { titulo: 24, situacion: 91, consigna: 72, pregunta: 34, etiqueta: 13 },
+  reduccion: { titulo: 28, situacion: 92, consigna: 68, pregunta: 29, etiqueta: 9 },
+  'tabla-filtro': { titulo: 17, situacion: 96, consigna: 57, pregunta: 49, etiqueta: 13 },
 });
 export type CampoTexto = 'titulo' | 'situacion' | 'consigna' | 'pregunta' | 'etiqueta';
 

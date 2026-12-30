@@ -1,5 +1,5 @@
 // En p* con la predicción pendiente nada delata el resultado: ni texto, ni árbol accesible, ni atributos, ni
-// historial, ni el tamaño de las cajas entre variantes hermanas. En las 22 variantes y en los dos modos con compuerta.
+// historial, ni el tamaño de las cajas entre variantes hermanas. En las 31 variantes y en los dos modos con compuerta.
 import type { Page } from '@playwright/test';
 import { abrir, abrirDetalles, BASES, boton, combo, esDelBanco, esperarSalida, expect, hermanadas, opciones, paso, pasosReferencia, ponerModo, region, reposar, ruta, test, todos, casos1, maximoPendiente } from './apoyo';
 import { capituloDe, trazaDe } from './contenido';
@@ -120,12 +120,17 @@ async function sinFugas(page: Page, capituloId: string, varianteId: string, p: n
 /** El diagrama muestra exactamente la evidencia del paso p (referencia CPython) y no rotula la respuesta (C1). */
 async function evidencia(page: Page, capitulo: string, v: string, p: number) {
   const r = pasosReferencia(capitulo, v)[p - 1];
-  const nombres = [...(r?.nombres ?? []), ...(r?.local?.nombres ?? [])] as { nombre: string; lista?: string; tupla?: string; diccionario?: string }[];
+  const nombres = [...(r?.nombres ?? []), ...(r?.local?.nombres ?? [])] as { nombre: string; lista?: string; tupla?: string; diccionario?: string; dato?: string }[];
   // Las formas de DSP-1 dibujan los nombres en orden de creación; las compuestas, cada uno en su sitio reservado.
   if (casos1.some((c) => c.capitulo === capitulo))
     await expect(page.locator('[data-nombre] .identificador')).toHaveText(nombres.map((n) => n.nombre));
   else await expect.poll(async () => (await page.locator('[data-nombre] .identificador').allInnerTexts()).sort()).toEqual(nombres.map((n) => n.nombre).sort());
-  await expect(page.locator('path[data-flecha]')).toHaveCount(nombres.filter((n) => n.lista ?? n.tupla ?? n.diccionario).length);
+  const conObjeto = nombres.filter((n) => n.lista ?? n.tupla ?? n.diccionario ?? n.dato);
+  // Con arreglos y tablas no hay flechas: cada nombre rotula el objeto al que llega.
+  if (await page.locator('.lienzo.datos').count()) {
+    await expect(page.locator('path[data-flecha]')).toHaveCount(0);
+    for (const n of conObjeto) await expect(page.locator(`[data-objeto="${n.lista ?? n.dato}"] [data-nombre="${n.nombre}"]`)).toHaveCount(1);
+  } else await expect(page.locator('path[data-flecha]')).toHaveCount(conObjeto.length);
   await expect(region(page, 'Diagrama')).not.toContainText(/misma lista|copia de A|cambió/);
   // «recibe» rotula el nombre al que el ciclo vuelve a dar un valor en el paso ya ejecutado. Solo puede llevarlo
   // un nombre que CPython vio cambiar entre p-1 y p, o la variable del `for` que toma otro elemento aunque sea

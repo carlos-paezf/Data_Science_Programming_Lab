@@ -1,22 +1,38 @@
-// Las 22 variantes de punta a punta. Los valores esperados salen de la referencia CPython; el orden de las líneas,
+// Las 31 variantes de punta a punta. Los valores esperados salen de la referencia CPython; el orden de las líneas,
 // de las matrices escritas a mano. Un paso no es una línea: hay vueltas, ámbito local y «recibir».
 import type { Page } from '@playwright/test';
 import { abrirDetalles, avanzar, avanzarA, BASES, boton, casos, contadorDe, expect, lineal, paso, pasosReferencia, ponerModo, principal, ruta, test, type Caso, type PasoReferencia, ejecutar, esperarCodigo } from './apoyo';
 import { capitulos } from '../src/content';
+import { referencia3 } from '../tests/apoyo';
 import { formaDe, lineaDeIndice } from './contenido';
 
 const repr = (v: unknown): string =>
   typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.map(repr).join(', ')}]` : String(v);
 
-type Nombre = PasoReferencia['nombres'][number] & { tupla?: string; diccionario?: string; funcion?: string; parametros?: string[] };
+type Nombre = PasoReferencia['nombres'][number] & { tupla?: string; diccionario?: string; dato?: string; funcion?: string; parametros?: string[] };
 type Dato = { tipo: string; valor: unknown };
 /** `float` siempre con decimales y `None` como lo escribe Python: manda el tipo, no el número. */
 const escribir = (d: Dato): string =>
   d.tipo === 'float' ? (Number.isInteger(d.valor) ? `${d.valor}.0` : String(d.valor)) : d.tipo === 'NoneType' ? 'None' : repr(d.valor);
-const escribirNombre = (n: Nombre) => (n.tipo === 'function' ? `función ${n.funcion}(${n.parametros!.join(', ')})` : escribir(n as Dato));
-/** Lo que apunta a un objeto no lleva valor: lo dice su flecha. */
-const objetoDe = (n: Nombre) => n.lista ?? n.tupla ?? n.diccionario;
-const esObjeto = (n: Nombre) => objetoDe(n) !== undefined;
+const escribirNombre = (n: Nombre) => (n.tipo === 'function' ? `función ${n.funcion}(${n.parametros!.join(', ')})` : n.tipo === 'module' ? `módulo ${n.valor}` : escribir(n as Dato));
+/** Lo que apunta a un objeto no lleva valor: lo dice su flecha o, con arreglos y tablas, el dibujo al que rotula. */
+const objetoDe = (n: Nombre) => n.lista ?? n.tupla ?? n.diccionario ?? n.dato;
+const esObjeto = (n: Nombre) => objetoDe(n) !== undefined || n.tipo === 'int64';
+const conArreglos = (c: Caso) => formaDe(c.capitulo, c.variante) === 'datos';
+type Datos3 = (typeof referencia3)['variantes'][number]['pasos'][number]['datos'];
+const suelto = (x: unknown) => (typeof x === 'boolean' ? (x ? 'True' : 'False') : String(x));
+/** Cada celda de listas, arreglos, tablas y series, con su sitio y su valor, según NumPy y pandas. */
+function celdasDe(r: PasoReferencia): [string, string][] {
+  const { datos = [] } = r as unknown as { datos?: Datos3 };
+  return [
+    ...Object.entries(r.listas).flatMap(([id, l]) => l.elementos.map((e, i): [string, string] => [`${id}:${i}`, repr(e.valor)])),
+    ...datos.flatMap((d): [string, string][] =>
+      d.celdas ? d.celdas.map((x, i) => [`${d.id}:${d.forma!.length === 2 ? `${Math.floor(i / d.forma![1]!)},${i % d.forma![1]!}` : i}`, suelto(x)])
+        : d.columnas ? d.columnas.flatMap((k, c) => k.valores.map((x, f): [string, string] => [`${d.id}:${f},${c}`, suelto(x)]))
+          : d.valores!.map((x, i) => [`${d.id}:${i}`, suelto(x)])),
+    ...(r.nombres as Nombre[]).filter((n) => n.tipo === 'int64').map((n): [string, string] => [':', String(n.valor)]),
+  ];
+}
 const porTexto = <T,>(filas: T[]) => [...filas].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
 /** En Presentación no hay predicción pendiente: los contadores dicen la verdad en todos los pasos (DSP-2.1 P10). */
@@ -26,9 +42,10 @@ function esperado(c: Caso, r: PasoReferencia | undefined, indexado: boolean) {
   const conDiccionario = pasosReferencia(c.capitulo, c.variante).some((x) => Object.keys((x as { diccionarios?: object }).diccionarios ?? {}).length > 0);
   return {
     linea: r ? [`L${r.linea}`] : [],
-    escalares: porTexto(nombres.filter((n) => !esObjeto(n)).map((n) => [n.nombre, escribirNombre(n), n.tipo === 'function' ? '' : n.tipo])),
+    escalares: porTexto(nombres.filter((n) => !esObjeto(n)).map((n) => [n.nombre, escribirNombre(n), n.tipo === 'function' || n.tipo === 'module' ? '' : n.tipo])),
     referencias: porTexto(nombres.filter(esObjeto).map((n) => n.nombre)),
-    listas: porTexto(Object.entries(r?.listas ?? {}).map(([id, l]) => [
+    celdas: porTexto(r && conArreglos(c) ? celdasDe(r) : []),
+    listas: porTexto(Object.entries(conArreglos(c) ? {} : (r?.listas ?? {})).map(([id, l]) => [
       id,
       l.elementos.map((e, i) => [String(i), repr(e.valor), indexado ? String(i - l.elementos.length) : '']),
     ])),
@@ -37,14 +54,14 @@ function esperado(c: Caso, r: PasoReferencia | undefined, indexado: boolean) {
     dentro: porTexto(locales.map((n) => n.nombre)),
     devuelto: r?.local?.devuelto ? escribir(r.local.devuelto as Dato) : '',
     flechas: porTexto([
-      ...nombres.filter(esObjeto).map((n) => [n.nombre, objetoDe(n)]),
+      ...nombres.filter((n) => esObjeto(n) && !conArreglos(c)).map((n) => [n.nombre, objetoDe(n)]),
     ]),
     salida: r?.salida.join('\n') ?? '',
     excepcion: r?.excepcion ? `${r.excepcion.clase}: ${r.excepcion.mensaje}` : '',
     metricas: conDiccionario
         ? [nombres.length, Object.keys(r?.diccionarios ?? {}).length, Object.keys(r?.tuplas ?? {}).length, r?.salida.length ?? 0]
-        // Por forma: un programa de escalares no puede tener listas y no las cuenta.
-        : formaDe(c.capitulo, c.variante) === 'escalares'
+        // Por forma: un programa de escalares no puede tener listas y no las cuenta; uno de arreglos o tablas, tampoco.
+        : formaDe(c.capitulo, c.variante) === 'escalares' || conArreglos(c)
           ? [nombres.length, r?.salida.length ?? 0]
           : [nombres.length, Object.keys(r?.listas ?? {}).length, r?.salida.length ?? 0],
   };
@@ -70,6 +87,7 @@ const leer = (page: Page) =>
         .filter((e) => e.querySelector('.escalar'))
         .map((e) => [e.dataset.nombre, texto(e.querySelector('.escalar code')), texto(e.querySelector('.escalar .tipo'))])),
       referencias: ordenar(todos('[data-nombre]').filter((e) => !e.querySelector('.escalar')).map((e) => e.dataset.nombre)),
+      celdas: ordenar(todos('[data-ref]').map((e) => [e.dataset.ref, texto(e.querySelector('.valor'))])),
       // Las listas que un programa aún no ha creado guardan su sitio sin dibujarse.
       listas: ordenar(todos('[data-lista]').filter((l) => !l.closest('.sitio-lista.ausente')).map((l) => [
         l.dataset.lista,
@@ -92,14 +110,14 @@ const leer = (page: Page) =>
     };
   });
 
-const OBJETOS: Record<string, string> = { list: 'lista', tuple: 'tupla', dict: 'diccionario', function: 'función' };
+const OBJETOS: Record<string, string> = { list: 'lista', tuple: 'tupla', dict: 'diccionario', function: 'función', module: 'módulo', ndarray: 'arreglo', DataFrame: 'tabla', Series: 'serie' };
 const SIMPLES: Record<string, string> = { int: 'entero', float: 'decimal', str: 'texto' };
 /**
  * Las formas de DSP-1 muestran los nombres de tipo de Python. En las demás, los objetos van en español y un tipo
  * simple conserva su nombre de Python solo si algún término del caso lo define.
  */
 function nombreDeTipo(c: Caso, tipo: string): string {
-  if (!['ciclo', 'funcion', 'diccionario'].includes(formaDe(c.capitulo, c.variante))) return tipo;
+  if (!['ciclo', 'funcion', 'diccionario', 'datos'].includes(formaDe(c.capitulo, c.variante))) return tipo;
   const terminos = capitulos.find((x) => x.id === c.capitulo)!.terminos.map((t) => `${t.termino} ${t.definicion}`).join(' ');
   return OBJETOS[tipo] ?? (new RegExp(`(^|[^\\p{L}])${tipo}($|[^\\p{L}])`, 'u').test(terminos) ? tipo : (SIMPLES[tipo] ?? tipo));
 }
@@ -115,6 +133,11 @@ function inspectorEsperado(r: PasoReferencia, c: Caso) {
     if (n.diccionario) {
       const pares = (r.diccionarios![n.diccionario] as { clave: string; tupla: string }[]).map((e) => `'${e.clave}': ${tuplaEscrita(r.tuplas![e.tupla]!)}`);
       return [nombre, 'dict', `{${pares.join(', ')}}`];
+    }
+    if (n.dato) {
+      // Una tabla se resume por columnas; lo demás, como lo imprime Python, con sus renglones seguidos.
+      const d = (r as unknown as { datos: Datos3 }).datos.find((x) => x.id === n.dato)!;
+      return [nombre, n.tipo, d.columnas ? d.columnas.map((k) => `${k.nombre}: ${k.valores.join(', ')}`).join('; ') : d.str!.replaceAll('\n', ' / ')];
     }
     return [nombre, n.tipo, escribirNombre(n)];
   };

@@ -1,9 +1,10 @@
-// verify:python: compara tres fuentes independientes de DSP-1 y DSP-2.
-//   1. Referencia: referencia.py (DSP-1) y bloques.py (DSP-2), ejecutadas con CPython.
-//   2. Matriz esperada: tests/fixtures/matriz-dsp1.json y matriz-dsp2.json.
+// verify:python: compara tres fuentes independientes de DSP-1, DSP-2 y DSP-3.
+//   1. Referencia: referencia.py (DSP-1) y bloques.py (DSP-2), ejecutadas con CPython,
+//      y datos.py (DSP-3), con NumPy y pandas (versiones en requisitos.txt).
+//   2. Matriz esperada: tests/fixtures/matriz-dsp1.json, matriz-dsp2.json y matriz-dsp3.json.
 //   3. Motor: src/domain/ y src/content/, cargados con la API SSR de Vite (sin abrir puertos).
 // Ademas, cada reto de transferencia del contenido se ejecuta con CPython (transferencia.py).
-// Codigo de salida 0 solo si las tres coinciden. 1: diferencias o falta una fuente. 2: sin Python 3.
+// Codigo de salida 0 solo si las tres coinciden. 1: diferencias o falta una fuente. 2: sin Python 3, NumPy o pandas.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,8 @@ const referenciaPy = fileURLToPath(new URL('./referencia.py', import.meta.url));
 const bloquesPy = fileURLToPath(new URL('./bloques.py', import.meta.url));
 const transferenciaPy = fileURLToPath(new URL('./transferencia.py', import.meta.url));
 const rutaMatriz = join(raiz, 'tests', 'fixtures', 'matriz-dsp1.json');
+const datosPy = fileURLToPath(new URL('./datos.py', import.meta.url));
+const rutaMatriz3 = join(raiz, 'tests', 'fixtures', 'matriz-dsp3.json');
 const rutaMatriz2 = join(raiz, 'tests', 'fixtures', 'matriz-dsp2.json');
 
 // ---------- Registro de comprobaciones ----------
@@ -55,8 +58,13 @@ function localizarPython() {
   process.exit(2);
 }
 
-function ejecutarReferencia(python, programa, nombre) {
-  const r = spawnSync(python.orden, [...python.previos, '-I', '-B', programa], {
+// Aislado de verdad (-I) para la biblioteca estandar. NumPy y pandas pueden estar en la carpeta del usuario, que -I
+// excluye: datos.py solo ignora las variables PYTHON* y no busca modulos junto al guion.
+const AISLADO = ['-I', '-B'];
+const CON_PAQUETES = ['-E', '-P', '-B'];
+
+function ejecutarReferencia(python, programa, nombre, opciones = AISLADO) {
+  const r = spawnSync(python.orden, [...python.previos, ...opciones, programa], {
     encoding: 'utf8',
     timeout: 60000,
     maxBuffer: 16 * 1024 * 1024,
@@ -86,6 +94,7 @@ function estadoReferencia(paso) {
     if (n.tipo === 'tuple') return { nombre: n.nombre, tipo: 'tuple', tupla: n.tupla };
     if (n.tipo === 'dict') return { nombre: n.nombre, tipo: 'dict', diccionario: n.diccionario };
     if (n.tipo === 'function') return { nombre: n.nombre, tipo: 'function', funcion: n.funcion, parametros: n.parametros };
+    if (n.dato) return { nombre: n.nombre, tipo: n.tipo, dato: n.dato };
     return { nombre: n.nombre, tipo: n.tipo, valor: n.valor };
   };
   const contenedores = (grupo) => Object.entries(grupo ?? {}).map(([id, elementos]) => ({ id, elementos }));
@@ -97,6 +106,7 @@ function estadoReferencia(paso) {
       .map((id) => ({ id, elementos: paso.listas[id].elementos ?? paso.listas[id] })),
     tuplas: contenedores(paso.tuplas),
     diccionarios: Object.entries(paso.diccionarios ?? {}).map(([id, entradas]) => ({ id, entradas })),
+    datos: paso.datos ?? [],
     marco: paso.local ? { funcion: paso.local.funcion, nombres: paso.local.nombres.map(nombre), devuelto: paso.local.devuelto } : null,
     salida: paso.salida,
     excepcion: paso.excepcion
@@ -111,6 +121,8 @@ function estadoMotor(estado) {
     if (valor.tipo === 'tuple') return { nombre, tipo: 'tuple', tupla: valor.tupla };
     if (valor.tipo === 'dict') return { nombre, tipo: 'dict', diccionario: valor.diccionario };
     if (valor.tipo === 'function') return { nombre, tipo: 'function', funcion: valor.funcion, parametros: [...valor.parametros] };
+    if (valor.dato) return { nombre, tipo: valor.tipo, dato: valor.dato };
+    if (valor.tipo === 'module') return { nombre, tipo: 'module', valor: valor.modulo };
     return { nombre, tipo: valor.tipo, valor: valor.valor };
   };
   const escalar = (e) => ({ tipo: e.tipo, valor: e.valor });
@@ -120,6 +132,7 @@ function estadoMotor(estado) {
     listas: estado.listas.map(contenedor),
     tuplas: (estado.tuplas ?? []).map(contenedor),
     diccionarios: (estado.diccionarios ?? []).map((d) => ({ id: d.id, entradas: d.entradas.map((e) => ({ clave: e.clave, tupla: e.tupla })) })),
+    datos: estado.datos.map((d) => structuredClone(d)),
     marco: estado.marco
       ? { funcion: estado.marco.funcion, nombres: estado.marco.nombres.map(nombre), devuelto: estado.marco.devuelto && escalar(estado.marco.devuelto) }
       : null,
@@ -132,8 +145,8 @@ function estadoMotor(estado) {
   };
 }
 
-const CAMPOS = ['nombres', 'listas', 'tuplas', 'diccionarios', 'marco', 'salida', 'excepcion'];
-const estadoVacio = { nombres: [], listas: [], tuplas: [], diccionarios: [], marco: null, salida: [], excepcion: null };
+const CAMPOS = ['nombres', 'listas', 'tuplas', 'diccionarios', 'datos', 'marco', 'salida', 'excepcion'];
+const estadoVacio = { nombres: [], listas: [], tuplas: [], diccionarios: [], datos: [], marco: null, salida: [], excepcion: null };
 
 // ---------- Comprobaciones ----------
 function comprobarReferencia(ref) {
@@ -330,17 +343,20 @@ function comprobarTransferencias(capitulos) {
     if (!programa.includes('___')) return [{ reto: t, correcta: true, programa }];
     return t.opciones.map((o) => ({ reto: t, correcta: o.correcta, programa: programa.replace('___', () => o.texto) }));
   });
-  const r = spawnSync(python.orden, [...python.previos, '-I', '-B', transferenciaPy], {
-    input: JSON.stringify(ejecuciones.map((e) => e.programa)),
-    encoding: 'utf8',
-    timeout: 60000,
-  });
-  if (r.error || r.status !== 0) {
+  const lanzar = (opciones, propias) => {
+    const r = spawnSync(python.orden, [...python.previos, ...opciones, transferenciaPy], {
+      input: JSON.stringify(propias.map((e) => e.programa)),
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    if (!r.error && r.status === 0) return JSON.parse(r.stdout).map((resultado, n) => ({ ...propias[n], ...resultado }));
     fallo('transferencia', '(python)', `transferencia.py fallo: ${r.error?.message ?? r.stderr}`);
-    return;
-  }
-  JSON.parse(r.stdout).forEach(({ salida, excepcion }, n) => {
-    const { reto, correcta, programa } = ejecuciones[n];
+    return [];
+  };
+  // Solo los retos con NumPy o pandas ven los paquetes instalados.
+  const usaPaquetes = (e) => /^import /m.test(e.programa);
+  const resultados = [...lanzar(AISLADO, ejecuciones.filter((e) => !usaPaquetes(e))), ...lanzar(CON_PAQUETES, ejecuciones.filter(usaPaquetes))];
+  resultados.forEach(({ salida, excepcion, reto, correcta, programa }) => {
     if (!reto.codigo.join('\n').includes('___')) {
       // Sin hueco cada opcion es una salida posible: la marcada tiene que ser la que imprime CPython.
       const textos = (filtro) => reto.opciones.filter(filtro).map((o) => o.texto);
@@ -391,10 +407,13 @@ async function comprobarMotor(ref, ref2, matriz, matriz2) {
 
     const { capitulos } = contenido;
     comprobarGenerativa(dominio, contenido);
+    comprobarGenerativaDatos(dominio, contenido);
+    comprobarMotorDatos(dominio, contenido, capitulos.filter((c) => c.variantes[0].instrucciones.some((i) => i.op === 'importar'))
+      .map((c) => ({ ...c, variantes: c.variantes.map((v) => ({ ...v, programa: v.instrucciones })) })));
     compararConjunto(
       'motor',
       capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`)),
-      variantes.map(clave),
+      [...variantes, ...ref3.variantes].map(clave),
     );
     comprobarTransferencias(capitulos);
 
@@ -726,7 +745,8 @@ function comprobarGenerativa(dominio, contenido) {
     fallo('generativa', '(python)', `bloques.py --lote fallo: ${r.error?.message ?? r.stderr}`);
     return;
   }
-  const porForma = Object.fromEntries(dominio.FORMAS.map((f) => [f.id, 0]));
+  // Las de diagrama `datos` las cubre la generativa de DSP-3, con NumPy y pandas.
+  const porForma = Object.fromEntries(dominio.FORMAS.filter((f) => f.diagrama !== 'datos').map((f) => [f.id, 0]));
   JSON.parse(r.stdout).forEach((esperado, n) => {
     const { programa, codigo } = aceptados[n];
     const caso = codigo.join(' ; ');
@@ -769,17 +789,281 @@ function comprobarCopia(ref, archivo) {
   }
 }
 
+// ---------- DSP-3: NumPy y pandas ----------
+function finalDatos(paso) {
+  return Object.fromEntries(
+    paso.nombres.map((n) => {
+      if (n.lista) return [n.nombre, { tipo: n.tipo, objeto: n.lista, valor: paso.listas[n.lista].map((e) => e.valor) }];
+      const d = paso.datos.find((x) => x.id === n.dato);
+      if (!d) return [n.nombre, { tipo: n.tipo, valor: n.valor }];
+      const base = { tipo: n.tipo, objeto: d.id };
+      if (d.clase === 'ndarray') return [n.nombre, { ...base, dtype: d.dtype, forma: d.forma, valor: d.celdas }];
+      if (d.clase === 'Series') return [n.nombre, { ...base, dtype: d.dtype, indice: d.indice, valor: { [d.nombre]: d.valores } }];
+      return [n.nombre, { ...base, indice: d.indice, valor: Object.fromEntries(d.columnas.map((c) => [c.nombre, c.valores])) }];
+    }),
+  );
+}
+
+function comprobarMatriz3(ref) {
+  let matriz;
+  try {
+    matriz = JSON.parse(readFileSync(rutaMatriz3, 'utf8'));
+    if (!Array.isArray(matriz)) throw new Error('la raiz no es un arreglo');
+  } catch (e) {
+    fallo('matriz', '(archivo)', `no se pudo leer ${rutaMatriz3}: ${e.message}`);
+    return null;
+  }
+  compararConjunto('matriz', matriz.map(clave), ref.variantes.map(clave));
+  for (const r of ref.variantes) {
+    const k = clave(r);
+    const m = matriz.find((x) => clave(x) === k);
+    if (!m) continue;
+    igual('matriz', k, 'codigo', m.codigo, r.codigo);
+    igual('matriz', k, 'lineas visitadas', m.lineas, r.pasos.map((p) => p.linea));
+    igual('matriz', k, 'pausa dentro del programa', m.pausa >= 1 && m.pausa < r.pasos.length, true);
+    igual('matriz', k, 'salida', m.salida, r.salida);
+    const final = finalDatos(r.pasos.at(-1));
+    igual('matriz', k, 'nombres finales en orden', Object.keys(m.final), Object.keys(final));
+    igual('matriz', k, 'final (tipos, valores, forma, indice e identidad)', m.final, final);
+    igual('matriz', k, 'tipo de lo impreso', m.tipoImpreso, final[/^print\((\w+)\)$/.exec(r.codigo.at(-1))[1]].tipo);
+    const medida = Object.fromEntries(r.pasos.filter((p) => Object.keys(p.procedencia).length).map((p) => [String(p.linea), p.procedencia]));
+    igual('matriz', k, 'procedencia', m.procedencia, medida);
+    // El motor guarda las etiquetas del indice, no su dtype: aqui se comprueba que siempre es el mismo.
+    const indices = r.pasos.flatMap((p) => p.datos.flatMap((d) => (d.dtypeIndice ? [d.dtypeIndice] : [])));
+    igual('referencia', k, 'dtype del indice', indices.filter((t) => t !== 'int64'), []);
+  }
+  for (const capitulo of new Set(matriz.map((m) => m.capitulo))) {
+    const propias = matriz.filter((m) => m.capitulo === capitulo);
+    igual('matriz', clave(propias[0]), 'versiones del capitulo', propias.map((m) => m.version).sort(), ['01', '02', '03']);
+  }
+  comprobarUnaPredeterminada(matriz);
+  return matriz;
+}
+
+const rotulo = ({ objeto, posicion }) => (objeto === null ? 'total' : `${objeto}[${posicion.join(',')}]`);
+
+function comprobarMotorDatos(dominio, contenido, casos) {
+  compararConjunto('motor', casos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`)), ref3.variantes.map(clave));
+  for (const r of ref3.variantes) {
+    const k = clave(r);
+    const caso = casos.find((c) => c.id === r.capitulo);
+    const variante = caso?.variantes.find((v) => v.id === r.variante);
+    if (!variante) continue; // ya cuenta como ausente en el conjunto
+    try {
+      dominio.validarPrograma(variante.programa);
+      igual('motor', k, 'codigo', variante.programa.map(contenido.codigo), r.codigo);
+      const m = matriz3?.find((x) => clave(x) === k);
+      if (m) {
+        igual('motor', k, 'predeterminada (matriz)', caso.variantePredeterminada === r.variante, m.predeterminada);
+        igual('motor', k, 'version (matriz)', variante.version, m.version);
+        igual('motor', k, 'pausa de prediccion (matriz)', dominio.puntoPrediccion(r.capitulo, r.variante), m.pausa);
+      }
+      const traza = dominio.trazarPrograma(r.capitulo, r.variante, variante.programa);
+      igual('motor', k, 'estado inicial', estadoMotor(traza.inicial), estadoVacio);
+      igual('motor', k, 'numero de pasos', traza.pasos.length, r.pasos.length);
+      traza.pasos.forEach(({ operacion, estado }, i) => {
+        const paso = r.pasos[i];
+        if (!paso) return;
+        const n = `visita ${i + 1} (L${paso.linea})`;
+        igual('motor', k, `${n} linea activa`, operacion.sentencia, `L${paso.linea}`);
+        const textos = (d) => (d.clase === 'DataFrame' ? {} : { repr: dominio.formatearDato(d, 'repr'), str: dominio.formatearDato(d, 'str') });
+        const obtenido = estadoMotor(estado);
+        obtenido.datos = obtenido.datos.map((d) => ({ ...d, ...textos(d) }));
+        const esperado = estadoReferencia({ ...paso, datos: paso.datos.map(({ dtypeIndice: _, ...d }) => d) });
+        for (const campo of CAMPOS) igual('motor', k, `${n} ${campo}`, obtenido[campo], esperado[campo]);
+        for (const escalar of paso.nombres.filter((x) => x.repr)) {
+          const { valor } = estado.nombres.find((x) => x.nombre === escalar.nombre);
+          igual('motor', k, `${n} repr de ${escalar.nombre}`, dominio.formatear(valor, 'repr'), escalar.repr);
+          igual('referencia', k, `${n} ${escalar.nombre} no tiene ejes`, escalar.forma, []);
+        }
+        const procedencia = Object.fromEntries((operacion.detalle.procedencia ?? []).map((p) => [rotulo(p.destino), p.origenes.map(rotulo)]));
+        igual('motor', k, `${n} procedencia`, procedencia, paso.procedencia);
+      });
+    } catch (e) {
+      fallo('motor', k, `el motor lanzo ${e?.name}: ${e?.message}`);
+    }
+  }
+}
+
+// Como la generativa de FORMAS: todo lo que se admite se ejecuta con NumPy y pandas y tiene que coincidir.
+// Los topes, escritos aqui a mano.
+const LIMITES_DATOS = { nombre: 10, elementos: 3, repetidos: 6, factor: 9, filas: 2, columnas: 3, columnasTabla: 2, columna: 7, textoTabla: 5, cifras: 3 };
+
+function candidatosDatos() {
+  const importa = (modulo) => ({ op: 'importar', modulo });
+  const lista = (elementos, nombre = 'a') => ({ op: 'asignar-lista', nombre, elementos });
+  const comparte = { op: 'compartir', destino: 'd', origen: 'a' };
+  const convierte = { op: 'crear-arreglo', destino: 'd', lista: 'a' };
+  const por = (factor) => ({ op: 'multiplicar', destino: 'r', origen: 'd', factor });
+  const matriz = (filas) => ({ op: 'crear-matriz', nombre: 'm', filas });
+  const suma = (eje) => ({ op: 'sumar', destino: 'r', arreglo: 'm', eje });
+  // Una tabla son tres lineas: sus dos listas y pd.DataFrame().
+  const tabla = (textos, numeros, c1 = 'x', c2 = 'y') => [
+    lista(textos, 'u'), lista(numeros, 'v'),
+    { op: 'crear-tabla', nombre: 't', columnas: [{ nombre: c1, lista: 'u' }, { nombre: c2, lista: 'v' }] },
+  ];
+  const compara = (operador, umbral, columna = 'y') => ({ op: 'comparar-columna', destino: 'q', tabla: 't', columna, operador, umbral });
+  const filtra = (columna = 'x', mascara = 'q') => ({ op: 'filtrar', destino: 'r', tabla: 't', mascara, columna });
+  const imprime = (nombre = 'r') => ({ op: 'imprimir', nombre });
+  const programas = [];
+  const enteros = [[], [0], [7], [-7, 10], [2, 4, 6], [-1, 0, 1], [111, -111, 5], [999], [-999, 1], [1000], [1, 2, 3, 4], ['a'], [1, 'a']];
+  for (const xs of enteros)
+    for (const como of [comparte, convierte])
+      for (const k of [-1, 0, 1, 2, 3, 6, 9, 10, 1.5]) programas.push([importa('numpy'), lista(xs), como, por(k), imprime()]);
+  for (const filas of [
+    [[1, 3, 7], [2, 4, 8]], [[0, 0], [0, 0]], [[-1, 20], [300, -4]], [[-5, 5, 0], [5, -5, 0]], [[999, 0], [0, 0]], [[999, 1], [0, 0]],
+    [[500, 1], [499, 2]], [[500, 1], [500, 2]], [[1], [2]], [[1, 2, 3, 4], [1, 2, 3, 4]], [[1, 2]], [[1, 2], [3, 4], [5, 6]], [[1, 2], [3]], [], [[], []],
+  ])
+    for (const eje of [0, 1, null, 2, -1]) programas.push([importa('numpy'), matriz(filas), suma(eje), imprime()]);
+  for (const [textos, numeros] of [
+    [['A', 'B', 'C'], [78, 80, 94]], [['Lima', 'B', 'Tunja'], [-5, 100, 7]], [['x'], [0]], [['x', 'x'], [3, 3]], [['ñandú', 'é'], [999, -999]],
+    [['x'.repeat(5), 'y'], [1, 2]], [['x'.repeat(6), 'y'], [1, 2]], [['', 'y'], [1, 2]], [['A', 'B'], [1]], [[], []], [['1', '2'], [1, 2]], [[1, 2], [3, 4]],
+    [['a', 'b', 'c', 'd'], [1, 2, 3, 4]], [['A', 1], [1, 2]], [['A', 'B'], [1000, 1]],
+  ])
+    for (const operador of ['>', '>='])
+      for (const umbral of [-999, 0, 3, 80, 95, 999, 1000])
+        programas.push([importa('pandas'), ...tabla(textos, numeros), compara(operador, umbral), filtra(), imprime()]);
+  // Vecinas de una forma valida: lo que no esta modelado tiene que rechazarse.
+  const T = tabla(['A', 'B'], [1, 2]);
+  const bases = [
+    [importa('numpy'), lista([2, 4]), convierte, por(2), imprime()],
+    [importa('numpy'), matriz([[1, 2], [3, 4]]), suma(0), imprime()],
+    [importa('pandas'), ...T, compara('>', 1), filtra(), imprime()],
+  ];
+  for (const base of bases)
+    base.forEach((i, n) => {
+      programas.push([...base.slice(0, n), ...base.slice(n + 1)], [...base.slice(0, n), i, ...base.slice(n)]);
+      if (base[n + 1]) programas.push([...base.slice(0, n), base[n + 1], i, ...base.slice(n + 2)]);
+      for (const otra of bases.flat()) programas.push([...base.slice(0, n), otra, ...base.slice(n + 1)]);
+    });
+  programas.push(
+    [importa('pandas'), ...T, compara('<', 1), filtra(), imprime()],
+    [importa('pandas'), ...T, compara('>', 1, 'x'), filtra(), imprime()],
+    [importa('pandas'), ...T, compara('>', 1, 'z'), filtra(), imprime()],
+    [importa('pandas'), ...T, compara('>', 1), filtra('y'), imprime()],
+    [importa('pandas'), ...T, compara('>', 1), filtra('x', 't'), imprime()],
+    [importa('pandas'), ...tabla(['A'], [1], 'x', 'x'), compara('>', 1, 'x'), filtra(), imprime()],
+    [importa('scipy'), lista([1]), convierte, por(2), imprime()],
+    ...['np', 'print', 'año', 'n'.repeat(10), 'n'.repeat(11)].map((nombre) => [importa('numpy'), lista([1, 2], nombre), { ...convierte, lista: nombre }, por(2), imprime()]),
+  );
+  return programas;
+}
+
+// Cada tope: el programa que lo alcanza se admite y el que lo pasa en uno, no.
+function bordesDatos() {
+  const n = (k, f = (i) => i) => Array.from({ length: k }, (_, i) => f(i));
+  const vector = (elementos, factor, op = 'crear-arreglo', nombre = 'a') => [
+    { op: 'importar', modulo: 'numpy' },
+    { op: 'asignar-lista', nombre, elementos },
+    op === 'compartir' ? { op, destino: 'd', origen: nombre } : { op, destino: 'd', lista: nombre },
+    { op: 'multiplicar', destino: 'r', origen: 'd', factor },
+    { op: 'imprimir', nombre: 'r' },
+  ];
+  const matriz = (filas) => [
+    { op: 'importar', modulo: 'numpy' },
+    { op: 'crear-matriz', nombre: 'm', filas },
+    { op: 'sumar', destino: 'r', arreglo: 'm', eje: 0 },
+    { op: 'imprimir', nombre: 'r' },
+  ];
+  const tabla = ([deTextos, ...deNumeros], texto = 'A') => [
+    { op: 'importar', modulo: 'pandas' },
+    { op: 'asignar-lista', nombre: 'u', elementos: [texto] },
+    { op: 'asignar-lista', nombre: 'v', elementos: [1] },
+    { op: 'crear-tabla', nombre: 't', columnas: [{ nombre: deTextos, lista: 'u' }, ...deNumeros.map((nombre) => ({ nombre, lista: 'v' }))] },
+    { op: 'comparar-columna', destino: 'q', tabla: 't', columna: deNumeros[0], operador: '>', umbral: 0 },
+    { op: 'filtrar', destino: 'r', tabla: 't', mascara: 'q', columna: deTextos },
+    { op: 'imprimir', nombre: 'r' },
+  ];
+  return {
+    nombre: (k) => vector([1], 2, 'crear-arreglo', 'n'.repeat(k)),
+    elementos: (k) => vector(n(k), 1),
+    repetidos: (k) => vector([1], k, 'compartir'),
+    factor: (k) => vector([1], k),
+    filas: (k) => matriz(n(k, () => [1, 2])),
+    columnas: (k) => matriz([n(k), n(k)]),
+    columnasTabla: (k) => tabla(['x', ...n(k - 1, (i) => `y${i}`)]),
+    columna: (k) => tabla(['x', 'y'.repeat(k)]),
+    textoTabla: (k) => tabla(['x', 'y'], 'A'.repeat(k)),
+    // 111 * 9 = 999, y 112 * 9 = 1008: la cifra de mas la pone el producto, no el dato.
+    cifras: (k) => vector([k === 3 ? 111 : 112], 9),
+  };
+}
+
+function comprobarGenerativaDatos(dominio, contenido) {
+  igual('generativa', '(limites)', 'LIMITES_DATOS del dominio', { ...dominio.LIMITES_DATOS }, LIMITES_DATOS);
+  const admite = (programa) => {
+    try {
+      dominio.validarPrograma(numerar(programa));
+      return true;
+    } catch (e) {
+      if (e?.name === 'ConfiguracionInvalida') return false;
+      throw e;
+    }
+  };
+  const bordes = bordesDatos();
+  igual('generativa', '(limites)', 'cada tope de DSP-3 tiene su borde', Object.keys(bordes).sort(), Object.keys(LIMITES_DATOS).sort());
+  for (const [tope, programa] of Object.entries(bordes))
+    igual('generativa', `(tope ${tope})`, 'admitido en el tope y en el tope + 1', [admite(programa(LIMITES_DATOS[tope])), admite(programa(LIMITES_DATOS[tope] + 1))], [true, false]);
+  const todos = new Map([...candidatosDatos(), ...Object.entries(bordes).map(([t, p]) => p(LIMITES_DATOS[t]))].map((p) => [JSON.stringify(numerar(p)), numerar(p)]));
+  const aceptados = [];
+  for (const [firma, programa] of todos) {
+    try {
+      if (admite(programa)) aceptados.push({ programa, codigo: programa.map(contenido.codigo) });
+    } catch (e) {
+      fallo('generativa', firma, `validarPrograma lanzo ${e?.name}: ${e?.message}`);
+    }
+  }
+  const r = spawnSync(python.orden, [...python.previos, ...CON_PAQUETES, datosPy, '--lote'], {
+    input: JSON.stringify(aceptados.map((a) => a.codigo)),
+    encoding: 'utf8',
+    timeout: 60000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (r.error || r.status !== 0) {
+    fallo('generativa', '(python)', `datos.py --lote fallo: ${r.error?.message ?? r.stderr}`);
+    return;
+  }
+  const porOperacion = {};
+  JSON.parse(r.stdout).forEach((esperado, n) => {
+    const { programa, codigo } = aceptados[n];
+    const caso = codigo.join(' ; ');
+    try {
+      const traza = dominio.trazarPrograma('generativa', 'generativa', programa);
+      for (const p of traza.pasos) porOperacion[p.operacion.detalle.clase] = (porOperacion[p.operacion.detalle.clase] ?? 0) + 1;
+      const fin = traza.pasos.at(-1).estado;
+      igual('generativa', caso, 'lineas, salida y excepcion', {
+        lineas: traza.pasos.map((p) => Number(p.operacion.sentencia.slice(1))),
+        salida: [...fin.salida],
+        excepcion: fin.excepcion,
+      }, esperado);
+    } catch (e) {
+      fallo('generativa', caso, `aceptado pero el motor lanzo ${e?.name}: ${e?.message}`);
+    }
+  });
+  const vistas = new Set(aceptados.map((a) => dominio.formaDe(a.programa).id));
+  igual('generativa', '(formas)', 'formas de DSP-3 sin ningun programa generado', dominio.FORMAS.filter((f) => f.diagrama === 'datos' && !vistas.has(f.id)).map((f) => f.id), []);
+  const pedidas = ['repetir-lista', 'multiplicar-celdas', 'reducir', 'enmascarar', 'filtrar'];
+  igual('generativa', '(formas)', 'operaciones de DSP-3 sin ningun programa', pedidas.filter((c) => !porOperacion[c]), []);
+  console.log(
+    `Generativa DSP-3: ${todos.size} programas, ${aceptados.length} aceptados y contrastados, ${todos.size - aceptados.length} rechazados. ` +
+      `Por operacion: ${JSON.stringify(Object.fromEntries(pedidas.map((c) => [c, porOperacion[c] ?? 0])))}`,
+  );
+}
+
 // ---------- Principal ----------
 const python = localizarPython();
 const ref = ejecutarReferencia(python, referenciaPy, 'referencia.py');
 const ref2 = ejecutarReferencia(python, bloquesPy, 'bloques.py');
-console.log(`Referencia: ${ref.python.implementacion} ${ref.python.version} (${[python.orden, ...python.previos].join(' ')})`);
+const ref3 = ejecutarReferencia(python, datosPy, 'datos.py', CON_PAQUETES);
+console.log(`Referencia: ${ref.python.implementacion} ${ref.python.version} (${[python.orden, ...python.previos].join(' ')}), NumPy ${ref3.python.numpy}, pandas ${ref3.python.pandas}`);
 comprobarReferencia(ref);
 comprobarBloques(ref2);
 comprobarCopia(ref, 'referencia-cpython.json');
 comprobarCopia(ref2, 'referencia-cpython-dsp2.json');
+comprobarCopia(ref3, 'referencia-datos-dsp3.json');
 const matriz = comprobarMatriz(ref);
 const matriz2 = comprobarMatriz2(ref2);
+const matriz3 = comprobarMatriz3(ref3);
 const motorCargado = await comprobarMotor(ref, ref2, matriz, matriz2);
 
 const estadoDe = (fuente, caso, disponible) => {
@@ -787,18 +1071,18 @@ const estadoDe = (fuente, caso, disponible) => {
   return fallos.some((f) => f.fuente === fuente && f.caso === caso) ? 'DIFIERE' : 'ok';
 };
 console.table(
-  [...ref.variantes, ...ref2.variantes].map((v) => ({
+  [...ref.variantes, ...ref2.variantes, ...ref3.variantes].map((v) => ({
     caso: clave(v),
     visitas: v.pasos.length,
     excepcion: v.excepcion?.clase ?? '-',
     referencia: estadoDe('referencia', clave(v), true),
-    matriz: estadoDe('matriz', clave(v), (ref2.variantes.includes(v) ? matriz2 : matriz) !== null),
+    matriz: estadoDe('matriz', clave(v), (ref3.variantes.includes(v) ? matriz3 : ref2.variantes.includes(v) ? matriz2 : matriz) !== null),
     motor: estadoDe('motor', clave(v), motorCargado),
   })),
 );
 for (const f of fallos) console.error(`FALLO [${f.fuente}] ${f.caso} - ${f.texto}`);
 console.log(
-  `Variantes: ${ref.variantes.length + ref2.variantes.length}. Limites de indices: ${ref.limites.length}. ` +
+  `Variantes: ${ref.variantes.length + ref2.variantes.length + ref3.variantes.length} (${ref3.variantes.length} con NumPy y pandas). Limites de indices: ${ref.limites.length}. ` +
     `Comprobaciones: ${totales}. Correctas: ${totales - fallos.length}. Fallidas: ${fallos.length}.`,
 );
 console.log(fallos.length === 0 ? 'RESULTADO: CORRECTO' : 'RESULTADO: FALLIDO');

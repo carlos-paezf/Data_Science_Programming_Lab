@@ -183,7 +183,7 @@ for (const v of ['tipos&v=01', 'indices&v=03', 'referencias&v=03']) {
   });
 }
 
-// Cada fase de las 22 variantes, activando la propia principal: visible, única, habilitada y con efecto.
+// Cada fase de las 31 variantes, activando la propia principal: visible, única, habilitada y con efecto.
 for (const caso of casos) {
   test(`(e) 1280×720: en cada fase hay una sola principal y hace algo (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
     await abrir(page, ruta(caso.capitulo, caso.variante, 'exploracion'));

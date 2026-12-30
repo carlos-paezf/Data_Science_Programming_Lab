@@ -1,4 +1,7 @@
-import type { Instruccion } from '../domain/tipos';
+import type { Instruccion, Modulo } from '../domain/tipos';
+
+/** El nombre corto de siempre: `import numpy as np`. */
+export const ALIAS: Readonly<Record<Modulo, string>> = { numpy: 'np', pandas: 'pd' };
 
 export const literal = (v: string | number): string => (typeof v === 'string' ? JSON.stringify(v) : String(v));
 
@@ -47,5 +50,21 @@ export function codigo(i: Instruccion): string {
       return `return sum(${i.lista}) / len(${i.lista})`;
     case 'llamar':
       return `${i.destino} = ${i.funcion}(${i.argumento})`;
+    case 'importar':
+      return `import ${i.modulo} as ${ALIAS[i.modulo]}`;
+    case 'crear-arreglo':
+      return `${i.destino} = np.array(${i.lista})`;
+    case 'crear-matriz':
+      return `${i.nombre} = np.array([${i.filas.map((f) => `[${f.join(', ')}]`).join(', ')}])`;
+    case 'crear-tabla':
+      return `${i.nombre} = pd.DataFrame({${i.columnas.map((c) => `${literal(c.nombre)}: ${c.lista}`).join(', ')}})`;
+    case 'multiplicar':
+      return `${i.destino} = ${i.origen} * ${i.factor}`;
+    case 'sumar':
+      return `${i.destino} = ${i.arreglo}.sum(${i.eje === null ? '' : `axis=${i.eje}`})`;
+    case 'comparar-columna':
+      return `${i.destino} = ${i.tabla}[${literal(i.columna)}] ${i.operador} ${i.umbral}`;
+    case 'filtrar':
+      return `${i.destino} = ${i.tabla}.loc[${i.mascara}, ${literal(i.columna)}]`;
   }
 }

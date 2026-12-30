@@ -28,19 +28,40 @@ function interprete(): [orden: string, previos: string[]] {
   return sirve;
 }
 
-export function cpython(programas: string[][]): Informe[] {
-  const guion = [
-    'import json, sys',
-    'sys.path.insert(0, sys.argv[1])',
-    'from bloques import ejecutar',
-    'informes = [ejecutar(c) for c in json.load(sys.stdin)]',
-    'print(json.dumps([{k: r[k] for k in ("visitas", "alVolver", "salida", "excepcion")} for r in informes], default=repr))',
-  ].join('\n');
+const SOLO_CPYTHON = [
+  'import json, sys',
+  'sys.path.insert(0, sys.argv[1])',
+  'from bloques import ejecutar',
+  'informes = [ejecutar(c) for c in json.load(sys.stdin)]',
+  'print(json.dumps([{k: r[k] for k in ("visitas", "alVolver", "salida", "excepcion")} for r in informes], default=repr))',
+].join('\n');
+/** Los programas con NumPy o pandas los ejecuta datos.py: cada línea se visita una vez y no hay ámbito local. */
+const CON_PAQUETES = [
+  'import json, sys',
+  'sys.path.insert(0, sys.argv[1])',
+  'from datos import ejecutar',
+  'informes = [ejecutar(c) for c in json.load(sys.stdin)]',
+  'vacios = {"vuelta": None, "tuplas": {}, "diccionarios": {}, "local": None}',
+  'print(json.dumps([{"visitas": [{**p, **vacios} for p in r["pasos"]], "alVolver": None, "salida": r["salida"], "excepcion": None} for r in informes]))',
+].join('\n');
+
+function lanzar(guion: string, aislado: readonly string[], programas: readonly string[][]): Informe[] {
+  if (!programas.length) return [];
   const referencia = fileURLToPath(new URL('../tools/reference/', import.meta.url));
   const [orden, previos] = interprete();
-  const r = spawnSync(orden, [...previos, '-I', '-B', '-X', 'utf8', '-c', guion, referencia], { input: JSON.stringify(programas), encoding: 'utf8', timeout: 30_000 });
+  const r = spawnSync(orden, [...previos, ...aislado, '-B', '-X', 'utf8', '-c', guion, referencia], { input: JSON.stringify(programas), encoding: 'utf8', timeout: 60_000 });
   if (r.status !== 0) throw new Error(`Python 3 (${orden}): ${r.error?.message ?? r.stderr}`);
   return JSON.parse(r.stdout);
+}
+
+const conPaquetes = (programa: readonly string[]) => programa[0]!.startsWith('import ');
+export function cpython(programas: string[][]): Informe[] {
+  // `-I` excluye la carpeta de usuario, donde pueden estar NumPy y pandas: con ellos se aísla solo del entorno.
+  const grupos = [
+    lanzar(SOLO_CPYTHON, ['-I'], programas.filter((p) => !conPaquetes(p))),
+    lanzar(CON_PAQUETES, ['-E', '-P'], programas.filter(conPaquetes)),
+  ].map((g) => g[Symbol.iterator]());
+  return programas.map((p) => grupos[conPaquetes(p) ? 1 : 0]!.next().value!);
 }
 
 type Fila = { lineas: string; pausa: number; salida: string | null; error: string | null };
@@ -84,6 +105,18 @@ export const FILAS: Record<string, Record<string, Fila>> = {
   'recorrido-largo': {
     'ruta-uno': { lineas: '1 2 3 2 3 2 3 2', pausa: 2, salida: 'Tunja\nChivatá\nDuitama', error: null },
     'ruta-dos': { lineas: '1 2 3 2 3 2 3 2', pausa: 2, salida: 'Duitama\nChivatá\nTunja', error: null },
+  },
+  'mapa-de-distancias': {
+    'en-lista': { lineas: '1 2 3 4 5', pausa: 3, salida: '[-111, 0, 111, -111, 0, 111]', error: null },
+    'en-arreglo': { lineas: '1 2 3 4 5', pausa: 3, salida: '[-999    0  999]', error: null },
+  },
+  'planta-por-filas': {
+    'por-columna': { lineas: '1 2 3 4', pausa: 2, salida: '[-999  999   42]', error: null },
+    'en-total': { lineas: '1 2 3 4', pausa: 2, salida: '42', error: null },
+  },
+  'libreta-de-saldos': {
+    'pasan-dos': { lineas: '1 2 3 4 5 6 7', pausa: 4, salida: '1    Elena\n2    Tomás\nName: persona, dtype: object', error: null },
+    'pasa-nadie': { lineas: '1 2 3 4 5 6 7', pausa: 4, salida: 'Series([], Name: persona, dtype: object)', error: null },
   },
 };
 

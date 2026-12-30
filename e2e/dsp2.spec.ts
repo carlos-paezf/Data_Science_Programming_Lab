@@ -120,6 +120,15 @@ const SECUENCIAS: Record<string, string> = {
   'promedio/varias': '1 5 6 2 4 6 7',
   'promedio/ninguna': '1 5 6 2 3 6 7',
   'promedio/un-cero': '1 5 6 2 4 6 7',
+  'vector/lista-doble': '1 2 3 4 5',
+  'vector/arreglo-doble': '1 2 3 4 5',
+  'vector/arreglo-cero': '1 2 3 4 5',
+  'ejes/eje-0': '1 2 3 4',
+  'ejes/eje-1': '1 2 3 4',
+  'ejes/sin-eje': '1 2 3 4',
+  'seleccion/desde-80': '1 2 3 4 5 6 7',
+  'seleccion/sobre-80': '1 2 3 4 5 6 7',
+  'seleccion/desde-95': '1 2 3 4 5 6 7',
 };
 for (const c of nuevos) {
   test(`secuencia de líneas, y en cada paso solo la salida de CPython: ${c.nombre}`, async ({ page }) => {
@@ -148,6 +157,9 @@ const DELATA: Record<string, RegExp> = {
   coordenadas: /KeyError|IndexError|se detiene|recibe \d/,
   demoras: /\[\s*\d|se agrega el 10|se omite el 10|muestra \[/i,
   promedio: /\b(4\.0|0\.0|None)\b|[Dd]evuelve \d/,
+  vector: /\[\s*\d|se repite|cada valor se multiplica|tres ceros/i,
+  ejes: /\[\s*\d|\b25\b|por columna|por fila\b/i,
+  seleccion: /\b[ABC]\b|[Vv]acía|[Cc]onserva/,
 };
 for (const c of nuevos) {
   test(`cada opción con su explicación, las pistas y reintento limpio: ${c.nombre}`, async ({ page }) => {

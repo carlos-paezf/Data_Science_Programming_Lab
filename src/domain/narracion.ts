@@ -1,6 +1,7 @@
 import { codigo, literal } from '../content/codigo';
-import { formatear, formatearDiccionario, valorDeNombre } from './formato';
-import type { Detalle, Estado, Instruccion, ListaId, Narracion, Valor } from './tipos';
+import { formatear, formatearDato, formatearDiccionario, valorDeNombre } from './formato';
+import { esDetalleDeDatos, narrarDatos } from './narracionDatos';
+import type { Detalle, DetalleDatos, Estado, Instruccion, ListaId, Narracion, Valor } from './tipos';
 
 type Actual = Pick<Narracion, 'ocurrio' | 'porque' | 'cambio'>;
 type Explicado = Pick<Narracion, 'razon' | 'memoria' | 'consola'>;
@@ -32,6 +33,9 @@ function rango(n: number): string {
   return n === 0 ? 'La lista está vacía: ningún índice es válido.' : `La longitud es ${n}. ${validos(n)} El último índice es ${n - 1}, no ${n}.`;
 }
 
+/** Una salida de varios renglones, dicha en una frase. */
+const enLinea = (t: string): string => (t.includes('\n') ? t.replace(/ {2,}/g, ' ').replaceAll('\n', '; ') : t);
+
 /** Cómo print() muestra cada tipo. */
 const MUESTRA: Record<Valor['tipo'], string> = {
   str: 'print() muestra un texto sin las comillas que lo delimitan.',
@@ -42,9 +46,19 @@ const MUESTRA: Record<Valor['tipo'], string> = {
   tuple: 'print() muestra una tupla entre paréntesis.',
   dict: 'print() muestra un diccionario entre llaves.',
   function: '', // no se imprimen funciones
+  module: '', // ni módulos
+  DataFrame: '', // ni tablas enteras
+  int64: 'print() muestra el número solo, sin corchetes.',
+  ndarray: 'print() muestra un arreglo entre corchetes y sin comas.',
+  Series: 'print() muestra etiquetas y valores; al final, nombre y dtype.',
 };
+/** Una serie vacía no tiene etiquetas que mostrar: ocupa un solo renglón. */
+const muestra = (tipo: Valor['tipo'], texto: string): string =>
+  tipo === 'Series' && !texto.includes('\n') ? 'Los corchetes vacíos dicen que no hay ningún valor.' : MUESTRA[tipo];
 
-function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Actual {
+type DetalleBase = Exclude<Detalle, DetalleDatos>;
+
+function actual(i: Instruccion, d: DetalleBase, antes: Estado, despues: Estado): Actual {
   const fallo = despues.excepcion;
   const sinCambio = 'No cambió ningún dato. Se registró la excepción.';
   switch (d.clase) {
@@ -137,8 +151,8 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
       const tipo = valorDeNombre(despues, d.nombre)!.tipo;
       return {
         ocurrio: `print() mostró el valor de ${d.nombre}.`,
-        porque: MUESTRA[tipo],
-        cambio: `La salida recibe ${d.texto}.`,
+        porque: muestra(tipo, d.texto),
+        cambio: `La salida recibe ${enLinea(d.texto)}.`,
       };
     }
     case 'crear-diccionario': {
@@ -253,7 +267,7 @@ function actual(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Act
 }
 
 /** Una sola oración: la causa y el efecto de la línea ejecutada, con los valores del estado. */
-function frase(i: Instruccion, d: Detalle, despues: Estado, vuelta: number | null): string {
+function frase(i: Instruccion, d: DetalleBase, despues: Estado, vuelta: number | null): string {
   switch (d.clase) {
     case 'asignar-escalar':
       return d.valor.tipo === 'str'
@@ -304,7 +318,7 @@ function frase(i: Instruccion, d: Detalle, despues: Estado, vuelta: number | nul
     case 'imprimir': {
       const v = valorDeNombre(despues, d.nombre)!;
       const lee = v.tipo === 'ref' ? `lee la lista ${v.lista}` : `lee ${d.nombre}`;
-      return `print(${d.nombre}) ${lee}, así que la salida muestra ${d.texto}.`;
+      return `print(${d.nombre}) ${lee}, así que la salida muestra ${v.tipo === 'Series' ? 'esa serie' : enLinea(d.texto)}.`;
     }
     case 'crear-diccionario':
       return `Las llaves crean un diccionario y ${d.nombre} permite consultar cada entrada por su clave.`;
@@ -362,6 +376,14 @@ function guarda(e: Estado, nombre: string): string {
       return `el diccionario ${formatearDiccionario(e, e.diccionarios.find((x) => x.id === v.diccionario)!)}`;
     case 'str':
       return `el texto ${formatear(v, 'repr')}`;
+    case 'ndarray':
+    case 'Series': {
+      const dato = e.datos.find((x) => x.id === v.dato)!;
+      if (dato.clase === 'Series' && !dato.valores.length) return 'la serie vacía';
+      return `${dato.clase === 'ndarray' ? 'el arreglo' : 'la serie'} ${enLinea(formatearDato(dato, 'str'))}`;
+    }
+    case 'int64':
+      return `${v.valor}, de tipo int64`;
     case 'int':
     case 'float':
       return `${formatear(v, 'repr')}, de tipo ${v.tipo}`;
@@ -392,7 +414,7 @@ function fuera(nombre: string, longitud: number, indice: number): string {
 }
 
 /** El porqué que la frase no dice y qué pasó con la memoria. La salida se trata aparte. */
-function razonYMemoria(i: Instruccion, d: Detalle, antes: Estado, despues: Estado): Omit<Explicado, 'consola'> {
+function razonYMemoria(i: Instruccion, d: DetalleBase, antes: Estado, despues: Estado): Omit<Explicado, 'consola'> {
   const fallo = despues.excepcion;
   const esUn = fallo ? `Es un ${fallo.clase}: ` : '';
   switch (d.clase) {
@@ -466,8 +488,9 @@ function razonYMemoria(i: Instruccion, d: Detalle, antes: Estado, despues: Estad
     case 'imprimir': {
       const { tipo } = valorDeNombre(despues, d.nombre)!;
       return {
-        razon: tipo === 'float' ? `print() muestra ${d.texto} con punto (en español, ${d.texto.replace('.', ',')}).` : MUESTRA[tipo],
-        memoria: `sin cambios; ${d.nombre} sigue con ${guarda(despues, d.nombre)}.`,
+        razon: tipo === 'float' ? `print() muestra ${d.texto} con punto (en español, ${d.texto.replace('.', ',')}).` : muestra(tipo, d.texto),
+        // Un arreglo o una serie se citan enteros en «Salida»: repetirlos aquí alargaría el texto sin decir nada nuevo.
+        memoria: ['ndarray', 'Series'].includes(tipo) ? 'sin cambios.' : `sin cambios; ${d.nombre} sigue con ${guarda(despues, d.nombre)}.`,
       };
     }
     case 'crear-diccionario':
@@ -559,7 +582,7 @@ function razonYMemoria(i: Instruccion, d: Detalle, antes: Estado, despues: Estad
 }
 
 function consolaDe(antes: Estado, despues: Estado): string {
-  const nuevas = despues.salida.slice(antes.salida.length);
+  const nuevas = despues.salida.slice(antes.salida.length).map(enLinea);
   if (nuevas.length)
     return antes.salida.length
       ? `después de lo anterior aparece ${enumerar(nuevas)}.`
@@ -603,9 +626,9 @@ export function narrar(
     ? `El programa se detuvo en la línea ${i.id.slice(1)}. No se ejecutan más líneas.`
     : 'El programa terminó.';
   return {
-    ...actual(i, d, antes, despues),
-    frase: frase(i, d, despues, vuelta),
-    ...razonYMemoria(i, d, antes, despues),
+    ...(esDetalleDeDatos(d)
+      ? narrarDatos(i, d, despues)
+      : { ...actual(i, d, antes, despues), frase: frase(i, d, despues, vuelta), ...razonYMemoria(i, d, antes, despues) }),
     consola: consolaDe(antes, despues),
     siguiente: despues.excepcion || !siguiente ? fin : proxima(siguiente, i, despues),
   };

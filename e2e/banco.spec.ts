@@ -10,7 +10,7 @@ import { capitulos } from '../src/content';
 import { capitulos as catalogoBanco } from './banco/capitulos';
 import { cpython, delBanco, FILAS } from './casos-banco';
 import { auditar } from './auditoria';
-import { aplanar, FORMAS, formaDe, type IdForma, LIMITES } from '../src/domain/programa';
+import { aplanar, FORMAS, formaDe, type IdForma, LIMITES, LIMITES_DATOS } from '../src/domain/programa';
 import { validarCapitulo } from '../src/domain';
 import type { Excepcion, Instruccion } from '../src/domain/tipos';
 import { codigo } from '../src/content/codigo';
@@ -255,8 +255,8 @@ for (const minimo of ejemplo ? [ejemplo] : []) {
 // Los demás casos del banco. La tabla está escrita a mano, por id de variante («v6»: vuelve la llamada de la línea 6),
 // y se contrasta con CPython por el mismo ejecutor de tools/reference (`bloques.ejecutar`), sin publicar los casos.
 // R16.2: cada forma admitida y cada excepción tienen un ejemplo que copiar. Uno publicado desde el banco sigue
-// contando; los seis casos originales, no.
-const ORIGINALES = ['tipos', 'indices', 'referencias', 'coordenadas', 'demoras', 'promedio'];
+// contando; los nueve casos publicados sin pasar por él, no.
+const ORIGINALES = ['tipos', 'indices', 'referencias', 'coordenadas', 'demoras', 'promedio', 'vector', 'ejes', 'seleccion'];
 const ejemplares = catalogoBanco.filter((c) => !ORIGINALES.includes(c.id)).flatMap((c) => c.variantes);
 const EXCEPCIONES: Record<Excepcion['clase'], true> = { ValueError: true, IndexError: true, KeyError: true };
 sinNavegador('cada forma admitida y cada excepción tienen un ejemplar en el banco', () => {
@@ -268,7 +268,8 @@ sinNavegador('cada forma admitida y cada excepción tienen un ejemplar en el ban
 
 // R16.5: admitido es también un tamaño ensayado. Qué límites caben en cada forma, escrito a mano.
 type Limite = keyof typeof LIMITES;
-const APLICA: Record<IdForma, Limite[]> = {
+type FormaDeDatos = 'producto' | 'reduccion' | 'tabla-filtro';
+const APLICA: Record<Exclude<IdForma, FormaDeDatos>, Limite[]> = {
   conversion: ['texto', 'nombre', 'cifras', 'veces', 'resultado'],
   lectura: ['elementos', 'listaDeTextos', 'texto', 'nombre', 'cifras', 'resultado'],
   // Sus enteros tienen un tope propio, más estrecho que el de cifras.
@@ -322,7 +323,7 @@ function largoDelResultado(programa: readonly Instruccion[]): number {
 
 sinNavegador('cada límite de tamaño tiene un ejemplar en cada forma donde cabe', () => {
   expect([...new Set(Object.values(APLICA).flat())].sort(), 'un límite nuevo necesita su forma y su ejemplar').toEqual(Object.keys(LIMITES).sort());
-  const faltan = FORMAS.flatMap(({ id }) => {
+  const faltan = (Object.keys(APLICA) as (keyof typeof APLICA)[]).flatMap((id) => {
     const propios = ejemplares.filter((v) => formaDe(v.instrucciones).id === id);
     const vistas = [
       ...propios.flatMap((v) => aplanar(v.instrucciones).map((l) => medidas(l.instruccion))),
@@ -331,6 +332,48 @@ sinNavegador('cada límite de tamaño tiene un ejemplar en cada forma donde cabe
     ];
     return [
       ...APLICA[id].filter((k) => !vistas.some((m) => m.medida[k] === LIMITES[k])).map((k) => `${id}: ${k} = ${LIMITES[k]}`),
+      ...(vistas.some((m) => m.negativo) ? [] : [`${id}: un entero negativo`]),
+    ];
+  });
+  expect(faltan).toEqual([]);
+});
+
+// Los de las formas con diagrama `datos` (DSP-3), que se miden aparte: ningún programa de DSP-2 los usa.
+type LimiteDeDatos = keyof typeof LIMITES_DATOS;
+const APLICA_DATOS: Record<FormaDeDatos, LimiteDeDatos[]> = {
+  producto: ['nombre', 'elementos', 'repetidos', 'factor', 'cifras'],
+  reduccion: ['nombre', 'filas', 'columnas', 'cifras'],
+  'tabla-filtro': ['nombre', 'elementos', 'columnasTabla', 'columna', 'textoTabla', 'cifras'],
+};
+sinNavegador('cada límite de los arreglos y las tablas tiene un ejemplar en cada forma donde cabe', () => {
+  expect([...Object.keys(APLICA), ...Object.keys(APLICA_DATOS)].sort(), 'toda forma mide sus límites').toEqual(FORMAS.map((f) => f.id).sort());
+  expect([...new Set(Object.values(APLICA_DATOS).flat())].sort()).toEqual(Object.keys(LIMITES_DATOS).sort());
+  const mayor = (xs: readonly number[]) => Math.max(0, ...xs);
+  const faltan = (Object.keys(APLICA_DATOS) as FormaDeDatos[]).flatMap((id) => {
+    const programas = ejemplares.filter((v) => formaDe(v.instrucciones).id === id).map((v) => v.instrucciones);
+    const vistas = programas.map((programa): Partial<Record<LimiteDeDatos, number>> & { negativo: boolean } => {
+      const de = <O extends Instruccion['op']>(op: O) => programa.filter((i): i is Extract<Instruccion, { op: O }> => i.op === op);
+      const fin = trazarPrograma('limite', 'limite', programa).pasos.at(-1)!.estado;
+      const listas = de('asignar-lista').map((i) => i.elementos);
+      const tablas = de('crear-tabla');
+      const filas = de('crear-matriz').flatMap((i) => i.filas);
+      const enteros = [...listas.flat(), ...filas.flat(), ...fin.datos.flatMap((d) => (d.clase === 'ndarray' ? d.celdas : []))].filter((x) => typeof x === 'number');
+      return {
+        nombre: mayor(fin.nombres.map((n) => n.nombre.length)),
+        elementos: mayor(listas.map((l) => l.length)),
+        repetidos: de('compartir').length ? mayor(fin.listas.map((l) => l.elementos.length)) : 0,
+        factor: mayor(de('multiplicar').map((i) => i.factor)),
+        filas: filas.length,
+        columnas: mayor(filas.map((f) => f.length)),
+        columnasTabla: mayor(tablas.map((t) => t.columnas.length)),
+        columna: mayor(tablas.flatMap((t) => t.columnas.map((c) => c.nombre.length))),
+        textoTabla: mayor(listas.flat().map((x) => (typeof x === 'string' ? x.length : 0))),
+        cifras: mayor(enteros.map((n) => String(Math.abs(n)).length)),
+        negativo: enteros.some((n) => n < 0),
+      };
+    });
+    return [
+      ...APLICA_DATOS[id].filter((k) => !vistas.some((m) => m[k] === LIMITES_DATOS[k])).map((k) => `${id}: ${k} = ${LIMITES_DATOS[k]}`),
       ...(vistas.some((m) => m.negativo) ? [] : [`${id}: un entero negativo`]),
     ];
   });
@@ -355,6 +398,19 @@ sinNavegador('la guía copia la tabla de formas y cada predeterminada existe', (
     resultado: 'Caracteres de un producto o de un promedio, con signo y punto',
   };
   for (const k of Object.keys(rotulos) as Limite[]) expect(guia, k).toContain(`| ${rotulos[k]} | ${LIMITES[k]} |`);
+  const deDatos: Record<LimiteDeDatos, string> = {
+    nombre: 'Caracteres de un nombre en un programa con arreglos o tablas',
+    elementos: 'Elementos por lista, y filas de la tabla',
+    repetidos: 'Elementos de una lista ya repetida',
+    factor: 'Número por el que se multiplica',
+    filas: 'Filas de un arreglo de dos dimensiones',
+    columnas: 'Columnas de un arreglo de dos dimensiones',
+    columnasTabla: 'Columnas de una tabla',
+    columna: 'Caracteres del nombre de una columna',
+    textoTabla: 'Caracteres de un texto de la tabla',
+    cifras: 'Cifras de un entero, un producto o una suma, sin el signo',
+  };
+  for (const k of Object.keys(deDatos) as LimiteDeDatos[]) expect(guia, k).toContain(`| ${deDatos[k]} | ${LIMITES_DATOS[k]} |`);
   for (const c of catalogoBanco) expect(c.variantes.map((v) => v.id), c.id).toContain(c.variantePredeterminada);
 });
 

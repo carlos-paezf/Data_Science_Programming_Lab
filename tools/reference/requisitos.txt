@@ -1,0 +1,3 @@
+# Solo para verify:python (local y CI). El sitio no las usa.
+numpy==2.4.4
+pandas==2.3.3

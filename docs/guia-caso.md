@@ -59,6 +59,9 @@ combinarla.
 | `ciclo-filtro` | lista de enteros; lista vacía; for con un if que compara el dato y append; print() al final | `umbral.ts` |
 | `ciclo-salida` | lista con datos; for que solo imprime la variable | `ciclo.ts`; textos en el límite, `ciudades.ts` |
 | `funcion` | una función con if not, return None y return del promedio; lista de enteros; una llamada asignada; print() | `funcion.ts` |
+| `producto` | import numpy; una lista de enteros; el mismo dato como lista o como arreglo; multiplicar por un entero; print() | `arreglos.ts` (`distancias`) |
+| `reduccion` | import numpy; un arreglo de dos dimensiones; .sum() por eje 0, por eje 1 o sin eje; print() | `arreglos.ts` (`planta`) |
+| `tabla-filtro` | import pandas; una lista de textos y otra de enteros; una tabla con las dos; comparar una columna de enteros; .loc con esa máscara y una columna; print() | `arreglos.ts` (`libreta`) |
 
 Lo demás se rechaza: otra línea, otro orden, una línea de más o de menos, o usar un mismo nombre para dos cosas. No hay
 expresiones libres, `else`, `while` ni argumentos múltiples. Una tupla no admite posiciones negativas (`punto[-1]`): el diagrama no las
@@ -81,7 +84,25 @@ Dentro de una forma cambian los nombres y los valores, hasta los tamaños que se
 | Veces que se repite un texto | 5 |
 | Caracteres de un producto o de un promedio, con signo y punto | 6 |
 
-El último límite mira lo que se calcula: `int("999") * 999` cabe (`998001`); el promedio de `[3, 4, 4]` se rechaza
+Los programas con arreglos o tablas (`producto`, `reduccion` y `tabla-filtro`) tienen los suyos (`LIMITES_DATOS`):
+
+| Límite | Máximo |
+|---|---|
+| Caracteres de un nombre en un programa con arreglos o tablas | 10 |
+| Elementos por lista, y filas de la tabla | 3 |
+| Elementos de una lista ya repetida | 6 |
+| Número por el que se multiplica | 9 |
+| Filas de un arreglo de dos dimensiones | 2 |
+| Columnas de un arreglo de dos dimensiones | 3 |
+| Columnas de una tabla | 2 |
+| Caracteres del nombre de una columna | 7 |
+| Caracteres de un texto de la tabla | 5 |
+| Cifras de un entero, un producto o una suma, sin el signo | 3 |
+
+En ellos el navegador no carga NumPy ni pandas: el motor imita solo estas operaciones y `verify:python` las contrasta con
+los paquetes reales. Otra orden (`.mean()`, `.iloc`, una tabla impresa entera) se rechaza.
+
+El límite del producto o promedio mira lo que se calcula: `int("999") * 999` cabe (`998001`); el promedio de `[3, 4, 4]` se rechaza
 (`3.6666666666666665`). El mensaje dice el resultado y qué cambiar.
 
 En `lectura`, `["naranja", "gris", "verde"]` suma 16. En `dos-nombres` caben enteros de `-9` a `99`, también el que
@@ -100,6 +121,9 @@ de ahí. Son un freno, no una garantía de conjunto: el validador no puede medir
 | `ciclo-filtro` | 89 | 129 | 71 | 60 | 16 |
 | `ciclo-salida` | 19 | 74 | 50 | 48 | 11 |
 | `funcion` | 34 | 101 | 59 | 36 | 16 |
+| `producto` | 24 | 91 | 72 | 34 | 13 |
+| `reduccion` | 28 | 92 | 68 | 29 | 9 |
+| `tabla-filtro` | 17 | 96 | 57 | 49 | 13 |
 
 Además, los ids son L1…Ln en orden y los nombres solo admiten letras sin tilde ni ñ, dígitos y guion bajo: `año` se
 rechaza, escribe `anio`. No empiezan por dígito ni por `__`, ni son una palabra de Python. Para subir un límite, añade antes un ejemplar en
@@ -173,6 +197,14 @@ Operaciones (`Instruccion` en `src/domain/tipos.ts`):
 | `devolver-none` | `return None` |
 | `devolver-media` | `return sum(datos) / len(datos)` |
 | `llamar` | `media = promedio(notas)` |
+| `importar` | `import numpy as np` o `import pandas as pd` |
+| `crear-arreglo` | `datos = np.array(longitudes)` |
+| `crear-matriz` | `energia = np.array([[1, 3, 7], [2, 4, 8]])` |
+| `multiplicar` | `resultado = datos * 2` (repite una lista, multiplica un arreglo) |
+| `sumar` | `suma = energia.sum(axis=0)` o `energia.sum()` |
+| `crear-tabla` | `becas = pd.DataFrame({"beca": letras, "puntaje": puntos})` |
+| `comparar-columna` | `mascara = becas["puntaje"] >= 80` |
+| `filtrar` | `elegidas = becas.loc[mascara, "beca"]` |
 
 Los ids son `L1`, `L2`… en el orden del código, contando las líneas de los bloques. La sangría la pone el nivel del bloque.
 
@@ -246,7 +278,8 @@ Reglas por variante:
 - `comprobacion` empieza por «Ejecuta la línea N» seguida de espacio o coma, donde N es la línea que se ejecuta justo
   después de la pausa.
 - La opción correcta nombra la clase de la excepción o, si no hay excepción, la última línea de la salida (sin salida,
-  el último valor), y ningún distractor la nombra. Con `esperado.en` rige la regla del apartado 3.
+  el último valor), y ningún distractor la nombra. Si lo impreso es una serie de pandas, nombra sus valores y sus etiquetas, y
+  no las de otras filas; sin filas, dice «serie vacía». Con `esperado.en` rige la regla del apartado 3.
 - Los textos visibles antes de responder (invitación, situación, consigna, pregunta, evidencia, pistas, etiquetas,
   propósito y ayuda docente) no contienen la respuesta ni «Error», «excepción», «falla» o «se detiene».
 - `datosPrevistos` son las entradas que asigna el programa (sin las listas que se llenan con `append`), con el texto
@@ -274,6 +307,9 @@ La pausa es una lista cerrada: solo puede ir donde la pone algún ejemplar (`pau
 | `ciclo-filtro` | tras crear la lista de resultados (L2) o cuando el `for` toma un dato (L3) |
 | `ciclo-salida` | cuando el `for` toma un dato (L2) |
 | `funcion` | en la llamada, al entrar en la función (L6, visita 1) |
+| `producto` | tras nombrar los datos que se multiplican (L3) |
+| `reduccion` | tras crear el arreglo (L2) |
+| `tabla-filtro` | tras crear la tabla (L4) |
 
 Se rechaza, entre otros: tras un `return`, al recibir lo devuelto, cuando el `for` se agota y en la línea que falla.
 
@@ -340,14 +376,14 @@ expresion: { intro: '…', tramos: [{ codigo: 'sedes', selecciona: '…' }, { co
 6. Para publicarlo, en un mismo cambio: muévelo a `src/content/<id>.ts` (ajusta sus `import`), añádelo al final de
    `capitulos`, quítalo de la lista de `e2e/banco/capitulos.ts` y escribe **a mano** los resultados esperados en las
    tablas de abajo (si salieran del motor, no detectarían un error suyo). `e2e/banco.spec.ts` deja de probarlo solo.
-   En el mismo cambio, actualiza en `README.md` la tabla de casos y el recuento («seis casos con 22 variantes»), y en
+   En el mismo cambio, actualiza en `README.md` la tabla de casos y el recuento («nueve casos con 31 variantes»), y en
    `docs/guia-docente.md` su sección y la tabla que dice qué programa es cada versión.
-7. Ejecuta `npm test`, `npm run verify:python` y `npm run e2e`. Los tres necesitan Python 3: lo buscan en
+7. Ejecuta `npm test`, `npm run verify:python` y `npm run e2e`. Los tres necesitan Python 3 con los paquetes de `tools/reference/requisitos.txt`: lo buscan en
    `PYTHON`, `py -3`, `python3` y `python`.
 
 ### Barrido de mezclas
 
-`e2e/banco/barrido.ts` forma 25 casos de dos variantes que cruzan los extremos de cada forma (lista vacía, de un
+`e2e/banco/barrido.ts` forma 31 casos de dos variantes que cruzan los extremos de cada forma (lista vacía, de un
 elemento y llena; textos y números cortos y largos; con error y sin él; cada punto de pausa). Los datos van al extremo; los textos son los de su ejemplar y, en una mezcla de cada forma, uno
 solo llega al máximo de la forma: los máximos no se suman.
 `npm test` comprueba siempre que el validador los admite y que declaran lo que hace CPython
@@ -401,6 +437,10 @@ Un programa lineal con las operaciones de DSP-1 usa en su lugar `tools/reference
 
 En las dos matrices, `predeterminada` es `true` en una sola fila de cada caso, la de `variantePredeterminada`.
 `ACORDADO`, en `tests/fugas-contenido.test.ts`, es opcional: fija las opciones y pistas de los casos que lo piden.
+
+Un programa con NumPy o pandas usa `tools/reference/datos.py`, `tests/fixtures/matriz-dsp3.json` (con la procedencia de cada valor) y
+`tests/fixtures/referencia-datos-dsp3.json`, una entrada en `ESPERADO` de `tests/motor-dsp3.test.ts` y la fila de `RESULTADOS`. La
+copia se regenera con `python -E -P -B tools/reference/datos.py > tests/fixtures/referencia-datos-dsp3.json`.
 
 Guarda las copias de CPython en UTF-8, con Git Bash o PowerShell 7 (PowerShell 5 escribe UTF-16).
 

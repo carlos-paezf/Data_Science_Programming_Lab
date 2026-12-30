@@ -2,6 +2,7 @@
 // es la misma antes de ejecutar y no depende de la variante ni del paso. Puro, sin DOM.
 import { aplanar, formaDePrograma, formatear, generarTraza, ladoAusente, type Estado, type Forma, type ListaId, type Valor } from '../domain';
 import type { Capitulo } from '../content';
+import { medidasDeDatos } from './medidasDatos';
 
 export type { Forma };
 
@@ -54,6 +55,9 @@ const enUnRenglon = (vinculos: readonly { nombre: string; valor: Valor }[]) =>
   );
 const redondear = (n: number) => Math.round(n * 100) / 100;
 
+/** Formas que reservan todos sus sitios desde el principio y no caben junto a la pregunta y el código. */
+export const esCompuesta = (forma: Forma): boolean => ['ciclo', 'funcion', 'diccionario', 'datos'].includes(forma);
+
 const instrucciones = (capitulo: Capitulo) => capitulo.variantes.flatMap((v) => aplanar(v.instrucciones).map((l) => l.instruccion));
 
 /** El dominio garantiza que todas las variantes de un capítulo tienen la misma forma. */
@@ -101,6 +105,7 @@ export function medidasDe(capitulo: Capitulo): Medidas {
   const forma = formaDe(capitulo);
   const trazas = capitulo.variantes.map((v) => generarTraza(capitulo.id, v.id));
   const estados = trazas.flatMap((t) => t.pasos.map((p) => p.estado));
+  if (forma === 'datos') return { forma, estructura: null, variables: medidasDeDatos(trazas) };
   const texto = (e: Valor) => formatear(e, 'repr').length;
 
   const celdas = estados.flatMap((e) => e.listas.flatMap((l) => l.elementos));
@@ -213,6 +218,7 @@ export function medidasDe(capitulo: Capitulo): Medidas {
 
 /**
  * Cota de renglones de salida: cada print() cuenta una vez, o una por elemento de la lista que recorre su ciclo.
+ * Una serie ocupa uno por fila de su tabla y otro para el nombre y el dtype.
  * Sale del programa y de sus datos, el máximo entre variantes; nunca de lo que una ejecución llegó a imprimir.
  */
 export function renglonesDeSalida(capitulo: Capitulo): number {
@@ -223,7 +229,9 @@ export function renglonesDeSalida(capitulo: Capitulo): number {
       const dentro = new Map(
         lineas.flatMap((i) => (i.op === 'para' ? aplanar(i.cuerpo).map((l) => [l.instruccion, largos.get(i.lista) ?? 1] as const) : [])),
       );
-      return lineas.reduce((n, i) => n + (i.op === 'imprimir' ? (dentro.get(i) ?? 1) : 0), 0);
+      const series = new Set(lineas.flatMap((i) => (i.op === 'filtrar' ? [i.destino] : [])));
+      const filas = Math.max(0, ...lineas.flatMap((i) => (i.op === 'asignar-lista' ? [i.elementos.length] : [])));
+      return lineas.reduce((n, i) => n + (i.op !== 'imprimir' ? 0 : series.has(i.nombre) ? filas + 1 : (dentro.get(i) ?? 1)), 0);
     }),
   );
 }

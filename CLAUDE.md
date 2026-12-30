@@ -28,12 +28,18 @@ DSP-2.2 ([docs/diseno-2.2.md](docs/diseno-2.2.md)):
 - Color, letra y radio salen de las variables de `estilos.css`; el índice y el simulador comparten `src/ui/comunes.tsx`.
 - La tarjeta del índice es un solo enlace y la barra nunca tapa contenido ni foco (`e2e/dsp22.spec.ts`).
 
+DSP-3 ([docs/diseno-3.md](docs/diseno-3.md)):
+
+- El navegador no ejecuta NumPy ni pandas: solo los usan las pruebas locales y CI (`tools/reference/requisitos.txt`).
+- Cada enlace dibujado sale de `procedencia` en la traza; el diagrama se elige por `detalle.clase`, nunca por caso.
+- Lo que el motor no modela falla de forma explícita.
+
 ## Verificar
 
 ```sh
 npm run typecheck
-npm test                                 # necesita Python 3
-npm run verify:python                    # necesita Python 3
+npm test                                 # necesita Python 3 con NumPy y pandas (tools/reference/requisitos.txt)
+npm run verify:python                    # necesita Python 3 con NumPy y pandas (tools/reference/requisitos.txt)
 npm run build
 npm run e2e                              # compila y ejecuta todos los recorridos
 npx playwright test --grep @critico      # lo que exige la publicación; requiere build previo

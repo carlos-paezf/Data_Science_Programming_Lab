@@ -16,7 +16,49 @@ export type Valor =
   | { readonly tipo: 'ref'; readonly lista: ListaId }
   | { readonly tipo: 'tuple'; readonly tupla: TuplaId }
   | { readonly tipo: 'dict'; readonly diccionario: DiccionarioId }
-  | { readonly tipo: 'function'; readonly funcion: string; readonly parametros: readonly string[] };
+  | { readonly tipo: 'function'; readonly funcion: string; readonly parametros: readonly string[] }
+  | { readonly tipo: 'module'; readonly modulo: Modulo }
+  | { readonly tipo: 'int64'; readonly valor: number } // el total de un arreglo: np.int64, no int
+  | { readonly tipo: 'ndarray' | 'DataFrame' | 'Series'; readonly dato: DatoId };
+export type Modulo = 'numpy' | 'pandas';
+export type DatoId = `N${number}` | `F${number}` | `S${number}`; // arreglo, tabla y serie, en orden de creación
+export type Dtype = 'int64' | 'bool' | 'object';
+/** `celdas` va por filas, como las guarda NumPy. */
+export interface Arreglo {
+  readonly id: DatoId;
+  readonly clase: 'ndarray';
+  readonly dtype: 'int64';
+  readonly forma: readonly number[];
+  readonly celdas: readonly number[];
+}
+export interface Columna {
+  readonly nombre: string;
+  readonly dtype: Dtype;
+  readonly valores: readonly (string | number | boolean)[];
+}
+export interface Tabla {
+  readonly id: DatoId;
+  readonly clase: 'DataFrame';
+  readonly indice: readonly number[];
+  readonly columnas: readonly Columna[];
+}
+/** Una columna con su índice. Conserva las etiquetas de la tabla de la que sale. */
+export interface Serie extends Columna {
+  readonly id: DatoId;
+  readonly clase: 'Series';
+  readonly indice: readonly number[];
+}
+export type Dato = Arreglo | Tabla | Serie;
+/** Un valor dentro de un objeto. `posicion` se cuenta desde 0: [i], [fila, columna], o [] si es un escalar. */
+export interface Celda {
+  readonly objeto: ListaId | DatoId | null; // null: el escalar que recibe el nombre
+  readonly posicion: readonly number[];
+}
+/** De qué celdas sale cada valor de un resultado. De aquí salen el diagrama y la explicación. */
+export interface Procedencia {
+  readonly destino: Celda;
+  readonly origenes: readonly Celda[];
+}
 export interface Lista {
   readonly id: ListaId;
   readonly elementos: readonly Escalar[];
@@ -49,6 +91,7 @@ export interface Estado {
   readonly listas: readonly Lista[]; // cada lista, una sola vez
   readonly tuplas: readonly Tupla[];
   readonly diccionarios: readonly Diccionario[];
+  readonly datos: readonly Dato[]; // arreglos, tablas y series
   readonly marco: Marco | null;
   readonly salida: readonly string[]; // una entrada por print, sin comillas de repr
   readonly excepcion: Excepcion | null;
@@ -150,7 +193,68 @@ export type Detalle =
       readonly valor: Escalar;
       readonly media: { readonly suma: number; readonly cantidad: number } | null; // null: return None
     }
-  | { readonly clase: 'recibir'; readonly funcion: string; readonly nombre: string; readonly valor: Escalar };
+  | { readonly clase: 'recibir'; readonly funcion: string; readonly nombre: string; readonly valor: Escalar }
+  | DetalleDatos;
+/** Operaciones de NumPy y pandas, y la repetición de una lista. */
+export type DetalleDatos =
+  | { readonly clase: 'importar'; readonly modulo: Modulo; readonly nombre: string }
+  | {
+      readonly clase: 'crear-arreglo';
+      readonly nombre: string;
+      readonly dato: DatoId;
+      readonly lista: ListaId | null; // null: escrito como literal
+      readonly procedencia: readonly Procedencia[];
+    }
+  | {
+      readonly clase: 'crear-tabla';
+      readonly nombre: string;
+      readonly dato: DatoId;
+      readonly procedencia: readonly Procedencia[]; // cada celda, del elemento de su lista
+    }
+  | {
+      readonly clase: 'repetir-lista';
+      readonly de: ListaId;
+      readonly a: ListaId;
+      readonly veces: number;
+      readonly procedencia: readonly Procedencia[];
+    }
+  | {
+      readonly clase: 'multiplicar-celdas';
+      readonly de: DatoId;
+      readonly a: DatoId;
+      readonly factor: number;
+      readonly procedencia: readonly Procedencia[];
+    }
+  | {
+      readonly clase: 'reducir';
+      readonly de: DatoId;
+      readonly a: DatoId | null; // null: el resultado es un número suelto
+      readonly eje: Eje | null;
+      readonly formaDe: readonly number[];
+      readonly formaA: readonly number[];
+      readonly valores: readonly number[];
+      readonly procedencia: readonly Procedencia[]; // cada una es un grupo de celdas que se suman
+    }
+  | {
+      readonly clase: 'enmascarar';
+      readonly de: DatoId;
+      readonly a: DatoId;
+      readonly columna: string;
+      readonly operador: Comparador;
+      readonly umbral: number;
+      readonly procedencia: readonly Procedencia[];
+    }
+  | {
+      readonly clase: 'filtrar';
+      readonly de: DatoId;
+      readonly mascara: DatoId;
+      readonly a: DatoId;
+      readonly columna: string;
+      readonly conservadas: readonly number[]; // etiquetas del índice, no posiciones
+      readonly descartadas: readonly number[];
+      readonly procedencia: readonly Procedencia[]; // cada valor: su celda y la de la máscara
+    };
+export type Eje = 0 | 1;
 export interface Operacion {
   readonly ordinal: number; // paso de la traza
   readonly sentencia: SentenciaId; // línea fuente visitada
@@ -202,6 +306,26 @@ export type Instruccion = { readonly id: SentenciaId } & (
   | { readonly op: 'devolver-none' }
   | { readonly op: 'devolver-media'; readonly lista: string }
   | { readonly op: 'llamar'; readonly destino: string; readonly funcion: string; readonly argumento: string }
+  | { readonly op: 'importar'; readonly modulo: Modulo }
+  | { readonly op: 'crear-arreglo'; readonly destino: string; readonly lista: string }
+  | { readonly op: 'crear-matriz'; readonly nombre: string; readonly filas: readonly (readonly number[])[] }
+  | {
+      readonly op: 'crear-tabla';
+      readonly nombre: string;
+      readonly columnas: readonly { readonly nombre: string; readonly lista: string }[]; // {"nombre": lista}
+    }
+  /** Lo que hace `*` lo decide el valor: una lista se repite y un arreglo se multiplica celda a celda. */
+  | { readonly op: 'multiplicar'; readonly destino: string; readonly origen: string; readonly factor: number }
+  | { readonly op: 'sumar'; readonly destino: string; readonly arreglo: string; readonly eje: Eje | null }
+  | {
+      readonly op: 'comparar-columna';
+      readonly destino: string;
+      readonly tabla: string;
+      readonly columna: string;
+      readonly operador: Comparador;
+      readonly umbral: number;
+    }
+  | { readonly op: 'filtrar'; readonly destino: string; readonly tabla: string; readonly mascara: string; readonly columna: string }
 );
 export type Condicion =
   | { readonly clase: 'comparar'; readonly nombre: string; readonly operador: Comparador; readonly umbral: number }

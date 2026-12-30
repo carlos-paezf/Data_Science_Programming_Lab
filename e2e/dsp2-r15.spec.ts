@@ -671,7 +671,9 @@ for (const c of todos.filter((x) => x.excepcion)) {
   }
 }
 
-for (const c of todos.filter((x) => x.salida.length > 1)) {
+/** Un solo print puede ocupar varios renglones (una serie): se cuentan las líneas que imprimen, no los renglones. */
+const impresiones = (c: Caso) => c.visitas.filter((v) => lineasDe(c.capitulo, c.variante).some((i) => i.id === `L${v.linea}` && i.op === 'imprimir')).length;
+for (const c of todos.filter((x) => impresiones(x) > 1)) {
   test(`desde el segundo print el contador cambia con la salida: ${c.nombre}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await abrir(page, ruta(c.capitulo, c.variante, 'exploracion'));

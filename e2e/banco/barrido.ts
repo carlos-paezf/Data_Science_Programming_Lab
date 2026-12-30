@@ -57,7 +57,7 @@ function variante(id: string, capitulo: Capitulo, lado: Lado, n: number, giro: n
     ),
   );
   const datosPrevistos = base.datosPrevistos.flatMap((d) => {
-    const linea = planas(instrucciones).find((i) => i.op.startsWith('asignar') && 'nombre' in i && i.nombre === d.nombre);
+    const linea = planas(instrucciones).find((i) => (i.op.startsWith('asignar') || i.op === 'crear-matriz') && 'nombre' in i && i.nombre === d.nombre);
     return linea ? [{ nombre: d.nombre, texto: codigo(linea).slice(d.nombre.length + 3) }] : [];
   });
   const { comparacion, expresion, ...resto } = base;
@@ -117,6 +117,9 @@ export const AL_MAXIMO: Readonly<Record<string, CampoTexto>> = {
   'barrido-filtro-1': 'titulo',
   'barrido-salida-2': 'etiqueta',
   'barrido-funcion-1': 'consigna',
+  'barrido-producto-1': 'situacion',
+  'barrido-reduccion-1': 'consigna',
+  'barrido-tabla-1': 'titulo',
 };
 const RELLENO = 'datos de cada turno que el programa consulta por orden y guarda en memoria para ver luego como cambian '.repeat(3);
 const rellenar = (principio: string, largo: number, final: string) => (principio + RELLENO).slice(0, largo - 1).replace(/ $/, 's') + final;
@@ -225,6 +228,17 @@ const filtra = (datos: number[], operador: '>' | '>=', umbralDe: number, pausa: 
 const recorre = (datos: (string | number)[], visita: number): Lado => ({ de: 'tres-piezas', cambios: { L1: lista(datos) }, pausa: vez('L2', visita) });
 const llama = (datos: number[]): Lado => ({ de: 'con-lecturas', cambios: { L5: lista(datos) }, pausa: { linea: 'L6', visita: 1 } });
 
+/** producto: uno y tres valores, factor 0, 1, 6 y 9; la lista llega a seis elementos. */
+const escala = (de: 'en-lista' | 'en-arreglo', elementos: number[], factor: number): Lado => ({ de, cambios: { L2: lista(elementos), L4: { factor } }, pausa: 'L3' });
+/** reduccion: dos y tres columnas, los tres ejes, sumas de una cifra y de tres con signo. */
+const reduce = (filas: number[][], eje: 0 | 1 | null): Lado => ({ de: 'por-columna', cambios: { L2: { filas }, L3: { eje } }, pausa: 'L2' });
+/** tabla-filtro: una y tres filas; pasan todas, ninguna o la del medio. */
+const elige = (textos: string[], numeros: number[], operador: '>' | '>=', umbralDe: number): Lado => ({
+  de: 'pasan-dos',
+  cambios: { L2: lista(textos), L3: lista(numeros), L5: { operador, umbral: umbralDe } },
+  pausa: 'L4',
+});
+
 const LARGAS: [string, number[]][] = [['tardanza', [-999, -999]], ['nocturno', [999, 999]]];
 const CORTAS: [string, number[]][] = [['a', [1, 0]], ['b', [2, 3]]];
 
@@ -269,6 +283,12 @@ export function mezclas(ejemplares: readonly Capitulo[]): readonly Capitulo[] {
     de('funcion-1', 'estacion', llama([]), llama([999, 999, 999])),
     de('funcion-2', 'estacion', llama([-999, -999, -999]), llama([5])),
     de('funcion-3', 'estacion', llama([0]), llama([1, 2, 3])),
+    de('producto-1', 'mapa-de-distancias', escala('en-lista', [7], 6), escala('en-arreglo', [-999, 0, 999], 1)),
+    de('producto-2', 'mapa-de-distancias', escala('en-arreglo', [5], 0), escala('en-lista', [-999, -999, -999], 2)),
+    de('reduccion-1', 'planta-por-filas', reduce([[1, 2], [3, 4]], 1), reduce([[-333, -333, -333], [0, 0, 0]], null)),
+    de('reduccion-2', 'planta-por-filas', reduce([[-333, -333, -333], [-666, -666, -666]], 0), reduce([[0, 0, 0], [0, 0, 1]], 1)),
+    de('tabla-1', 'libreta-de-saldos', elige(['a'], [5], '>', 5), elige(['Tunja', 'Paipa', 'Neiva'], [-999, 0, 999], '>=', -999)),
+    de('tabla-2', 'libreta-de-saldos', elige(['Tunja', 'b', 'c'], [1, 9, 1], '>=', 9), elige(['a'], [5], '>=', 5)),
   ];
 }
 

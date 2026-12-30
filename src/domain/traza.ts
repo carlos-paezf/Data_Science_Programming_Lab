@@ -1,8 +1,10 @@
 import { buscar } from '../content/buscar';
 import { congelar } from './congelar';
 import { ConfiguracionInvalida } from './errores';
-import { formatear, formatearDiccionario, resolverIndice, valorDeNombre } from './formato';
+import { esOperacionDeDatos, operarDatos, type OperacionDeDatos } from './datos';
+import { formatear, formatearDato, formatearDiccionario, resolverIndice } from './formato';
 import { esEntero, tramoInvalido } from './entero';
+import { crearLista, escalar, leer, leerTipo, lista, type Resultado, vincular } from './memoria';
 import { narrar } from './narracion';
 import { aplanar, esLineal, validarCapitulo, validarPrograma } from './programa';
 import type { Capitulo, Variante } from '../content/tipos';
@@ -14,7 +16,6 @@ import type {
   Excepcion,
   Instruccion,
   Lista,
-  ListaId,
   Operacion,
   Paso,
   PuntoTraza,
@@ -22,46 +23,6 @@ import type {
   Traza,
   Valor,
 } from './tipos';
-
-interface Resultado {
-  readonly estado: Estado;
-  readonly detalle: Detalle;
-  readonly accion: string;
-  readonly lecturas: readonly string[];
-  readonly destino: string | null;
-  readonly cambio: string | null;
-}
-
-const escalar = (v: string | number): Escalar =>
-  typeof v === 'string' ? { tipo: 'str', valor: v } : { tipo: 'int', valor: v };
-
-function leer(e: Estado, nombre: string): Valor {
-  const v = valorDeNombre(e, nombre);
-  if (!v) throw new ConfiguracionInvalida(`Nombre sin definir: ${nombre}`);
-  return v;
-}
-
-function leerTipo<T extends Valor['tipo']>(e: Estado, nombre: string, tipo: T): Extract<Valor, { tipo: T }> {
-  const v = leer(e, nombre);
-  if (v.tipo !== tipo) throw new ConfiguracionInvalida(`${nombre} debe ser ${tipo}`);
-  return v as Extract<Valor, { tipo: T }>;
-}
-
-const lista = (e: Estado, id: ListaId): Lista => e.listas.find((l) => l.id === id)!;
-
-/** Crea o reasigna en el ámbito activo. */
-function vincular(e: Estado, nombre: string, valor: Valor): Estado {
-  const nuevo = { nombre, valor };
-  const en = (nombres: Estado['nombres']) =>
-    nombres.some((n) => n.nombre === nombre) ? nombres.map((n) => (n.nombre === nombre ? nuevo : n)) : [...nombres, nuevo];
-  return e.marco ? { ...e, marco: { ...e.marco, nombres: en(e.marco.nombres) } } : { ...e, nombres: en(e.nombres) };
-}
-
-function crearLista(e: Estado, elementos: readonly Escalar[]): { estado: Estado; id: ListaId } {
-  const id = (['A', 'B'] as const)[e.listas.length];
-  if (!id) throw new ConfiguracionInvalida('Se admiten como máximo dos listas');
-  return { estado: { ...e, listas: [...e.listas, { id, elementos: [...elementos] }] }, id };
-}
 
 const fallar = (e: Estado, excepcion: Excepcion): Estado => ({ ...e, excepcion });
 
@@ -77,7 +38,7 @@ function numero(v: Valor, que: string): number {
 }
 
 /** Las instrucciones que no abren bloque ni saltan. `si` solo evalúa su condición. */
-type Simple = Exclude<Instruccion, { op: 'para' | 'llamar' }>;
+type Simple = Exclude<Instruccion, { op: 'para' | 'llamar' } | OperacionDeDatos>;
 
 function operar(e: Estado, i: Simple): Resultado {
   switch (i.op) {
@@ -233,8 +194,11 @@ function operar(e: Estado, i: Simple): Resultado {
       const v = leer(e, i.nombre);
       // La dirección de memoria de una función no es determinista.
       if (v.tipo === 'function') throw new ConfiguracionInvalida(`No se imprime una función: ${i.nombre}`);
+      if (v.tipo === 'module' || v.tipo === 'DataFrame') throw new ConfiguracionInvalida(`Imprimir ${formatear(v, 'repr')} no está modelado`);
       const texto =
-        v.tipo === 'dict'
+        v.tipo === 'ndarray' || v.tipo === 'Series'
+          ? formatearDato(e.datos.find((d) => d.id === v.dato)!, 'str')
+          : v.tipo === 'dict'
           ? formatearDiccionario(e, e.diccionarios.find((d) => d.id === v.diccionario)!)
           : formatear(v.tipo === 'ref' ? lista(e, v.lista) : v.tipo === 'tuple' ? tupla(e, v.tupla) : v, 'str');
       return {
@@ -352,7 +316,7 @@ function operar(e: Estado, i: Simple): Resultado {
     case 'agregar': {
       const l = lista(e, leerTipo(e, i.lista, 'ref').lista);
       const v = leer(e, i.elemento);
-      if (v.tipo === 'ref' || v.tipo === 'tuple' || v.tipo === 'dict' || v.tipo === 'function')
+      if (v.tipo !== 'str' && v.tipo !== 'int' && v.tipo !== 'float' && v.tipo !== 'NoneType')
         throw new ConfiguracionInvalida(`Solo se agregan valores simples: ${i.elemento}`);
       const nueva: Lista = { id: l.id, elementos: [...l.elementos, v] };
       return {
@@ -414,6 +378,7 @@ const INICIAL: Estado = {
   listas: [],
   tuplas: [],
   diccionarios: [],
+  datos: [],
   marco: null,
   salida: [],
   excepcion: null,
@@ -444,6 +409,10 @@ function recorrer(programa: readonly Instruccion[]): Visita[] {
     if (i.op === 'para') return ciclo(i);
     if (i.op === 'llamar') return llamada(i, vuelta);
     if (i.op === 'definir') funciones.set(i.funcion, i);
+    if (esOperacionDeDatos(i)) {
+      visitar(i, vuelta, operarDatos(estado, i));
+      return 'sigue';
+    }
     const r = operar(estado, i);
     visitar(i, vuelta, r);
     if (r.estado.excepcion) return 'fallo';

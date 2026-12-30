@@ -59,7 +59,7 @@ export default function PanelFase({ fase, capitulo, variante, sesion, estado, op
           <Rotulo>Qué ocurrió</Rotulo>
           {explicacion ? <TextoExplicacion explicacion={explicacion} /> : <p className="frase">{frase}</p>}
           {principal.tipo === 'avanzar' && (
-            <p className="secundario">
+            <p className="secundario sigue-linea">
               Sigue: {principal.vuelve ? 'volver a' : 'ejecutar'} la línea {principal.linea}.
             </p>
           )}

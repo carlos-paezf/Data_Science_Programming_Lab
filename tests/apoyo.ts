@@ -73,3 +73,47 @@ export const referencia2: {
   variantes: { capitulo: string; variante: string; pasos: VisitaReferencia[]; alVolver: VisitaReferencia | null }[];
 } = leer('referencia-cpython-dsp2.json');
 export const casos2 = matriz2.map((m) => ({ ...m, nombre: `${m.capitulo}/${m.variante}` }));
+
+// ---- DSP-3 (NumPy y pandas) ----
+export interface FilaMatriz3 {
+  capitulo: string;
+  variante: string;
+  version: string;
+  predeterminada: boolean;
+  codigo: string[];
+  lineas: number[];
+  pausa: number;
+  salida: string[];
+  final: Record<string, unknown>;
+  procedencia: Record<string, Record<string, string[]>>;
+}
+export interface DatoReferencia {
+  id: string;
+  clase: string;
+  dtype?: string;
+  forma?: number[];
+  celdas?: number[];
+  indice?: number[];
+  nombre?: string;
+  valores?: unknown[];
+  columnas?: { nombre: string; dtype: string; valores: unknown[] }[];
+  repr?: string;
+  str?: string;
+}
+export interface PasoReferencia3 extends VisitaReferencia {
+  datos: DatoReferencia[];
+  /** Celda calculada en la línea → celdas de las que sale, medidas con NumPy y pandas. */
+  procedencia: Record<string, string[]>;
+}
+export const matriz3: FilaMatriz3[] = leer('matriz-dsp3.json');
+const crudas: { variantes: { capitulo: string; variante: string; pasos: Omit<PasoReferencia3, 'vuelta' | 'tuplas' | 'diccionarios' | 'local'>[] }[] } =
+  leer('referencia-datos-dsp3.json');
+/** Con la forma de la referencia de DSP-2: ni ciclos, ni tuplas, ni ámbito local. */
+export const referencia3: { variantes: { capitulo: string; variante: string; pasos: PasoReferencia3[]; alVolver: null }[] } = {
+  variantes: crudas.variantes.map((v) => ({
+    ...v,
+    alVolver: null,
+    pasos: v.pasos.map((p) => ({ ...p, vuelta: null, tuplas: {}, diccionarios: {}, local: null })),
+  })),
+};
+export const casos3 = matriz3.map((m) => ({ ...m, nombre: `${m.capitulo}/${m.variante}` }));

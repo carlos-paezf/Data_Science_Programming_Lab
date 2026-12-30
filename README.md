@@ -1,7 +1,7 @@
 # Data Science Programming Lab
 
 Aplicación web estática para seguir y estudiar sin docente, paso a paso, cómo cambia un dato al ejecutar un programa corto en Python.
-Incluye seis casos con 22 variantes:
+Incluye nueve casos con 31 variantes:
 
 | Caso (`id`) | Trata de | Variantes (`v` en orden) |
 |---|---|---|
@@ -11,25 +11,28 @@ Incluye seis casos con 22 variantes:
 | Sedes en un plano (`coordenadas`) | Diccionario y tupla | `sur-vertical`, `norte-vertical`, `sur-horizontal`, `sede-ausente`, `posicion-ausente` |
 | Retrasos en minutos (`demoras`) | Ciclo y condición | `mayor`, `mayor-igual`, `sin-datos` |
 | Notas de un grupo (`promedio`) | Función, `None` y cero | `varias`, `ninguna`, `un-cero` |
+| Longitudes por un número (`vector`) | Repetir una lista frente a multiplicar un arreglo | `lista-doble`, `arreglo-doble`, `arreglo-cero` |
+| Energía por filas y columnas (`ejes`) | Suma por eje y forma | `eje-0`, `eje-1`, `sin-eje` |
+| Becas por puntaje (`seleccion`) | Máscara, `.loc` e índice de pandas | `desde-80`, `sobre-80`, `desde-95` |
 
-El navegador no ejecuta Python: muestra una simulación escrita en TypeScript que en desarrollo se contrasta con CPython.
+El navegador no ejecuta Python: muestra una simulación escrita en TypeScript que en desarrollo se contrasta con CPython, NumPy y pandas.
 
 En uso no necesita cuenta, servidor propio ni servicios externos.
 
 Aplicación publicada: <https://carlos-paezf.github.io/Data_Science_Programming_Lab/>. Allí está lo del último push a `main` que
-superó el flujo de publicación: DSP-2. Este README describe DSP-2.1, que no está publicado.
+superó el flujo de publicación. Este README describe DSP-3, que todavía no está publicado.
 
 ## Requisitos
 
 | Para | Necesitas |
 |---|---|
 | Instalar, ejecutar y compilar | Node `^22.12.0`, `^24.0.0` o `>=26.0.0`, y npm 10 o posterior |
-| `npm test` | Además, Python 3 (biblioteca estándar) |
-| `npm run verify:python` | Además, Python 3 (biblioteca estándar) |
-| `npm run e2e` | Además, el Chromium de Playwright y Python 3 |
+| `npm test` | Además, Python 3 con NumPy y pandas (versiones en `tools/reference/requisitos.txt`; el sitio no los usa) |
+| `npm run verify:python` | Lo mismo que `npm test` |
+| `npm run e2e` | Lo mismo que `npm test`, y el Chromium de Playwright |
 | Usar la aplicación compilada | Un navegador y cualquier servidor de archivos estáticos |
 
-Versiones con las que se comprobó: Node 22.15.0, npm 10.9.2 y Python 3.13.3 en Windows 11.
+Versiones con las que se comprobó: Node 22.15.0, npm 10.9.2 y Python 3.13.3, NumPy 2.4.4 y pandas 2.3.3 en Windows 11.
 
 ## Instalar
 
@@ -65,7 +68,7 @@ versión compilada, así que conviene revisar ahí antes de una clase.
 |---|---|
 | `npm run typecheck` | TypeScript en modo estricto |
 | `npm test` | Pruebas unitarias y de integración, una sola vez |
-| `npm run verify:python` | Compara el motor y la tabla de resultados esperados con la ejecución en CPython |
+| `npm run verify:python` | Compara el motor y la tabla de resultados esperados con la ejecución en CPython, NumPy y pandas |
 | `npm run build` | Tipos y compilación a `dist/` |
 | `npm run e2e` | Compila a `dist/` y ejecuta los recorridos de navegador sobre esa compilación |
 
@@ -77,7 +80,7 @@ Cada push a `main` (o la ejecución manual) pasa por `.github/workflows/pages.ym
 
 1. `npm ci`
 2. `npm run typecheck`
-3. `npm test`
+3. Instalación de NumPy y pandas, y `npm test`
 4. `npm run verify:python`
 5. `npm run build`
 6. Instalación de Chromium y `npx playwright test --grep @critico`, sobre ese mismo `dist/`, en la raíz y en una subcarpeta
@@ -192,10 +195,10 @@ Un caso son datos: no lleva estilos ni componentes propios. Véanse [la guía pa
 ## Tamaño admitido y límites
 
 - El contenido es fijo: programas de tres a siete líneas, con bloques acotados, listas de hasta 3 elementos (4 en el ciclo con filtro), como mucho
-  dos listas (A y B), un diccionario y 22 variantes. No se puede escribir ni ejecutar código propio.
+  dos listas (A y B), un diccionario, un arreglo de 2×3, una tabla de tres filas y 31 variantes. No se puede escribir ni ejecutar código propio.
 - El diseño, el motor y la interfaz no están pensados ni probados para listas o programas mayores. Las combinaciones que el
   diagrama no dibuja se rechazan; la lista está en [la guía de casos](docs/guia-caso.md).
-- La equivalencia con Python vale para los 22 programas incluidos y sus retos, no para Python en general.
+- La equivalencia con Python vale para los 31 programas incluidos y sus retos, no para Python en general.
 - La autoevaluación es un recurso para aprender, no un examen: no autentica ni califica, y las respuestas están en el JavaScript
   descargado. El avance de cada capítulo se guarda en `sessionStorage` y dura lo que la pestaña.
 - Si no se puede descargar la vista de un caso, la aplicación ofrece «Reintentar» y «Recargar la página».

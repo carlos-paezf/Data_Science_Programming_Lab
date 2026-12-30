@@ -13,7 +13,7 @@ const vinculo = ({ nombre, valor: v }: Vinculo) =>
         ? { nombre, tipo: 'dict', diccionario: v.diccionario }
         : v.tipo === 'function'
           ? { nombre, tipo: 'function', funcion: v.funcion, parametros: [...v.parametros] }
-          : { nombre, tipo: v.tipo, valor: v.valor };
+          : { nombre, tipo: v.tipo, valor: 'valor' in v ? v.valor : null };
 const porId = <T>(xs: readonly { id: string }[], valor: (x: never) => T) =>
   Object.fromEntries(xs.map((x) => [x.id, valor(x as never)]));
 const escalares = (x: { elementos: readonly unknown[] }) => x.elementos.map((e) => ({ ...(e as object) }));

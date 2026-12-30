@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capitulos, listado } from '../src/content';
 import { estadoEn, generarTraza, metricas, operacionEn, resolverIndice, type Estado } from '../src/domain';
-import { casos, casos2, matriz, pasosReferencia } from './apoyo';
+import { casos, casos2, casos3, matriz, pasosReferencia } from './apoyo';
 
 const plano = (e: Estado) => ({
   nombres: e.nombres.map(({ nombre, valor }) =>
@@ -13,7 +13,9 @@ const plano = (e: Estado) => ({
 
 it('contenido y matriz tienen exactamente las mismas variantes', () => {
   const contenido = capitulos.flatMap((c) => c.variantes.map((v) => `${c.id}/${v.id}`));
-  expect([...contenido].sort()).toEqual([...casos, ...casos2].map((c) => c.nombre).sort());
+  expect([...contenido].sort()).toEqual([...casos, ...casos2, ...casos3].map((c) => c.nombre).sort());
+  expect(contenido).toHaveLength(31);
+  expect(capitulos).toHaveLength(9);
   // Las once publicadas siguen todas; un caso nuevo añade sus filas.
   expect(matriz.filter((m) => ['tipos', 'indices', 'referencias'].includes(m.capitulo))).toHaveLength(11);
 });

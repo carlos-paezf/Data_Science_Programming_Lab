@@ -7,6 +7,7 @@ import { varianteDe } from './contenido';
 export const TITULOS = {
   tipos: 'Tipos de datos', indices: 'Índices de una lista', referencias: 'Referencias y copias de listas',
   coordenadas: 'Sedes en un plano', demoras: 'Retrasos en minutos', promedio: 'Notas de un grupo',
+  vector: 'Longitudes por un número', ejes: 'Energía por filas y columnas', seleccion: 'Becas por puntaje',
 } as const;
 type Capitulo = keyof typeof TITULOS;
 export const INVITACIONES: Record<Capitulo, string> = {
@@ -16,6 +17,9 @@ export const INVITACIONES: Record<Capitulo, string> = {
   coordenadas: '¿Qué selecciona una clave y qué selecciona un índice?',
   demoras: '¿Qué cambia entre «más de diez minutos» y «diez minutos o más»?',
   promedio: '¿Cómo se distingue un grupo sin notas de otro que obtuvo cero?',
+  vector: '¿Hace * lo mismo con una lista que con un arreglo?',
+  ejes: '¿Qué celdas se juntan al sumar por un eje?',
+  seleccion: '¿Qué filas pasan una regla y qué número conservan?',
 };
 export const SITUACIONES: Record<Capitulo, string> = {
   tipos: 'Un archivo de inventario trae como texto las unidades de cada lote. Hay tres lotes.',
@@ -24,6 +28,9 @@ export const SITUACIONES: Record<Capitulo, string> = {
   coordenadas: 'Una universidad conserva las coordenadas de dos sedes en un plano de la ciudad. Cada par guarda primero la posición horizontal y luego la vertical.',
   demoras: 'Un equipo revisa los retrasos, en minutos, de hasta cuatro entregas y aparta los que cumplen una regla. A veces no hay registros.',
   promedio: 'Una persona prepara un informe de resultados. Algunos grupos pueden no tener ninguna nota registrada.',
+  vector: 'Un taller guarda tres longitudes, en metros, y aplica * a todo el grupo con una sola orden.',
+  ejes: 'Dos equipos midieron su energía en tres días. Cada fila es un equipo y cada columna, un día.',
+  seleccion: 'Una universidad guarda en una tabla tres becas con su puntaje y elige las que cumplen una regla.',
 };
 /** §4 y C12. */
 export const TERMINOS: Record<Capitulo, string[]> = {
@@ -35,6 +42,10 @@ export const TERMINOS: Record<Capitulo, string[]> = {
   // demoras ofrece «>» y «>=» en todas sus variantes: el botón de comparar nombra el otro signo.
   demoras: ['retrasos', 'aceptados', 'minutos', 'lista', 'for … in', 'ciclo', 'vuelta', 'sangría', 'if', '>', '>=', 'append', '=', 'excepción', 'tipo', 'ejecutar', 'memoria', 'print()', 'variable', 'condición', 'bloque', 'int'],
   promedio: ['notas', 'media', 'función', 'def', 'parámetro', 'llamada', 'return', 'if', 'not', 'None', 'sum()', 'len()', '/', '=', 'excepción', 'tipo', 'ejecutar', 'memoria', 'print()', 'variable', 'lista', 'condición', 'sangría', 'bloque', 'nombre local', 'float'],
+  // `array()` solo se ofrece donde el programa la escribe (enCodigo).
+  vector: ['longitudes', 'datos', 'resultado', 'import', 'lista', 'arreglo', 'array()', '*', 'vuelta', '=', 'print()', 'forma', 'int64', 'variable', 'tipo', 'ejecutar', 'memoria', 'excepción'],
+  ejes: ['energia', 'suma', 'import', 'arreglo', 'array()', 'sum()', 'axis', 'forma', 'lista', '=', 'print()', '+', 'int64', 'variable', 'tipo', 'ejecutar', 'memoria', 'excepción'],
+  seleccion: ['becas', 'mascara', 'elegidas', 'import', 'DataFrame()', 'índice', 'máscara', 'True y False', '>=', '>', 'loc', 'serie', 'clave', 'diccionario', 'letras', 'puntos', 'lista', '=', 'print()', 'dtype: object', 'sum()', 'variable', 'tipo', 'ejecutar', 'memoria', 'excepción'],
 };
 /** §4: `explicarIndice`. */
 export const INDICES_EXPLICADOS = {
@@ -70,6 +81,15 @@ export const SIGUIENTE: Record<string, [destino: string, texto: string] | null> 
   'promedio/varias': ['ninguna', 'Probar con un grupo sin notas'],
   'promedio/ninguna': ['un-cero', 'Probar con una nota de cero'],
   'promedio/un-cero': null,
+  'vector/lista-doble': ['arreglo-doble', 'Probar con un arreglo'],
+  'vector/arreglo-doble': ['arreglo-cero', 'Probar con * 0'],
+  'vector/arreglo-cero': null,
+  'ejes/eje-0': ['eje-1', 'Probar con axis=1'],
+  'ejes/eje-1': ['sin-eje', 'Probar sin axis'],
+  'ejes/sin-eje': null,
+  'seleccion/desde-80': ['sobre-80', 'Probar con > 80'],
+  'seleccion/sobre-80': ['desde-95', 'Probar con >= 95'],
+  'seleccion/desde-95': null,
 };
 /** C2 y E5: la respuesta del reto de cada variante, escrita a mano. */
 export const RETO_CORRECTA: Record<string, string> = {
@@ -95,6 +115,15 @@ export const RETO_CORRECTA: Record<string, string> = {
   'promedio/varias': '3.5',
   'promedio/ninguna': '[]',
   'promedio/un-cero': '3.0',
+  'vector/lista-doble': '[5, 10, 5, 10, 5, 10]',
+  'vector/arreglo-doble': '[ 3 15]',
+  'vector/arreglo-cero': '[]',
+  'ejes/eje-0': '[ 9 12]',
+  'ejes/eje-1': '[ 3  7 11]',
+  'ejes/sin-eje': '20',
+  'seleccion/desde-80': 'R',
+  'seleccion/sobre-80': '17',
+  'seleccion/desde-95': '0',
 };
 
 /** La etiqueta se escribe aquí; consigna y pregunta se leen del contenido (sus literales los vigilan las unitarias). */
@@ -121,6 +150,15 @@ const ETIQUETAS: Record<string, string> = {
   'promedio/varias': 'Tres notas',
   'promedio/ninguna': 'Sin notas',
   'promedio/un-cero': 'Una nota de cero',
+  'vector/lista-doble': 'Lista por 2',
+  'vector/arreglo-doble': 'Arreglo por 2',
+  'vector/arreglo-cero': 'Arreglo por 0',
+  'ejes/eje-0': 'Por eje 0',
+  'ejes/eje-1': 'Por eje 1',
+  'ejes/sin-eje': 'Sin axis',
+  'seleccion/desde-80': 'Puntaje >= 80',
+  'seleccion/sobre-80': 'Puntaje > 80',
+  'seleccion/desde-95': 'Puntaje >= 95',
 };
 
 // Solo los fragmentos contractuales: la redacción completa vive en src/content y puede pulirse.

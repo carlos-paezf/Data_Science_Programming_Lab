@@ -156,11 +156,11 @@ for (const variante of ['alias', 'copia', 'alias-fuera', 'copia-fuera']) {
 // Se mira por píxeles: cada fotograma ha de ser idéntico al reposo anterior o al reposo siguiente, en ese orden.
 const SINGULARES = { nombres: 'nombre', listas: 'lista', tuplas: 'tupla', diccionarios: 'diccionario', impresiones: 'impresión' } as const;
 type Metrica = keyof typeof SINGULARES;
-/** Los programas con diccionario cuentan diccionarios y tuplas en lugar de listas; los de escalares no cuentan listas. */
+/** Los programas con diccionario cuentan diccionarios y tuplas en lugar de listas; los de escalares y los de arreglos y tablas no cuentan listas. */
 const metricasDe = (capitulo: string): readonly Metrica[] =>
   todos.some((c) => c.capitulo === capitulo && c.visitas.some((_, i) => Object.keys(pasosReferencia(capitulo, c.variante)[i]?.diccionarios ?? {}).length))
     ? ['nombres', 'diccionarios', 'tuplas', 'impresiones']
-    : todos.some((c) => c.capitulo === capitulo && formaDe(c.capitulo, c.variante) !== 'escalares')
+    : todos.some((c) => c.capitulo === capitulo && !['escalares', 'datos'].includes(formaDe(c.capitulo, c.variante)))
       ? ['nombres', 'listas', 'impresiones']
       : ['nombres', 'impresiones'];
 /** Valores reales tras `p` pasos, de la referencia CPython. Los nombres locales también se cuentan. */

@@ -2,6 +2,7 @@
 // sin CSS ni ramas propias, y estira lo que puede romper la maqueta. Nunca entra en dist/.
 import { capitulos as reales } from '../../src/content/capitulos';
 import type { Capitulo } from '../../src/content/tipos';
+import { distancias, libreta, planta } from './arreglos';
 import { ejemplo } from './ejemplo';
 import { umbral } from './umbral';
 import { saldos } from './saldos';
@@ -41,7 +42,7 @@ const largo = (c: Capitulo): Capitulo => ({
 const ejemplares: readonly Capitulo[] = [
   ...reales.map((c) => (c.id === 'indices' ? largo(c) : c)),
   // Si ya está publicado, no se repite.
-  ...[ejemplo, umbral, estacion, turnos, piezas, ciudades, conversion, lectura, nombres, saldos, recados].filter((nuevo) => !reales.some((c) => c.id === nuevo.id)),
+  ...[ejemplo, umbral, estacion, turnos, piezas, ciudades, conversion, lectura, nombres, saldos, recados, distancias, planta, libreta].filter((nuevo) => !reales.some((c) => c.id === nuevo.id)),
 ];
 
 // R17.3: las mezclas son vacías salvo con DSPL_BARRIDO=1.

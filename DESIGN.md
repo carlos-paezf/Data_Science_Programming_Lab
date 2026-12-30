@@ -2,7 +2,7 @@
 
 Reglas vigentes de la interfaz. El porqué y el detalle de estados están en [docs/diseno-1.2.md](docs/diseno-1.2.md) y, para ciclos, decisiones, diccionarios y funciones,
 en [docs/diseno-2.md](docs/diseno-2.md) (su §9 prevalece). Para Presentación prevalece [docs/diseno-2.1.md](docs/diseno-2.1.md)
-y para el aspecto, [docs/diseno-2.2.md](docs/diseno-2.2.md). Si algo difiere, corrige ambos.
+y para el aspecto, [docs/diseno-2.2.md](docs/diseno-2.2.md). Los arreglos y las tablas, en [docs/diseno-3.md](docs/diseno-3.md). Si algo difiere, corrige ambos.
 
 Cada pantalla debe responder tres preguntas: **¿Qué estoy intentando comprender? ¿Qué cambió al ejecutar esta instrucción? ¿Qué puedo intentar ahora?**
 
@@ -108,6 +108,29 @@ nunca dice algo de un paso que aún no se ejecutó.
 - **Valores enteros en su celda:** la letra cede hasta 14 px antes que partir un valor; el tamaño está acotado (R16.5,
   `LIMITES`).
 
+## Arreglos y tablas
+
+Los programas con NumPy o pandas tienen un diagrama por operación (`Datos`). Lo elige `detalle.clase`, nunca el caso.
+
+- **Sin flechas.** Es un patrón nuevo: una operación enlaza varias celdas a la vez y las flechas se cruzarían sobre los valores. En su lugar, cada resultado se
+  alinea con sus celdas de origen, con el operador entre ambos («×2», «+», «=»), y el nombre rotula su objeto.
+- **Todo enlace dibujado es la `procedencia` de la traza** (`data-de` en la celda, `data-grupo` en el grupo).
+- **Lista y arreglo se distinguen por el rótulo:** «lista A» frente a «arreglo int64 (3,)».
+- **Repetir:** una tanda por vuelta, cada una bajo la lista de origen. **Multiplicar:** el operador va en cada celda; por cero se ven los ceros.
+- **Sumar:** el borde y el rótulo («columna 0», «fila 1») marcan cada grupo, y su resultado queda debajo o al lado. El cambio de forma se dice con palabras:
+  «desaparece el eje 0, el de las 2 filas».
+- **Seleccionar:** la máscara es una columna más de la tabla. La fila que no pasa dice «fuera» y se atenúa sin bajar de 4,5:1; la serie conserva las
+  etiquetas y dice de qué fila viene cada una. Vacía, su marco dice «sin filas» con nombre y dtype.
+- **Salida:** un `print()` puede ocupar varios renglones y se reservan desde el principio. La explicación cita lo impreso una sola vez, en «Salida».
+- **Rótulos de un grupo:** quedan al menos a 4 px del canto; en teléfono «columna» va sobre su número.
+- **En teléfono las celdas ceden, la letra no:** pasa de su ancho preferido al que piden sus valores a 14 px.
+- **Lector de pantalla:** el dibujo está oculto para él y los mismos enlaces van en texto (`descripcion.ts`), sin mayúsculas visuales.
+
+## Código partido
+
+Una línea que no cabe continúa con sangría francesa (`--colgante`): 1,5 caracteres, siempre menos que un bloque. La llevan también
+las copias invisibles que reservan el alto. Lo comprueba `e2e/dsp3.spec.ts`.
+
 ## Identidad visual
 
 El índice y el simulador comparten variables y piezas (`src/ui/comunes.tsx`). Antes de dibujar algo nuevo, usa una de estas:
@@ -190,7 +213,7 @@ El diagrama y la salida no cambian de sitio entre pasos (en una columna, desde l
 
 ## Una columna: lo que cambia se ve (R13)
 
-Vale para las formas `diccionario`, `ciclo` y `funcion`, cuyo diagrama no cabe junto a la pregunta y el código; las de
+Vale para las formas `diccionario`, `ciclo`, `funcion` y `datos`, cuyo diagrama no cabe junto a la pregunta y el código; las de
 DSP-1 siguen con el diagrama completo sin desplazar.
 
 1. Al llegar, sin desplazar: pregunta, línea activa, acción y comienzo del diagrama.
@@ -202,7 +225,7 @@ Orden de prioridad del grupo:
 
 - **Paso corriente:** las marcas (si no caben juntas, la más alta) y, si el conjunto cabe, la línea activa.
 - **Llegada a la pausa pendiente:** la pregunta y la línea activa y, si el conjunto cabe, las marcas. A 390×844 y 100 %
-  debe caber en los seis casos; a 320 px puede no caber.
+  debe caber en los nueve casos; a 320 px puede no caber.
 
 - **Presentación, en todas las formas y también al reproducir:** la explicación entera con las marcas; si no caben todas,
   entera con las que quepan; si la explicación no cabe, su comienzo con las marcas que quepan; después, si cabe, la línea
@@ -251,6 +274,7 @@ y a las comprobaciones de si algo está a la vista.
 | Tarjeta enlazada, tema con contador | `TarjetaCaso`, `EncabezadoTema`, `vistaPrevia.ts` | `e2e/dsp22.spec.ts`, `src/ui/vistaPrevia.test.ts` | El índice y el del banco |
 | Línea activa con rótulo | `Codigo`, `Etiqueta` | `e2e/dsp22.spec.ts` | Cualquier caso |
 | La barra no tapa contenido ni foco | `Barra`, `estilos.css` | `e2e/dsp22.spec.ts` | Un caso por capítulo, 1280×720 y 390×844 |
+| Arreglos y tablas sin flechas, enlaces por alineación | `Datos`, `medidasDatos.ts` | `e2e/dsp3.spec.ts`, `src/ui/vistaPrevia.test.ts` | `vector`, `ejes`, `seleccion`, `e2e/banco/arreglos.ts` |
 | Expresión compacta | `Expresion` | `e2e/dsp2.spec.ts` | `coordenadas` |
 | Comparación por momentos | `Comparador`, `TablaComparacion`, `src/domain/alineacion.ts` | `e2e/dsp2-comparacion.spec.ts`, `e2e/banco.spec.ts` | `demoras`, > y >= |
 

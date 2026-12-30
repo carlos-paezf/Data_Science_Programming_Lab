@@ -148,7 +148,7 @@ describe('invariantes', () => {
     expect(operacionEn(t, 0)).toBeNull();
     expect(operacionEn(t, 1)?.sentencia).toBe('L1');
     expect(estadoEn(t, 0)).toEqual({
-      nombres: [], listas: [], tuplas: [], diccionarios: [], marco: null, salida: [], excepcion: null,
+      nombres: [], listas: [], tuplas: [], diccionarios: [], datos: [], marco: null, salida: [], excepcion: null,
     });
     for (const p of [-1, 4, 1.5]) {
       expect(() => estadoEn(t, p)).toThrow(RangeError);

@@ -1,4 +1,5 @@
-import { formatear, formatearDiccionario, metricas, type Estado, type Operacion, type Paso, type Vinculo } from '../domain';
+import { formatear, formatearDato, formatearDiccionario, metricas, type Estado, type Operacion, type Paso, type Tabla, type Vinculo } from '../domain';
+import { enUnaLinea } from './descripcion';
 import type { Forma } from './medidas';
 import Icono from './iconos';
 import { estrenaEnlace } from './enlaces';
@@ -12,6 +13,15 @@ function descrito(estado: Estado, { valor }: Vinculo): { tipo: string; valor: st
       return { tipo: 'tuple', valor: formatear(estado.tuplas.find((t) => t.id === valor.tupla)!, 'repr') };
     case 'dict':
       return { tipo: 'dict', valor: formatearDiccionario(estado, estado.diccionarios.find((d) => d.id === valor.diccionario)!) };
+    case 'ndarray':
+    case 'Series':
+      return { tipo: valor.tipo, valor: enUnaLinea([formatearDato(estado.datos.find((d) => d.id === valor.dato)!, 'str')]) };
+    case 'DataFrame': {
+      const tabla = estado.datos.find((d) => d.id === valor.dato) as Tabla;
+      return { tipo: valor.tipo, valor: tabla.columnas.map((c) => `${c.nombre}: ${c.valores.join(', ')}`).join('; ') };
+    }
+    case 'int64':
+      return { tipo: valor.tipo, valor: formatear(valor, 'str') };
     default:
       return { tipo: valor.tipo, valor: formatear(valor, 'repr') };
   }
@@ -49,7 +59,7 @@ function objetos(estado: Estado) {
 
 /** Cómo se nombra un tipo en los casos con ciclo, función o diccionario: en español, salvo el nombre que el caso define. */
 function nombrarTipo(tipo: string, definido: (palabra: string) => boolean): string {
-  const objetos: Record<string, string> = { list: 'lista', tuple: 'tupla', dict: 'diccionario', function: 'función' };
+  const objetos: Record<string, string> = { list: 'lista', tuple: 'tupla', dict: 'diccionario', function: 'función', module: 'módulo', ndarray: 'arreglo', DataFrame: 'tabla', Series: 'serie' };
   const simples: Record<string, string> = { int: 'entero', float: 'decimal', str: 'texto' };
   return objetos[tipo] ?? (definido(tipo) ? tipo : (simples[tipo] ?? tipo));
 }
@@ -85,7 +95,7 @@ function Inspector({ estado, vocabulario }: { estado: Estado; vocabulario: strin
           ))}
         </tbody>
       </table>
-      <p>Salida: <code>{estado.salida.join(' / ') || 'ninguna'}</code></p>
+      <p>Salida: <code>{enUnaLinea(estado.salida) || 'ninguna'}</code></p>
       <p>Excepción: <code>{estado.excepcion ? `${estado.excepcion.clase}: ${estado.excepcion.mensaje}` : 'ninguna'}</code></p>
     </section>
   );
@@ -102,7 +112,7 @@ function resumen(estado: Estado): Map<string, { rotulo: string; valor: string }>
   }
   for (const o of objetos(estado)) filas.set(`objeto ${o.clave}`, { rotulo: o.clave, valor: o.valor });
   const [salida, excepcion] = DEL_PROGRAMA as [string, string];
-  filas.set(`programa ${salida}`, { rotulo: salida, valor: estado.salida.join(' / ') || 'ninguna' });
+  filas.set(`programa ${salida}`, { rotulo: salida, valor: enUnaLinea(estado.salida) || 'ninguna' });
   filas.set(`programa ${excepcion}`, { rotulo: excepcion, valor: estado.excepcion?.clase ?? 'ninguna' });
   return filas;
 }
@@ -198,7 +208,7 @@ function Contadores({ estado, antes, forma, ritmo: { animar, velocidad, operacio
     forma === 'diccionario'
       ? ['nombres', 'diccionarios', 'tuplas', 'impresiones']
       // Una forma sin listas no cuenta lo que nunca puede haber.
-      : forma === 'escalares' ? ['nombres', 'impresiones'] : ['nombres', 'listas', 'impresiones'];
+      : forma === 'escalares' || forma === 'datos' ? ['nombres', 'impresiones'] : ['nombres', 'listas', 'impresiones'];
   const clase = operacion?.detalle.clase;
   const clases = [
     'panel contadores',

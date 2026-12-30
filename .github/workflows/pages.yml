@@ -28,7 +28,11 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - run: npm run typecheck
+      # NumPy y pandas, solo para contrastar el motor: el sitio no los usa. Si faltan, npm test y verify:python fallan.
+      - run: '"${{ steps.python.outputs.python-path }}" -m pip install -r tools/reference/requisitos.txt'
       - run: npm test
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
       - run: npm run verify:python
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
@@ -36,6 +40,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Recorre el mismo dist/ que se publica, en la raíz y en una subruta. Sin pruebas @critico, falla.
       - run: npx playwright test --grep @critico --workers=4
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

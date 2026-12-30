@@ -1,4 +1,4 @@
-# Guía docente · DSP-2.1
+# Guía docente · DSP-3
 
 No proyectes esta guía durante una práctica: contiene las respuestas.
 
@@ -122,6 +122,43 @@ Pausa en la línea 6, al llamar la función. Pregunta: «¿Qué devolverá la fu
 
 Para conversar: ¿a qué lista llega `datos`? ¿Qué nombres existen dentro y fuera de la función? ¿Qué pasa después de `return`?
 
+## Longitudes por un número
+
+Pausa después de la línea 3. `longitudes = [2, 4, 6]`. Pregunta: «¿Qué guardará resultado y por qué?».
+
+| Variante | Respuesta | Qué contrastar |
+|---|---|---|
+| Lista por 2 | `[2, 4, 6, 2, 4, 6]`: seis elementos | `*` repite la lista. Se ven dos vueltas bajo el origen |
+| Arreglo por 2 | `[ 4  8 12]`: tres valores | El mismo signo multiplica cada valor. Solo cambia la línea 3 |
+| Arreglo por 0 | `[0 0 0]`: tres ceros | No queda vacío. Una lista por 0 sí |
+
+**Error frecuente:** aplicar `*` a una lista para multiplicar sus números. En «Lista por 2», NumPy se carga pero no se usa: así las tres versiones
+tienen las mismas líneas.
+
+## Energía por filas y columnas
+
+Pausa después de la línea 2. `energia` tiene forma (2, 3): `[[1, 3, 7], [2, 4, 8]]`. Pregunta: «¿Qué guardará suma y por qué?».
+
+| Variante | Respuesta | Qué contrastar |
+|---|---|---|
+| Por eje 0 | `[ 3  7 15]`, forma (3,) | Desaparece el eje de las filas: queda una suma por columna |
+| Por eje 1 | `[11 14]`, forma (2,) | Desaparece el eje de las columnas: queda una suma por fila |
+| Sin axis | `25`, un número sin ejes | Las seis celdas forman un solo grupo |
+
+**Error frecuente:** creer que `axis=0` suma cada fila porque el 0 es la primera fila.
+
+## Becas por puntaje
+
+Pausa después de la línea 4. Becas A, B y C con 78, 80 y 94. Pregunta: «¿Qué filas quedarán en elegidas y con qué índice?».
+
+| Variante | Respuesta | Qué contrastar |
+|---|---|---|
+| Puntaje >= 80 | B y C, con índices 1 y 2 | El índice se conserva: no vuelve a empezar desde 0 |
+| Puntaje > 80 | C, con el índice 2 | El 80 queda fuera con `>` |
+| Puntaje >= 95 | Una serie vacía | No es un error: sigue siendo una serie, sin filas |
+
+Para conversar: ¿qué guarda `mascara`? ¿Qué hace la línea 5 y qué hace la 6? ¿De dónde sale el 2 que acompaña a la C?
+
 ## Comparación
 
 En las cuatro variantes de referencias, desde que se ejecuta la línea 3 y con la reproducción detenida, aparece «Comparar con copy()» o
@@ -151,7 +188,7 @@ En «Retrasos en minutos», las reglas `>` y `>=` se comparan desde la línea 4 
 ## Transferencia
 
 En Estudiar y Autoevaluarme, al terminar cada variante, «Reto: aplica la idea en otra situación» plantea otro programa con opciones y explicación. Sus respuestas se
-contrastan con CPython. Para conversar en clase: **¿qué imprimiría cada programa si la línea 3 fuera `prueba[0] = 9`?**
+contrastan con CPython y, donde se usan, con NumPy y pandas. Para conversar en clase: **¿qué imprimiría cada programa si la línea 3 fuera `prueba[0] = 9`?**
 
 - **Asignación directa:** `[9, 1, 3]`. Los dos nombres llegan a la misma lista.
 - **Copia con `copy()`:** `[2, 1, 3]`. La escritura llega a la copia y se imprime la original.
@@ -176,6 +213,12 @@ respuesta ni selección, y la dirección no nombra la variante. Esta tabla es so
 | 04 | "E", posición 1 | | |
 | 05 | "S", posición 2 | | |
 
+| Versión | Longitudes (`vector`) | Energía (`ejes`) | Becas (`seleccion`) |
+|---|---|---|---|
+| 01 | Lista por 2 | Por eje 0 | Puntaje >= 80 |
+| 02 | Arreglo por 2 | Por eje 1 | Puntaje > 80 |
+| 03 | Arreglo por 0 | Sin axis | Puntaje >= 95 |
+
 El estudiante elige, pulsa «Comprobar mi respuesta» y lee por qué. Puede volver a intentarlo o pulsar «Volver a estudiar», que abre Estudiar en la misma versión, como la hubiera dejado.
 La aplicación no envía respuestas: indica por qué medio quieres recibir la justificación.
 
@@ -190,7 +233,7 @@ el JavaScript descargado. El avance de cada capítulo se guarda en la pestaña; 
 - Si desde el fondo o en la videollamada no se lee, sube «Tamaño de texto» a 115 o 140 %; puede aparecer desplazamiento
   vertical.
 - «Pantalla completa» está en «Opciones» (o tecla `F`).
-- En un teléfono, en sedes, retrasos y notas la página se desplaza lo mínimo para mostrar lo que cambia. En los demás
+- En un teléfono, en sedes, retrasos, notas, longitudes, energía y becas la página se desplaza lo mínimo para mostrar lo que cambia. En los demás
   casos, si el cambio no cabe, la barra ofrece «Ver qué cambió».
 - Antes de la clase, comparte pantalla en una prueba y revisa la lectura desde otro equipo.
 

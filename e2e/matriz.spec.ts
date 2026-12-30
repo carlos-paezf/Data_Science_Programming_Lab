@@ -73,7 +73,7 @@ async function aLaVista(l: Locator, nombre: string) {
   expect.soft(ok, nombre).toEqual({ dentro: true, libre: true });
 }
 
-// C11: sin desplazar, pregunta, línea y las cuatro opciones enteras sobre la barra, en las 22 variantes.
+// C11: sin desplazar, pregunta, línea y las cuatro opciones enteras sobre la barra, en las 31 variantes.
 for (const [ancho, alto] of [[1280, 720], [1024, 768]] as const) {
   for (const caso of todos.filter((c) => !esDelBanco(c.capitulo) || enBanco(ancho, alto))) {
     test(`${ancho}×${alto}: pregunta, línea y todas las opciones a la vista (${caso.nombre})`, { tag: '@critico' }, async ({ page }) => {
@@ -106,10 +106,10 @@ for (const [ancho, alto] of [[390, 844], [320, 640]] as const) {
         await aLaVista(page.locator(`[data-linea="L${p ? caso.visitas[p - 1]!.linea : 1}"]`), `paso ${p}: la línea ${REMEDIO}`);
         await aLaVista(principal(page), `paso ${p}: acción`);
         if (ancho !== 390) continue;
-        // diseno-2 R13: la forma sale de lo dibujado. Diccionario, ciclo y función no caben enteros junto a la
+        // diseno-2 R13: la forma sale de lo dibujado. Diccionario, ciclo, función y arreglos o tablas no caben enteros junto a la
         // pregunta y el código: al llegar se exige su comienzo (R13.1); el resto, en dsp2-vista.spec.ts.
         const lienzo = region(page, 'Diagrama').locator('.lienzo');
-        if (await lienzo.evaluate((e) => ['diccionario', 'ciclo', 'funcion'].some((f) => e.classList.contains(f)))) {
+        if (await lienzo.evaluate((e) => ['diccionario', 'ciclo', 'funcion', 'datos'].some((f) => e.classList.contains(f)))) {
           await aLaVista(region(page, 'Diagrama').getByRole('heading', { name: 'En memoria' }), `paso ${p}: el comienzo del diagrama ${REMEDIO}`);
           const [arriba, barra] = await Promise.all([lienzo.boundingBox(), page.locator('.caso .barra').boundingBox()]);
           expect.soft(arriba!.y, `paso ${p}: el dibujo empieza sobre la barra`).toBeLessThan(barra!.y);

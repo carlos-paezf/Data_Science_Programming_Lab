@@ -15,14 +15,19 @@ export interface Explicacion {
 /** null en el paso 0. */
 export function explicacionDe(capituloId: string, varianteId: string, cursor: number): Explicacion | null {
   const traza = generarTraza(capituloId, varianteId);
+  const { demostracion } = buscar(capituloId, varianteId).variante;
+  const matiz = demostracion && pasoDe(traza, demostracion.tras) === cursor ? demostracion.texto : null;
+  return explicarTraza(traza, cursor, puntoPrediccion(capituloId, varianteId), matiz);
+}
+
+/** Lo mismo desde una traza, sin pasar por el catálogo. `prediccion` es el paso de la pausa. */
+export function explicarTraza(traza: Traza, cursor: number, prediccion: number, matiz: string | null = null): Explicacion | null {
   const paso = traza.pasos[cursor - 1];
   if (!paso) return null;
   const { frase, memoria, consola } = paso.operacion.narracion;
-  const { demostracion } = buscar(capituloId, varianteId).variante;
-  const matiz = demostracion && pasoDe(traza, demostracion.tras) === cursor ? demostracion.texto : null;
   return {
     frase,
-    razon: razonEn(traza, cursor, puntoPrediccion(capituloId, varianteId)),
+    razon: razonEn(traza, cursor, prediccion),
     matiz,
     memoria,
     consola: paso.estado.excepcion ? `${consola} ${detenido(traza)}` : consola,

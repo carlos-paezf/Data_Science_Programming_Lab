@@ -63,7 +63,7 @@ const nombresDe = (e: Estado) => new Map([...e.nombres, ...(e.marco?.nombres ?? 
 const listasDe = (e: Estado) => new Map(e.listas.map((l) => [l.id, formatear(l, 'repr')]));
 const escalar = (v: Valor) => (v.tipo === 'str' || v.tipo === 'int' || v.tipo === 'float' || v.tipo === 'NoneType' ? formatear(v, 'repr') : null);
 /** La frase ya lo dice: no llevan razón aparte. */
-const SIN_RAZON = ['asignar-escalar', 'crear-lista', 'crear-diccionario', 'compartir', 'copiar', 'definir', 'agotar'];
+const SIN_RAZON = ['asignar-escalar', 'crear-lista', 'crear-diccionario', 'compartir', 'copiar', 'definir', 'agotar', 'importar'];
 
 describe.each(todas)('%s/%s: razón, memoria y salida', (capituloId, varianteId, v) => {
   const traza = trazarPrograma(capituloId, varianteId, v.instrucciones);
@@ -82,7 +82,8 @@ describe.each(todas)('%s/%s: razón, memoria y salida', (capituloId, varianteId,
       expect(razon, paso).not.toBe(frase);
 
       const nuevas = estado.salida.slice(antes.salida.length);
-      if (nuevas.length) for (const x of nuevas) expect(consola, paso).toContain(x);
+      // La frase va en un renglón: los de una serie se separan con «;» y sin el relleno de las columnas.
+      if (nuevas.length) for (const x of nuevas) expect(consola, paso).toContain(x.includes('\n') ? x.split('\n').map((r) => r.replace(/ {2,}/g, ' ')).join('; ') : x);
       else if (antes.salida.length) for (const x of antes.salida) expect(consola, paso).toContain(x);
       else expect(consola, paso).toMatch(/^sigue vacía\./);
 
@@ -105,7 +106,8 @@ describe.each(todas)('%s/%s: razón, memoria y salida', (capituloId, varianteId,
       for (const [id, contenido] of listasDe(estado)) {
         if (listas.get(id) === contenido) continue;
         cambios += 1;
-        expect(memoria, paso).toContain(contenido);
+        // La lista que sale de `*` la escribe la frase; la memoria dice cuál es y de cuántos elementos.
+        expect(d.clase === 'repetir-lista' ? frase : memoria, paso).toContain(contenido);
         if (listas.has(id)) expect(memoria, paso).toContain(listas.get(id)!);
       }
       const devuelve = estado.marco?.devuelto && !antes.marco?.devuelto;
@@ -113,7 +115,7 @@ describe.each(todas)('%s/%s: razón, memoria y salida', (capituloId, varianteId,
       else if (!cambios) expect(memoria, paso).toMatch(/sin cambios|no existe|no cambia|sigue en/);
 
       // Toda lista escrita es la de uno de los dos estados.
-      const vistas = new Set([...listas.values(), ...listasDe(estado).values(), ...estado.salida]);
+      const vistas = new Set([...listas.values(), ...listasDe(estado).values(), ...estado.salida, ...estado.salida.flatMap((x) => x.match(/\[[^\]]*\]/g) ?? [])]);
       for (const [escrita] of `${memoria} ${consola}`.matchAll(/\[[^\]]*\]/g)) expect(vistas, paso).toContain(escrita);
       antes = estado;
     }

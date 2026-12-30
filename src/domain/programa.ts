@@ -1,9 +1,11 @@
 // Forma de un programa declarativo: aplanado, linealidad y reglas que debe cumplir antes de ejecutarse.
+import { ALIAS } from '../content/codigo';
 import type { Capitulo } from '../content/tipos';
 import { ladoAusente } from './ausente';
 import { esEntero } from './entero';
 import { ConfiguracionInvalida } from './errores';
 import { formatear } from './formato';
+import { esOperacionDeDatos } from './datos';
 import type { Instruccion, PuntoTraza } from './tipos';
 
 export interface LineaPrograma {
@@ -22,10 +24,12 @@ export function aplanar(programa: readonly Instruccion[], nivel = 0): LineaProgr
 /** Sin `para`, `si` ni `definir`: cada línea se visita una vez y en orden. */
 export const esLineal = (programa: readonly Instruccion[]): boolean => !programa.some((i) => 'cuerpo' in i);
 
-/** Forma del diagrama. */
-export type Forma = 'escalares' | 'una-lista' | 'dos-listas' | 'diccionario' | 'ciclo' | 'funcion';
+/** Forma del diagrama. `datos` es una sola para arreglos, tablas y series: cada operación decide qué se dibuja. */
+export type Forma = 'escalares' | 'una-lista' | 'dos-listas' | 'diccionario' | 'ciclo' | 'funcion' | 'datos';
 /** Forma de programa admitida: la que se ha ensayado entera (R16). */
-export type IdForma = 'conversion' | 'lectura' | 'dos-nombres' | 'diccionario' | 'ciclo-filtro' | 'ciclo-salida' | 'funcion';
+export type IdForma =
+  | 'conversion' | 'lectura' | 'dos-nombres' | 'diccionario' | 'ciclo-filtro' | 'ciclo-salida' | 'funcion'
+  | 'producto' | 'reduccion' | 'tabla-filtro';
 
 type Op = Instruccion['op'];
 
@@ -72,6 +76,8 @@ const acceso = (ultima: Alternativa): readonly LineaForma[] => [
   linea(0, alt('leer-indice', ['leido', 'lista', 'i'])),
   linea(0, ultima),
 ];
+
+const importa = (modulo: string) => (i: Instruccion) => (i.op === 'importar' && i.modulo !== modulo ? `se importa ${modulo}` : null);
 
 /** La lista cerrada: toda otra combinación se rechaza. */
 export const FORMAS: readonly DefinicionForma[] = [
@@ -160,6 +166,47 @@ export const FORMAS: readonly DefinicionForma[] = [
       linea(0, alt('imprimir', ['resultado'])),
     ]],
   },
+  // DSP-3 (docs/diseno-3.md).
+  {
+    id: 'producto',
+    diagrama: 'datos',
+    descripcion: 'import numpy; una lista de enteros; el mismo dato como lista o como arreglo; multiplicar por un entero; print()',
+    pausas: { lineas: [3], donde: 'tras nombrar los datos que se multiplican (L3)' },
+    programas: [[
+      linea(0, alt('importar', ['modulo'], importa('numpy'))),
+      linea(0, alt('asignar-lista', ['lista'], conDatos('number'))),
+      linea(0, alt('compartir', ['datos', 'lista']), alt('crear-arreglo', ['datos', 'lista'])),
+      linea(0, alt('multiplicar', ['resultado', 'datos'])),
+      linea(0, alt('imprimir', ['resultado'])),
+    ]],
+  },
+  {
+    id: 'reduccion',
+    diagrama: 'datos',
+    descripcion: 'import numpy; un arreglo de dos dimensiones; .sum() por eje 0, por eje 1 o sin eje; print()',
+    pausas: { lineas: [2], donde: 'tras crear el arreglo (L2)' },
+    programas: [[
+      linea(0, alt('importar', ['modulo'], importa('numpy'))),
+      linea(0, alt('crear-matriz', ['arreglo'])),
+      linea(0, alt('sumar', ['resultado', 'arreglo'])),
+      linea(0, alt('imprimir', ['resultado'])),
+    ]],
+  },
+  {
+    id: 'tabla-filtro',
+    diagrama: 'datos',
+    descripcion: 'import pandas; una lista de textos y otra de enteros; una tabla con las dos; comparar una columna de enteros; .loc con esa máscara y una columna; print()',
+    pausas: { lineas: [4], donde: 'tras crear la tabla (L4)' },
+    programas: [[
+      linea(0, alt('importar', ['modulo'], importa('pandas'))),
+      linea(0, alt('asignar-lista', ['textos'], conDatos('string'))),
+      linea(0, alt('asignar-lista', ['numeros'], conDatos('number'))),
+      linea(0, alt('crear-tabla', ['tabla', 'textos', 'numeros'])),
+      linea(0, alt('comparar-columna', ['mascara', 'tabla'])),
+      linea(0, alt('filtrar', ['elegidas', 'tabla', 'mascara'])),
+      linea(0, alt('imprimir', ['elegidas'])),
+    ]],
+  },
 ];
 
 /** Cómo se nombra cada sentencia en un rechazo. */
@@ -183,6 +230,14 @@ const NOMBRE_DE: Record<Op, string> = {
   'devolver-none': 'return None',
   'devolver-media': 'return del promedio',
   llamar: 'una llamada',
+  importar: 'importar un módulo',
+  'crear-arreglo': 'np.array()',
+  'crear-matriz': 'np.array() con filas',
+  'crear-tabla': 'pd.DataFrame()',
+  multiplicar: 'multiplicar una lista o un arreglo',
+  sumar: '.sum()',
+  'comparar-columna': 'comparar una columna',
+  filtrar: '.loc[]',
 };
 
 /** Los nombres que escribe o lee una sentencia, en orden fijo. */
@@ -220,6 +275,25 @@ function nombresDe(i: Instruccion): readonly string[] {
       return [i.lista];
     case 'llamar':
       return [i.destino, i.funcion, i.argumento];
+    case 'importar':
+      if (!Object.hasOwn(ALIAS, i.modulo)) invalido(i, `el módulo ${String(i.modulo)} no está modelado`);
+      return [ALIAS[i.modulo]];
+    case 'crear-arreglo':
+      return [i.destino, i.lista];
+    case 'crear-matriz':
+      return [i.nombre];
+    case 'crear-tabla':
+      return [i.nombre, ...i.columnas.map((c) => c.lista)];
+    case 'multiplicar':
+      return [i.destino, i.origen];
+    case 'sumar':
+      return [i.destino, i.arreglo];
+    case 'comparar-columna':
+      return [i.destino, i.tabla];
+    case 'filtrar':
+      return [i.destino, i.tabla, i.mascara];
+    default:
+      throw new ConfiguracionInvalida(`operación no modelada: ${String((i as { op: unknown }).op)}`);
   }
 }
 
@@ -265,7 +339,7 @@ export function formaDe(programa: readonly Instruccion[]): DefinicionForma {
   const lineas = aplanar(programa);
   // La más parecida: la que comparte más sentencias; a igualdad, la que tiene las mismas líneas (falla solo una
   // condición, como una lista vacía), luego más líneas seguidas desde la primera y el largo más próximo.
-  let cerca: { id: IdForma; parecido: number; motivo: string } | null = null;
+  let cerca: { id: string; parecido: number; motivo: string } | null = null;
   for (const forma of FORMAS)
     for (const patron of forma.programas) {
       const { encajan, motivo } = cotejar(lineas, patron);
@@ -276,6 +350,9 @@ export function formaDe(programa: readonly Instruccion[]): DefinicionForma {
     }
   throw new ConfiguracionInvalida(`El programa no es de ninguna forma admitida. La más parecida es «${cerca!.id}»: ${cerca!.motivo}`);
 }
+
+/** Con alguna operación de NumPy o pandas, o la repetición de una lista. */
+export const esDeDatos = (programa: readonly Instruccion[]): boolean => aplanar(programa).some((l) => esOperacionDeDatos(l.instruccion));
 
 export const formaDePrograma = (programa: readonly Instruccion[]): Forma => formaDe(programa).diagrama;
 
@@ -298,6 +375,19 @@ export const LIMITES = Object.freeze({
   veces: 5, // repeticiones de un texto
   resultado: 6, // caracteres de un promedio o de un producto, con signo y punto
 });
+/** Los de las formas con diagrama `datos`: cada uno tiene un ejemplar en e2e/banco/arreglos.ts que lo alcanza. */
+export const LIMITES_DATOS = Object.freeze({
+  nombre: 10, // `longitudes`
+  elementos: 3, // de la lista, y filas de la tabla
+  repetidos: 6, // de una lista ya repetida
+  factor: 9,
+  filas: 2, // de un arreglo de dos dimensiones
+  columnas: 3,
+  columnasTabla: 2,
+  columna: 7, // caracteres del nombre de una columna, como `puntaje`: con más, la máscara no cabe junto a ella a 320 px
+  textoTabla: 5, // caracteres de un texto de la tabla
+  cifras: 3, // también de cada producto y de cada suma
+});
 const MAYOR_ENTERO = 10 ** LIMITES.cifras - 1;
 
 const RESERVADAS = new Set(
@@ -308,11 +398,11 @@ const RESERVADAS = new Set(
 const TEXTO = /^(?: |[^\p{C}\p{Z}])*$/u;
 const OTRO_DIGITO = /(?![0-9])\p{Nd}/u;
 
-function revisarValores(i: Instruccion): void {
+function revisarValores(i: Instruccion, largoNombre: number = LIMITES.nombre): void {
   for (const nombre of nombresDe(i)) {
     if (!/^[A-Za-z_]\w*$/.test(nombre) || nombre.startsWith('__') || RESERVADAS.has(nombre))
       invalido(i, `«${nombre}» no sirve como nombre: solo admite letras sin tilde ni ñ, dígitos y guion bajo, no empieza por dígito ni por «__» y no es una palabra de Python`);
-    if (nombre.length > LIMITES.nombre) invalido(i, `«${nombre}» pasa de ${LIMITES.nombre} caracteres por nombre`);
+    if (nombre.length > largoNombre) invalido(i, `«${nombre}» pasa de ${largoNombre} caracteres por nombre`);
   }
   const entero = (n: number) => {
     if (!Number.isInteger(n) || Object.is(n, -0)) invalido(i, `solo se admiten enteros: ${n}`);
@@ -368,6 +458,28 @@ function revisarValores(i: Instruccion): void {
     case 'si':
       if (i.condicion.clase === 'comparar') entero(i.condicion.umbral);
       break;
+    case 'crear-matriz':
+      if (i.filas.length !== LIMITES_DATOS.filas) invalido(i, `el arreglo tiene ${LIMITES_DATOS.filas} filas`);
+      if (i.filas.some((f) => f.length !== i.filas[0]!.length)) invalido(i, 'todas las filas tienen el mismo largo');
+      if (i.filas[0]!.length < 2 || i.filas[0]!.length > LIMITES_DATOS.columnas) invalido(i, `cada fila tiene de 2 a ${LIMITES_DATOS.columnas} valores`);
+      i.filas.flat().forEach(entero);
+      break;
+    case 'crear-tabla':
+      if (i.columnas.length !== LIMITES_DATOS.columnasTabla) invalido(i, `la tabla tiene ${LIMITES_DATOS.columnasTabla} columnas`);
+      if (new Set(i.columnas.map((c) => c.nombre)).size !== i.columnas.length) invalido(i, 'hay columnas repetidas');
+      for (const c of i.columnas) texto(c.nombre, LIMITES_DATOS.columna, 'el nombre de una columna');
+      break;
+    case 'multiplicar':
+      entero(i.factor);
+      if (i.factor < 0 || i.factor > LIMITES_DATOS.factor) invalido(i, `el factor va de 0 a ${LIMITES_DATOS.factor}`);
+      break;
+    case 'sumar':
+      if (i.eje !== null && i.eje !== 0 && i.eje !== 1) invalido(i, `el eje es 0, 1 o ninguno: ${String(i.eje)}`);
+      break;
+    case 'comparar-columna':
+      entero(i.umbral);
+      if (i.operador !== '>' && i.operador !== '>=') invalido(i, `el operador ${String(i.operador)} no está modelado`);
+      break;
   }
 }
 
@@ -401,11 +513,49 @@ function revisarResultados(programa: readonly Instruccion[]): void {
   }
 }
 
+/** Lo que en las formas de datos depende de más de una línea. */
+function revisarDatos(programa: readonly Instruccion[]): void {
+  const cabe = (i: Instruccion, n: number) => {
+    if (String(Math.abs(n)).length > LIMITES_DATOS.cifras) invalido(i, `daría ${n}, de más de ${LIMITES_DATOS.cifras} cifras`);
+  };
+  const enteros = programa.flatMap((i) => (i.op === 'asignar-lista' ? (i.elementos as readonly number[]) : []));
+  const filas = programa.flatMap((i) => (i.op === 'crear-matriz' ? i.filas : []));
+  const elementosDe = (nombre: string) => programa.flatMap((i) => (i.op === 'asignar-lista' && i.nombre === nombre ? [i.elementos] : []))[0] ?? [];
+  const columnas = programa.flatMap((i) => (i.op === 'crear-tabla' ? i.columnas.map((c) => ({ nombre: c.nombre, valores: elementosDe(c.lista) })) : []));
+  const deLista = programa.some((i) => i.op === 'compartir');
+  const suma = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0);
+  for (const i of programa) {
+    if (i.op === 'asignar-lista' && i.elementos.length > LIMITES_DATOS.elementos) invalido(i, `una lista tiene como máximo ${LIMITES_DATOS.elementos} elementos`);
+    if (i.op === 'crear-tabla') {
+      if (columnas.some((c) => c.valores.length !== columnas[0]!.valores.length)) invalido(i, 'todas las columnas tienen el mismo largo');
+      if (columnas.some((c) => c.valores.some((x) => typeof x === 'string' && x.length > LIMITES_DATOS.textoTabla)))
+        invalido(i, `un texto de la tabla tiene como máximo ${LIMITES_DATOS.textoTabla} caracteres`);
+    }
+    if (i.op === 'multiplicar' && deLista && (i.factor < 1 || i.factor * enteros.length > LIMITES_DATOS.repetidos))
+      invalido(i, `una lista se repite al menos 1 vez y hasta ${LIMITES_DATOS.repetidos} elementos`);
+    if (i.op === 'multiplicar' && !deLista) enteros.forEach((n) => cabe(i, n * i.factor));
+    if (i.op === 'sumar')
+      (i.eje === 1 ? filas.map(suma) : i.eje === 0 ? filas[0]!.map((_, c) => suma(filas.map((f) => f[c]!))) : [suma(filas.flat())]).forEach((n) => cabe(i, n));
+    if (i.op === 'comparar-columna' || i.op === 'filtrar') {
+      const c = columnas.find((x) => x.nombre === i.columna);
+      if (!c) invalido(i, `la tabla no tiene la columna «${i.columna}»`);
+      if (i.op === 'comparar-columna' && c.valores.some((v) => typeof v !== 'number')) invalido(i, `la columna «${i.columna}» no es de enteros`);
+      if (i.op === 'filtrar' && c.valores.some((v) => typeof v !== 'string')) invalido(i, `se elige la columna de textos, no «${i.columna}»`);
+    }
+  }
+}
+
 export function validarPrograma(programa: readonly Instruccion[]): void {
+  const datos = esDeDatos(programa);
   aplanar(programa).forEach(({ instruccion }, n) => {
     if (instruccion.id !== `L${n + 1}`) invalido(instruccion, `se esperaba el identificador L${n + 1}`);
-    revisarValores(instruccion);
+    revisarValores(instruccion, datos ? LIMITES_DATOS.nombre : LIMITES.nombre);
   });
+  if (datos) {
+    formaDe(programa);
+    revisarDatos(programa);
+    return;
+  }
   const { id } = formaDe(programa);
   const elementos = id === 'ciclo-filtro' ? LIMITES.elementosCicloFiltro : LIMITES.elementos;
   for (const { instruccion: i } of aplanar(programa))
@@ -472,8 +622,13 @@ function revisarCombinaciones({ id, variantes }: Capitulo, forma: IdForma): void
   const primera = todas[0]!;
   const nombres = (lineas: readonly Instruccion[]) => [...new Set(lineas.flatMap((i) => nombresDe(i)))].sort().join();
   const diccionario = (lineas: readonly Instruccion[]) => JSON.stringify(lineas.flatMap((i) => (i.op === 'asignar-diccionario' ? [i.entradas] : [])));
-  const tipos = new Set(todas.flatMap(({ lineas }) => lineas.flatMap((i) => (i.op === 'asignar-lista' ? i.elementos.map((x) => typeof x) : []))));
-  if (tipos.size > 1) rechazar(id, 'una lista no cambia de textos a enteros entre variantes');
+  const tipos = new Map<string, string>(); // lista → tipo de sus elementos
+  for (const i of todas.flatMap((t) => t.lineas))
+    if (i.op === 'asignar-lista')
+      for (const x of i.elementos) {
+        if ((tipos.get(i.nombre) ?? typeof x) !== typeof x) rechazar(id, 'una lista no cambia de textos a enteros entre variantes');
+        tipos.set(i.nombre, typeof x);
+      }
   for (const { v, lineas } of todas) {
     const donde = `${id}/${v.id}`;
     if (nombres(lineas) !== nombres(primera.lineas)) rechazar(donde, `usa los mismos nombres que «${primera.v.id}»`);

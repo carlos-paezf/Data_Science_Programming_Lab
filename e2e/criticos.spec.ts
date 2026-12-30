@@ -5,7 +5,7 @@ import { evaluacion, TITULOS, variante } from './contrato';
 
 for (const base of BASES) {
   test.describe(`${base ? 'subruta' : 'raíz'} críticos`, { tag: '@critico' }, () => {
-    test('índice → seis casos → vuelta', async ({ page }) => {
+    test('índice → nueve casos → vuelta', async ({ page }) => {
       await page.goto(`./${base}`);
       for (const titulo of Object.values(TITULOS)) {
         await page.getByRole('link', { name: titulo, exact: true }).click();

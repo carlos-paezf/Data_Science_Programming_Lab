@@ -1,14 +1,17 @@
 // Capturas de revisión del índice y de un caso, a escritorio y teléfono.
 // Uso: npm run build && node tools/capturas.mjs <carpeta-de-salida> [caso] [version]
+//   Solo el índice y unos pasos en Presentación: node tools/capturas.mjs <carpeta> --pasos vector:01:4 vector:01:fin
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
-const [carpeta, caso = 'demoras', version = '01'] = process.argv.slice(2);
+const [carpeta, ...resto] = process.argv.slice(2);
+const pasos = resto[0] === '--pasos' ? resto.slice(1).map((p) => p.split(':')) : null;
+const [caso = 'demoras', version = '01'] = pasos ? [] : resto;
 if (!carpeta) {
-  console.error('Uso: node tools/capturas.mjs <carpeta-de-salida> [caso] [version]');
+  console.error('Uso: node tools/capturas.mjs <carpeta-de-salida> [caso] [version] | --pasos caso:version:paso...');
   process.exit(2);
 }
 const salida = resolve(carpeta);
@@ -55,6 +58,18 @@ try {
       await page.getByRole('heading', { level: 1 }).waitFor();
       await capturar('indice');
       await capturar('indice-completo', { fullPage: true });
+
+      if (pasos) {
+        for (const [id, v, cual] of pasos) {
+          await abrir(`#/caso/${id}?modo=presentacion&v=${v}`);
+          await paso.waitFor();
+          const hasta = cual === 'fin' ? Number(await paso.getAttribute('max')) : Number(cual);
+          for (let i = 0; i < hasta; i += 1) await principal.click();
+          await capturar(`${id}-${v}-paso-${hasta}`);
+        }
+        await contexto.close();
+        continue;
+      }
 
       await abrir(`#/caso/${caso}?modo=presentacion&v=${version}`);
       await paso.waitFor();

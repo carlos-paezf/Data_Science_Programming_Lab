@@ -11,6 +11,9 @@ export interface Previa {
 
 type De<Op extends Instruccion['op']> = Extract<Instruccion, { op: Op }>;
 
+/** Caracteres de una línea que caben en la tarjeta del índice a 1280 px (e2e/dsp3.spec.ts lo mide). */
+export const ANCHO_PREVIA = 36;
+
 /** La del cuerpo de un bloque, como en el programa. */
 const SANGRIA = '    ';
 
@@ -35,6 +38,18 @@ const PREVIAS: Record<IdForma, (una: <Op extends Instruccion['op']>(...ops: Op[]
   'ciclo-filtro': (una) => ({ codigo: [codigo(una('para')), SANGRIA + codigo(una('si'))] }),
   'ciclo-salida': (una) => ({ codigo: [codigo(una('para')), SANGRIA + codigo(una('imprimir'))] }),
   funcion: (una) => ({ codigo: [codigo(una('asignar-lista')), codigo(una('llamar'))] }),
+  producto: (una) => {
+    const datos = `[${una('asignar-lista').elementos.map(literal).join(', ')}]`;
+    const como = una('compartir', 'crear-arreglo').op === 'crear-arreglo' ? `np.array(${datos})` : datos;
+    return { codigo: [`${como} * ${una('multiplicar').factor}`], incognita: true };
+  },
+  reduccion: (una) => {
+    const suma = una('sumar');
+    const [datos, operacion] = [codigo(una('crear-matriz')), codigo(suma).slice(suma.destino.length + 3)];
+    // Una matriz larga se partiría en la tarjeta: entonces basta la operación, que es lo que distingue al caso.
+    return { codigo: datos.length <= ANCHO_PREVIA ? [datos, operacion] : [operacion], incognita: true };
+  },
+  'tabla-filtro': (una) => ({ codigo: [codigo(una('comparar-columna')), codigo(una('filtrar'))] }),
 };
 
 export function vistaPrevia(programa: readonly Instruccion[]): { readonly forma: IdForma; readonly previa: Previa } {

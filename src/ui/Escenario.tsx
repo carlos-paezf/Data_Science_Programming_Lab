@@ -3,6 +3,7 @@ import type { Decision as DatosDecision, Estado, Operacion, Paso, Vinculo } from
 import { capitulos } from '../content';
 import { ajustarDiagrama } from './ajustarDiagrama';
 import { Rotulo } from './comunes';
+import Datos from './Datos';
 import Decision from './Decision';
 import { describirEstado } from './descripcion';
 import Estructuras from './Estructuras';
@@ -36,9 +37,12 @@ interface Props {
   /** Lo que se veía antes del paso: lo que ya existía sigue a la vista hasta que llega lo nuevo. */
   previo?: Estado | null;
   decisionPrevia?: DatosDecision | null;
+  /** Lo ejecutado hasta aquí: con arreglos y tablas, la operación que creó cada objeto decide cómo se dibuja. */
+  hechas?: readonly Operacion[];
 }
+const NADA: readonly Operacion[] = [];
 
-export default function Escenario({ capitulo, estado, operacion, neutro = false, negativos, animar, velocidad, cubierto = false, accion, reserva, decision, previo = null, decisionPrevia = null }: Props) {
+export default function Escenario({ capitulo, estado, operacion, neutro = false, negativos, animar, velocidad, cubierto = false, accion, reserva, decision, previo = null, decisionPrevia = null, hechas = NADA }: Props) {
   const detalle = operacion?.detalle ?? null;
   const escena = useRef<HTMLElement>(null);
   const lienzo = useRef<HTMLDivElement>(null);
@@ -113,7 +117,7 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
 
   return (
     <section className={clases.filter(Boolean).join(' ')} aria-label="Diagrama" tabIndex={-1} ref={escena} style={{ '--notas': notas.anchas, '--notas-estrechas': notas.estrechas } as CSSProperties}>
-      <p className="sr-only">{describirEstado(estado, negativos, forma)}</p>
+      <p className="sr-only">{describirEstado(estado, negativos, forma, hechas)}</p>
       <div className="titulo-memoria">
         <Rotulo>En memoria</Rotulo>
         {accion}
@@ -123,7 +127,9 @@ export default function Escenario({ capitulo, estado, operacion, neutro = false,
         ref={lienzo}
         style={(estructura?.entradas ? { ...variables, '--clave': estructura.clave } : variables) as CSSProperties} aria-hidden="true">
         {estado.nombres.length === 0 && <p className="sin-datos">Todavía no hay variables.</p>}
-        {estructura ? (
+        {forma === 'datos' ? (
+          <Datos estado={estado} operacion={operacion} hechas={hechas} nombre={nombre} />
+        ) : estructura ? (
           <Estructuras forma={forma} sitios={estructura} estado={estado} operacion={operacion} nombre={nombre} />
         ) : (
           <>

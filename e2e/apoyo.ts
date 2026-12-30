@@ -1,12 +1,12 @@
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
-import { casos as casos1dsp, casos2, pasosReferencia as referenciaDsp1, referencia2, type PasoReferencia as Paso1, type VisitaReferencia } from '../tests/apoyo';
+import { casos as casos1dsp, casos2, casos3, pasosReferencia as referenciaDsp1, referencia2, referencia3, type PasoReferencia as Paso1, type VisitaReferencia } from '../tests/apoyo';
 import { casosBanco, esDelBanco, referenciaBanco, versionesBanco } from './casos-banco';
 
 export { expect };
 export const BASES = ['', 'cursos/dsp/'] as const;
 
-// ---- Las 22 variantes: paso no es línea ----
-// Las líneas salen de las matrices escritas a mano (DSP-1) y de la traza de la matriz de DSP-2, nunca del motor.
+// ---- Las 31 variantes: paso no es línea ----
+// Las líneas salen de las matrices escritas a mano (DSP-1 y DSP-3) y de la traza de la matriz de DSP-2, nunca del motor.
 
 export interface Visita {
   linea: number;
@@ -37,14 +37,21 @@ export interface PasoReferencia extends Paso1 {
 /** La línea que llama: el primer paso de CPython con ámbito local. */
 const lineaQueLlama = (pasos: readonly VisitaReferencia[]) => pasos.find((p) => p.local !== null)!.linea;
 const deReferencia = (capitulo: string, variante: string) =>
-  referencia2.variantes.find((x) => x.capitulo === capitulo && x.variante === variante) ?? referenciaBanco(capitulo, variante);
+  [...referencia2.variantes, ...referencia3.variantes].find((x) => x.capitulo === capitulo && x.variante === variante) ?? referenciaBanco(capitulo, variante);
 
 export const casos1: Caso[] = casos1dsp.map((c) => ({
   ...c,
   visitas: Array.from({ length: c.pasos }, (_, i) => ({ linea: i + 1, vuelta: null, didactico: false })),
 }));
-/** Las 11 variantes de DSP-2. */
-export const nuevos: Caso[] = casos2.map((c) => {
+/** Las 9 variantes de DSP-3, con NumPy y pandas: lineales, sin excepciones. */
+export const conDatos: Caso[] = casos3.map((c) => ({
+  ...c,
+  visitas: c.lineas.map((linea) => ({ linea, vuelta: null, didactico: false })),
+  pasos: c.lineas.length,
+  excepcion: null,
+}));
+/** Las 11 variantes de DSP-2 y las 9 de DSP-3. */
+export const nuevos: Caso[] = [...casos2.map((c) => {
   const visitas: Visita[] = c.lineas.map((linea, i) => ({ linea, vuelta: c.vueltas[i]!, didactico: false }));
   const r = deReferencia(c.capitulo, c.variante)!;
   if (r.alVolver) {
@@ -52,7 +59,7 @@ export const nuevos: Caso[] = casos2.map((c) => {
     visitas.splice(c.lineas.indexOf(volver), 0, { linea: lineaQueLlama(r.pasos), vuelta: null, didactico: true });
   }
   return { ...c, visitas, pasos: visitas.length, pausa: c.pausa.paso };
-});
+}), ...conDatos];
 export const casos: Caso[] = [...casos1, ...nuevos];
 /** Publicados y banco: la disposición, el movimiento, las fugas y la presentación los recorren igual (diseno-2 R16.6). */
 export const todos: Caso[] = [...casos, ...casosBanco];
@@ -140,6 +147,9 @@ export const VERSIONES: Record<string, string> = {
   'coordenadas/sur-vertical': '01', 'coordenadas/norte-vertical': '02', 'coordenadas/sur-horizontal': '03', 'coordenadas/sede-ausente': '04', 'coordenadas/posicion-ausente': '05',
   'demoras/mayor': '01', 'demoras/mayor-igual': '02', 'demoras/sin-datos': '03',
   'promedio/varias': '01', 'promedio/ninguna': '02', 'promedio/un-cero': '03',
+  'vector/lista-doble': '01', 'vector/arreglo-doble': '02', 'vector/arreglo-cero': '03',
+  'ejes/eje-0': '01', 'ejes/eje-1': '02', 'ejes/sin-eje': '03',
+  'seleccion/desde-80': '01', 'seleccion/sobre-80': '02', 'seleccion/desde-95': '03',
   ...versionesBanco,
 };
 

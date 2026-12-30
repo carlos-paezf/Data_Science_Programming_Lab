@@ -4,8 +4,11 @@ import type { Instruccion, SentenciaId } from '../domain/tipos';
 import { codigo, literal } from './codigo';
 import { coordenadas } from './coordenadas';
 import { demoras } from './demoras';
+import { ejes } from './ejes';
 import { promedio } from './promedio';
+import { seleccion } from './seleccion';
 import type { Capitulo, ComparacionDef, Opcion, Prediccion, Termino, Transferencia, Variante } from './tipos';
+import { vector } from './vector';
 
 // Los resultados de la ejecución no se escriben aquí: los calcula el motor desde `instrucciones`.
 // `prediccion` sí declara respuesta y `esperado`; las pruebas los contrastan con la traza.
@@ -750,4 +753,7 @@ export const capitulos: readonly Capitulo[] = congelar<Capitulo[]>([
   coordenadas,
   demoras,
   promedio,
+  vector,
+  ejes,
+  seleccion,
 ]);

@@ -7,11 +7,11 @@ import { terminosDe } from './contrato';
 import { capituloDe, formaDe, lineasDe, varianteDe } from './contenido';
 import { formaDePrograma } from '../src/domain';
 
-const COMPUESTAS = ['diccionario', 'ciclo', 'funcion'];
+const COMPUESTAS = ['diccionario', 'ciclo', 'funcion', 'datos'];
 /** La forma sale del programa; R13.2 comprueba que es la que se dibuja. */
 const esCompuesta = (c: Caso) => COMPUESTAS.includes(formaDePrograma(varianteDe(c.capitulo, c.variante).instrucciones));
 /** Un recorrido por forma, para lo que no hace falta repetir en todas las variantes. */
-const UNO_POR_FORMA = ['coordenadas/sur-vertical', 'demoras/mayor', 'promedio/varias'];
+const UNO_POR_FORMA = ['coordenadas/sur-vertical', 'demoras/mayor', 'promedio/varias', 'seleccion/desde-80'];
 /** Marcas de lo que un paso lee o cambia (diseno-2 R13.3: salen del diagrama). */
 const MARCAS = '.lee, .nuevo, .cambio, .rotulo-lee, .rotulo-cambio, .celda.fantasma, .excepcion';
 
