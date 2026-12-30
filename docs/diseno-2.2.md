@@ -38,6 +38,8 @@ Solo se toma la pila tipográfica: no hay fuentes ni paquetes nuevos. Si `Inter`
   a 196 px. La orientación y cómo practicar van en una nota bajo la cabecera. «Acerca» no se mueve al abrirse.
 - V15. **Límite conocido, heredado de DSP-2.1:** si el alto de la página tiene decimales, al llegar al final la barra se separa del borde hasta
   medio píxel. Se probó a recortar la página en vertical y se descartó: tapaba el recorrido en una columna y la auditoría lo da por texto recortado.
+- V16. **El rótulo de la acción principal cabe en dos renglones también con DejaVu,** la fuente habitual en Linux. «Probar con tres paradas y el índice 0»
+  ocupaba tres por 3 px y la barra pasaba de 44 a 54,5 px (ya ocurría en DSP-2.1). El botón conserva su ancho; su relleno lateral baja de 12 a 8 px.
 
 ## Qué no se copió
 

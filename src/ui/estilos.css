@@ -585,8 +585,9 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: va
 .barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
 .aviso-barra:empty { position: absolute; }
 .aviso-barra:not(:empty) { flex: 0 0 100%; grid-column: 1 / -1; color: var(--aviso); font-size: var(--texto-auxiliar); }
-/* Ancho fijo: la acción principal no cambia de sitio ni de tamaño. */
-.barra .principal { width: 15em; }
+/* Ancho fijo: la acción principal no cambia de sitio ni de tamaño. El relleno es menor que en otros botones para que el
+   rótulo más largo quepa en dos renglones también con DejaVu, la fuente habitual en Linux. */
+.barra .principal { width: 15em; padding-inline: var(--e2); }
 /* Dos renglones caben en el alto de toque: la barra no crece al cambiar de rótulo. */
 .dspl .barra .principal { padding-block: 0; }
 .sitio-contador { width: 10.5em; display: grid; align-items: center; justify-items: start; }

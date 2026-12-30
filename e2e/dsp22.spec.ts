@@ -78,24 +78,36 @@ test('índice compacto: cabecera baja en escritorio y primera tarjeta arriba en 
   expect(await boton.boundingBox()).toEqual(antes);
 });
 
-for (const c of todos) {
-  test(`contador en un renglón y controles en una fila a 1280×720: ${c.nombre}`, { tag: casos.includes(c) ? '@critico' : [] }, async ({ page }) => {
-    await abrir(page, ruta(c.capitulo, c.variante));
-    for (let p = 0; p <= c.pasos; p += 1) {
-      await paso(page).fill(String(p));
-      const medida = await page.locator('.sitio-contador > .contador:not(.medida)').evaluate((e) => {
-        const r = document.createRange();
-        r.selectNodeContents(e);
-        const cajas = [...r.getClientRects()].filter((x) => x.width > 0);
-        const sitio = e.parentElement!.getBoundingClientRect();
-        return { renglones: new Set(cajas.map((x) => Math.round(x.top))).size, sobra: Math.max(...cajas.map((x) => x.right)) - sitio.right, letra: parseFloat(getComputedStyle(e).fontSize) };
+// Con la fuente ancha se cubre Linux: allí «Probar con tres paradas y el índice 0» partía en tres renglones y la barra crecía.
+for (const ancha of [false, true]) {
+  test.describe(ancha ? 'barra con fuente ancha' : 'barra con fuente del sistema', () => {
+    test.use({ bypassCSP: ancha });
+    for (const c of todos) {
+      test(`contador en un renglón y controles en una fila a 1280×720: ${c.nombre}`, { tag: casos.includes(c) ? '@critico' : [] }, async ({ page }) => {
+        await abrir(page, ruta(c.capitulo, c.variante));
+        if (ancha) {
+          await page.addStyleTag({ content: ANCHA });
+          // DejaVu pide 2 px más que Verdana, la que hay en Windows: se le quitan aquí al botón, con otros 2 de margen.
+          await page.addStyleTag({ content: '.barra .principal { width: calc(15em - 4px) !important }' });
+        }
+        for (let p = 0; p <= c.pasos; p += 1) {
+          await paso(page).fill(String(p));
+          const medida = await page.locator('.sitio-contador > .contador:not(.medida)').evaluate((e) => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            const cajas = [...r.getClientRects()].filter((x) => x.width > 0);
+            const sitio = e.parentElement!.getBoundingClientRect();
+            return { renglones: new Set(cajas.map((x) => Math.round(x.top))).size, sobra: Math.max(...cajas.map((x) => x.right)) - sitio.right, letra: parseFloat(getComputedStyle(e).fontSize) };
+          });
+          expect(medida.renglones, `paso ${p}`).toBe(1);
+          expect(medida.sobra, `paso ${p}: cabe en su sitio`).toBeLessThanOrEqual(0.5);
+          expect(medida.letra).toBeGreaterThanOrEqual(12);
+          const [barra, recorrido] = [(await page.locator('.barra').boundingBox())!, (await page.locator('.recorrido').boundingBox())!];
+          expect(Math.abs(barra.y - recorrido.y), `paso ${p}: los tres grupos, en una fila`).toBeLessThanOrEqual(1);
+          expect(barra.height, `paso ${p}: la barra no pasa del alto de toque`).toBeCloseTo(44, 1);
+        }
       });
-      expect(medida.renglones, `paso ${p}`).toBe(1);
-      expect(medida.sobra, `paso ${p}: cabe en su sitio`).toBeLessThanOrEqual(0.5);
-      expect(medida.letra).toBeGreaterThanOrEqual(12);
     }
-    const [barra, recorrido] = [(await page.locator('.barra').boundingBox())!, (await page.locator('.recorrido').boundingBox())!];
-    expect(Math.abs(barra.y - recorrido.y), 'los tres grupos, en una fila').toBeLessThanOrEqual(1);
   });
 }
 
